@@ -19,6 +19,7 @@ import java.io.IOException;
         "/tang/add"
 })
 public class TangServlet extends HttpServlet {
+    private static final String VIEW = "/quan-ly-phong/";
     private final TangRepository tangRepository = new TangRepository();
 
     @Override
@@ -27,7 +28,7 @@ public class TangServlet extends HttpServlet {
         resp.setCharacterEncoding("UTF-8");
         req.setAttribute("listTang", tangRepository.getAll());
         try {
-            req.getRequestDispatcher("/quan-ly-phong/view.jsp").forward(req, resp);
+            req.getRequestDispatcher(VIEW + "view.jsp").forward(req, resp);
         } catch (Exception e) {
             throw new ServletException(e);
         }
