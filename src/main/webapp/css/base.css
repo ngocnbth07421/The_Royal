@@ -9,14 +9,13 @@
 
 /* ==================== BIẾN MÀU TOÀN CỤC (CSS VARIABLES) ==================== */
 :root {
-    /* Bảng màu nhận diện The Royal Hotel & Nền Gradient từ photogradient (#222831 & #EEEEEE) */
+    /* Bảng màu nhận diện The Royal Hotel (#222831, #6D9886, #F2E7D5, #EEEEEE) */
     --color-dark: #222831;           /* Màu đen than hoàng gia sang trọng */
     --color-dark-sub: #393e46;       /* Đen phụ cho chữ và viền phụ */
     --color-light: #eeeeee;          /* Xám sáng ngọc trai */
-    --bg-gradient: linear-gradient(135deg, #222831 0%, #2f3640 22%, #636e7a 50%, #c4cbd0 76%, #eeeeee 92%, #eeeeee 100%);
-    --bg-body: var(--bg-gradient);   /* Nền gradient chuẩn nhận diện từ photogradient */
+    --bg-body: #f4f6f5;              /* Nền sáng đồng nhất, sạch sẽ thay thế nền gradient */
     --surface: #ffffff;              /* Nền thẻ, panel trắng sáng */
-    --surface-glass: rgba(255, 255, 255, 0.88); /* Hiệu ứng kính mờ */
+    --surface-glass: #ffffff;        /* Nền thẻ phẳng đồng bộ */
     --color-primary: #6d9886;        /* Xanh xô thơm quý phái (Sage Green) */
     --color-primary-dark: #527b6b;   /* Xanh đậm khi hover */
     --color-primary-light: #e8f1ec;  /* Nền xanh nhạt cho huy hiệu và tag */
@@ -69,8 +68,7 @@ html {
 }
 
 body {
-    background: var(--bg-body) fixed;
-    background-size: cover;
+    background-color: var(--bg-body);
     color: var(--text-main);
     font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     font-size: 14px;

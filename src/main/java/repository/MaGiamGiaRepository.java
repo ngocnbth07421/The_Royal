@@ -26,9 +26,9 @@ public class MaGiamGiaRepository {
             }
             if (trangThai != null && !trangThai.isBlank()) {
                 if ("Hoạt động".equals(trangThai) || "HOAT_DONG".equals(trangThai)) {
-                    hql.append(" AND m.trangThai IN (N'Hoạt động', 'HOAT_DONG')");
+                    hql.append(" AND m.trangThai IN ('Hoạt động', 'HOAT_DONG')");
                 } else {
-                    hql.append(" AND m.trangThai IN (N'Ngưng', 'NGUNG')");
+                    hql.append(" AND m.trangThai IN ('Ngưng', 'NGUNG')");
                 }
             }
             hql.append(" ORDER BY m.id DESC");

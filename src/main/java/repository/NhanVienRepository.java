@@ -14,13 +14,17 @@ public class NhanVienRepository {
 
     public List<NhanVien> getAll() {
         try (Session session = getSession()) {
-            return session.createQuery("FROM NhanVien ORDER BY idNhanVien ASC", NhanVien.class).list();
+            return session.createQuery(
+                    "SELECT DISTINCT nv FROM NhanVien nv LEFT JOIN FETCH nv.nguoiDung LEFT JOIN FETCH nv.vaiTro ORDER BY nv.idNhanVien ASC",
+                    NhanVien.class).list();
         }
     }
 
     public List<NhanVien> getPage(int page, int pageSize) {
         try (Session session = getSession()) {
-            Query<NhanVien> query = session.createQuery("FROM NhanVien ORDER BY idNhanVien ASC", NhanVien.class);
+            Query<NhanVien> query = session.createQuery(
+                    "SELECT DISTINCT nv FROM NhanVien nv LEFT JOIN FETCH nv.nguoiDung LEFT JOIN FETCH nv.vaiTro ORDER BY nv.idNhanVien ASC",
+                    NhanVien.class);
             query.setFirstResult((page - 1) * pageSize);
             query.setMaxResults(pageSize);
             return query.list();

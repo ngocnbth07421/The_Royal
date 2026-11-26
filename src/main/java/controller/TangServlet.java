@@ -23,7 +23,13 @@ public class TangServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        req.setCharacterEncoding("UTF-8");
+        resp.setCharacterEncoding("UTF-8");
         req.setAttribute("listTang", tangRepository.getAll());
-        resp.sendRedirect(req.getContextPath() + "/quan-ly-phong/view");
+        try {
+            req.getRequestDispatcher("/quan-ly-phong/view.jsp").forward(req, resp);
+        } catch (Exception e) {
+            throw new ServletException(e);
+        }
     }
 }

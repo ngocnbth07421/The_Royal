@@ -70,14 +70,14 @@ public class ThanhToanRepository {
     public List<TheThanhVien> findAllTheThanhVienHoatDong() {
         try (Session session = getSession()) {
             return session.createQuery(
-                    "FROM TheThanhVien WHERE trangThai IN (N'Hoạt động', 'HOAT_DONG')", TheThanhVien.class)
+                    "FROM TheThanhVien WHERE trangThai IN ('Hoạt động', 'HOAT_DONG')", TheThanhVien.class)
                     .list();
         }
     }
 
     private void dongBoTienThanhToanDatPhong(Session session, Long idDatPhong) {
         BigDecimal tongDaThu = session.createQuery(
-                        "SELECT COALESCE(SUM(tt.tienThanhToan), 0) FROM ThanhToan tt WHERE tt.datPhong.id = :id AND tt.trangThai IN (N'Thành công', 'THANH_CONG')",
+                        "SELECT COALESCE(SUM(tt.tienThanhToan), 0) FROM ThanhToan tt WHERE tt.datPhong.id = :id AND tt.trangThai IN ('Thành công', 'THANH_CONG')",
                         BigDecimal.class)
                 .setParameter("id", idDatPhong)
                 .uniqueResult();

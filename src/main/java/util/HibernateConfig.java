@@ -8,6 +8,7 @@ import org.hibernate.cfg.Environment;
 import org.hibernate.service.ServiceRegistry;
 
 
+import java.io.InputStream;
 import java.util.Properties;
 
 /*
@@ -23,12 +24,28 @@ public class HibernateConfig {
     static {
         Configuration conf = new Configuration();
 
+        Properties dbProps = new Properties();
+        try (InputStream is = HibernateConfig.class.getClassLoader().getResourceAsStream("db.properties")) {
+            if (is != null) {
+                dbProps.load(is);
+            }
+        } catch (Exception e) {
+            System.err.println("Không thể đọc db.properties, dùng cấu hình mặc định: " + e.getMessage());
+        }
+
+        String host = dbProps.getProperty("db.hostname", "localhost");
+        String port = dbProps.getProperty("db.port", "1433");
+        String dbName = dbProps.getProperty("db.dbname", "THE_ROYAL");
+        String user = dbProps.getProperty("db.username", "sa");
+        String pass = dbProps.getProperty("db.password", "81129");
+        String jdbcUrl = "jdbc:sqlserver://" + host + ":" + port + ";databaseName=" + dbName + ";encrypt=true;trustServerCertificate=true;";
+
         Properties properties = new Properties();
         properties.put(Environment.DIALECT, "org.hibernate.dialect.SQLServer2016Dialect");
         properties.put(Environment.DRIVER, "com.microsoft.sqlserver.jdbc.SQLServerDriver");
-        properties.put(Environment.URL, "jdbc:sqlserver://localhost:1433;databaseName=THE_ROYAL;encrypt=true;trustServerCertificate=true;");
-        properties.put(Environment.USER, "sa");
-        properties.put(Environment.PASS, "abc123");
+        properties.put(Environment.URL, jdbcUrl);
+        properties.put(Environment.USER, user);
+        properties.put(Environment.PASS, pass);
         properties.put(Environment.SHOW_SQL, "true");
         /*
             - Khai báo cho Hibernate biết các Class nào trong Java sẽ được ánh xạ xuống database
