@@ -15,7 +15,6 @@ import java.io.IOException;
         "/quan-ly-danh-gia/view",
         "/quan-ly-danh-gia/add",
         "/quan-ly-danh-gia/update",
-        "/quan-ly-danh-gia/delete",
         "/quan-ly-danh-gia/detail"
 })
 public class DanhGiaServlet extends HttpServlet {
@@ -24,6 +23,7 @@ public class DanhGiaServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
+        resp.setCharacterEncoding("UTF-8");
         util.FlashMessage.nap(req);
         String dg = req.getRequestURI();
         if (dg.contains("view")){
@@ -32,9 +32,7 @@ public class DanhGiaServlet extends HttpServlet {
             showAddForm(req,resp);
         }else if(dg.contains("update")){
             viewUpadate(req,resp);
-        }else if(dg.contains("delete")){
-            delete(req,resp);
-        }else if(dg.contains("detail")){
+              }else if(dg.contains("detail")){
             detail(req,resp);
         }
     }
@@ -63,11 +61,6 @@ public class DanhGiaServlet extends HttpServlet {
         req.getRequestDispatcher("/quan-ly-danh-gia/detail.jsp").forward(req,resp);
     }
 
-    private void delete(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        Integer id = Integer.parseInt(req.getParameter("id"));
-        DanhGiaRepository.delete(id);
-        resp.sendRedirect(req.getContextPath()+ "/quan-ly-danh-gia/view");
-    }
     private void viewUpadate(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         Integer id = Integer.parseInt(req.getParameter("id"));
         DanhGia dg = DanhGiaRepository.getOne(id);
@@ -129,6 +122,7 @@ public class DanhGiaServlet extends HttpServlet {
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
+        resp.setCharacterEncoding("UTF-8");
         String dg = req.getRequestURI();
         try {
             if (dg.contains("add")) {

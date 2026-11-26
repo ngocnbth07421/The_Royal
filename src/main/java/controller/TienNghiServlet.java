@@ -32,6 +32,7 @@ public class TienNghiServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
+        resp.setCharacterEncoding("UTF-8");
         FlashMessage.nap(req);
         String action = req.getParameter("action") == null ? "danhSach" : req.getParameter("action");
         try {

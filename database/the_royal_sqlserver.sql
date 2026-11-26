@@ -13,10 +13,10 @@ USE master;
 GO
 
 IF DB_ID('THE_ROYAL') IS NULL
-BEGIN
-    CREATE DATABASE THE_ROYAL;
-END;
-GO
+    BEGIN
+        CREATE DATABASE THE_ROYAL;
+    END;
+
 
 USE THE_ROYAL;
 GO
@@ -61,12 +61,12 @@ CREATE TABLE vai_tro (
 );
 
 CREATE TABLE nguoi_dung (
-                         id_nguoi_dung BIGINT        IDENTITY(1,1) PRIMARY KEY,
-                         email         VARCHAR(150)  NOT NULL UNIQUE,
-                         mat_khau      VARCHAR(255)  NOT NULL,
-                         id_vai_tro    BIGINT        NOT NULL REFERENCES vai_tro(id_vai_tro),
-                         trang_thai    NVARCHAR(20)  NOT NULL DEFAULT N'Hoạt động'
-                             CHECK (trang_thai IN (N'Hoạt động', N'Bị khóa', 'HOAT_DONG', 'BI_KHOA'))
+                            id_nguoi_dung BIGINT        IDENTITY(1,1) PRIMARY KEY,
+                            email         VARCHAR(150)  NOT NULL UNIQUE,
+                            mat_khau      VARCHAR(255)  NOT NULL,
+                            id_vai_tro    BIGINT        NOT NULL REFERENCES vai_tro(id_vai_tro),
+                            trang_thai    NVARCHAR(20)  NOT NULL DEFAULT N'Hoạt động'
+                                CHECK (trang_thai IN (N'Hoạt động', N'Bị khóa', 'HOAT_DONG', 'BI_KHOA'))
 );
 
 CREATE TABLE nhan_vien (
@@ -372,22 +372,22 @@ GO
 CREATE TRIGGER trg_dat_phong_chi_tiet_suc_chua
     ON dat_phong_chi_tiet
     AFTER INSERT, UPDATE
-                      AS
+    AS
 BEGIN
     SET NOCOUNT ON;
     IF EXISTS (
         SELECT 1
         FROM inserted i
-        JOIN phong       p  ON p.id_phong       = i.id_phong
-        JOIN loai_phong  lp ON lp.id_loai_phong  = p.id_loai_phong
-        JOIN loai_giuong lg ON lg.id_loai_giuong = lp.id_loai_giuong
+                 JOIN phong       p  ON p.id_phong       = i.id_phong
+                 JOIN loai_phong  lp ON lp.id_loai_phong  = p.id_loai_phong
+                 JOIN loai_giuong lg ON lg.id_loai_giuong = lp.id_loai_giuong
         WHERE i.so_nguoi_lon + i.so_tre_em_tu_6_tuoi > lg.suc_chua
     )
-BEGIN
-ROLLBACK TRANSACTION;
-RAISERROR('So nguoi vuot suc chua cua phong.', 16, 1);
-        RETURN;
-END
+        BEGIN
+            ROLLBACK TRANSACTION;
+            RAISERROR('So nguoi vuot suc chua cua phong.', 16, 1);
+            RETURN;
+        END
 END;
 GO
 
@@ -398,25 +398,25 @@ GO
 CREATE TRIGGER trg_dat_phong_chi_tiet_overlap
     ON dat_phong_chi_tiet
     AFTER INSERT, UPDATE
-                      AS
+    AS
 BEGIN
     SET NOCOUNT ON;
     IF EXISTS (
         SELECT 1
         FROM inserted i
-        JOIN dat_phong_chi_tiet d
-            ON  d.id_phong              = i.id_phong
-            AND d.id_dat_phong_chi_tiet <> i.id_dat_phong_chi_tiet
-            AND d.trang_thai IN (N'Tạm giữ', N'Đã xác nhận', N'Khách đang ở', 'TAM_GIU', 'DA_XAC_NHAN', 'KHACH_DANG_O')
-            AND i.trang_thai IN (N'Tạm giữ', N'Đã xác nhận', N'Khách đang ở', 'TAM_GIU', 'DA_XAC_NHAN', 'KHACH_DANG_O')
-            AND d.ngay_nhan < i.ngay_tra   -- khoang [nhan, tra) giao nhau
-            AND d.ngay_tra  > i.ngay_nhan
+                 JOIN dat_phong_chi_tiet d
+                      ON  d.id_phong              = i.id_phong
+                          AND d.id_dat_phong_chi_tiet <> i.id_dat_phong_chi_tiet
+                          AND d.trang_thai IN (N'Tạm giữ', N'Đã xác nhận', N'Khách đang ở', 'TAM_GIU', 'DA_XAC_NHAN', 'KHACH_DANG_O')
+                          AND i.trang_thai IN (N'Tạm giữ', N'Đã xác nhận', N'Khách đang ở', 'TAM_GIU', 'DA_XAC_NHAN', 'KHACH_DANG_O')
+                          AND d.ngay_nhan < i.ngay_tra   -- khoang [nhan, tra) giao nhau
+                          AND d.ngay_tra  > i.ngay_nhan
     )
-BEGIN
-ROLLBACK TRANSACTION;
-RAISERROR('Phong da duoc dat trong khoang thoi gian nay. Vui long chon phong khac.', 16, 1);
-        RETURN;
-END
+        BEGIN
+            ROLLBACK TRANSACTION;
+            RAISERROR('Phong da duoc dat trong khoang thoi gian nay. Vui long chon phong khac.', 16, 1);
+            RETURN;
+        END
 END;
 GO
 
@@ -515,7 +515,7 @@ WITH nums AS (
 INSERT INTO tang(id_toa_nha, so_tang)
 SELECT t.id_toa_nha, nums.n
 FROM toa_nha t CROSS JOIN nums
-    OPTION (MAXRECURSION 30);
+OPTION (MAXRECURSION 30);
 
 -- 300 phong: tang 1-12 Standard, 13-24 Deluxe, 25-29 Suite, 30 Presidential
 -- 5 phong moi tang, kieu giuong xoay vong trong moi hang
@@ -548,18 +548,18 @@ WITH
 INSERT INTO phong(ma_phong, id_tang, id_loai_phong, ghi_chu)
 SELECT  v.ma_toa
             + RIGHT('0' + CAST(v.so_tang AS VARCHAR(2)), 2)
-    + RIGHT('0' + CAST(v.n       AS VARCHAR(2)), 2),
-    v.id_tang,
-    l.id_loai_phong,
-    CASE v.n
-        WHEN 1 THEN N'Hướng biển (Ocean View)'
-        WHEN 2 THEN N'Hướng biển (Ocean View)'
-        WHEN 3 THEN N'Hướng thành phố (City View)'
-        WHEN 4 THEN N'Hướng thành phố (City View)'
-        ELSE        N'Hướng núi (Mountain View)'
-    END
+            + RIGHT('0' + CAST(v.n       AS VARCHAR(2)), 2),
+        v.id_tang,
+        l.id_loai_phong,
+        CASE v.n
+            WHEN 1 THEN N'Hướng biển (Ocean View)'
+            WHEN 2 THEN N'Hướng biển (Ocean View)'
+            WHEN 3 THEN N'Hướng thành phố (City View)'
+            WHEN 4 THEN N'Hướng thành phố (City View)'
+            ELSE        N'Hướng núi (Mountain View)'
+            END
 FROM vi_tri v
-    JOIN loai l ON l.ma_hang_phong = v.ma_hang
+         JOIN loai l ON l.ma_hang_phong = v.ma_hang
     AND l.stt = (v.so_tang + v.n) % l.tong
 OPTION (MAXRECURSION 5);
 
@@ -576,24 +576,24 @@ INSERT INTO tien_nghi(ten_tien_nghi) VALUES
                                          (N'Máy sấy tóc');
 
 INSERT INTO dich_vu(ma_dich_vu, ten_dich_vu, danh_muc, don_vi_tinh, don_gia, trang_thai) VALUES
-                                                                                 ('DV_GIAT_UI',    N'Giặt ủi',             N'Tiện ích',   N'kg',     60000, N'Hoạt động'),
-                                                                                 ('DV_AN_SANG',    N'Ăn sáng tại phòng',   N'Ẩm thực',    N'suất',  180000, N'Hoạt động'),
-                                                                                 ('DV_MINIBAR',    N'Đồ uống minibar',     N'Ẩm thực',    N'lần',    50000, N'Hoạt động'),
-                                                                                 ('DV_SPA',        N'Spa trị liệu 60 phút',N'Thư giãn',   N'lượt',  650000, N'Hoạt động'),
-                                                                                 ('DV_DON_SAN_BAY',N'Đưa đón sân bay',     N'Di chuyển',  N'lượt',  450000, N'Hoạt động'),
-                                                                                 ('DV_GIAT_HAP',   N'Giặt hấp cao cấp',    N'Tiện ích',   N'bộ',    120000, N'Hoạt động'),
-                                                                                 ('DV_THUE_XE',    N'Thuê xe tự lái',      N'Di chuyển',  N'ngày',  900000, N'Hoạt động'),
-                                                                                 ('DV_TRA_CHIEU',  N'Set trà chiều Royal', N'Ẩm thực',    N'set',   350000, N'Hoạt động'),
-                                                                                 ('DV_TOUR_DAO',   N'Tour du thuyền ngắm đảo',N'Tham quan',N'vé',   1200000, N'Hoạt động'),
-                                                                                 ('DV_HO_BOI_VIP', N'Vé hồ bơi vô cực VIP',N'Thư giãn',   N'vé',    250000, N'Hoạt động');
+                                                                                             ('DV_GIAT_UI',    N'Giặt ủi',             N'Tiện ích',   N'kg',     60000, N'Hoạt động'),
+                                                                                             ('DV_AN_SANG',    N'Ăn sáng tại phòng',   N'Ẩm thực',    N'suất',  180000, N'Hoạt động'),
+                                                                                             ('DV_MINIBAR',    N'Đồ uống minibar',     N'Ẩm thực',    N'lần',    50000, N'Hoạt động'),
+                                                                                             ('DV_SPA',        N'Spa trị liệu 60 phút',N'Thư giãn',   N'lượt',  650000, N'Hoạt động'),
+                                                                                             ('DV_DON_SAN_BAY',N'Đưa đón sân bay',     N'Di chuyển',  N'lượt',  450000, N'Hoạt động'),
+                                                                                             ('DV_GIAT_HAP',   N'Giặt hấp cao cấp',    N'Tiện ích',   N'bộ',    120000, N'Hoạt động'),
+                                                                                             ('DV_THUE_XE',    N'Thuê xe tự lái',      N'Di chuyển',  N'ngày',  900000, N'Hoạt động'),
+                                                                                             ('DV_TRA_CHIEU',  N'Set trà chiều Royal', N'Ẩm thực',    N'set',   350000, N'Hoạt động'),
+                                                                                             ('DV_TOUR_DAO',   N'Tour du thuyền ngắm đảo',N'Tham quan',N'vé',   1200000, N'Hoạt động'),
+                                                                                             ('DV_HO_BOI_VIP', N'Vé hồ bơi vô cực VIP',N'Thư giãn',   N'vé',    250000, N'Hoạt động');
 
 INSERT INTO danh_muc_chi(ten_danh_muc, loai_chi_phi, ghi_chu) VALUES
-                                                         (N'Lương nhân viên',       N'Nhân sự',   N'Chi trả lương cơ bản, phụ cấp và các chế độ đãi ngộ cho nhân sự'),
-                                                         (N'Tiền điện',             N'Vận hành',  N'Chi phí tiền điện sinh hoạt và vận hành toàn hệ thống khách sạn'),
-                                                         (N'Tiền nước',             N'Vận hành',  N'Chi phí nước sạch sử dụng cho buồng phòng, hồ bơi và khu ẩm thực'),
-                                                         (N'Bảo trì, sửa chữa',     N'Vận hành',  N'Chi phí bảo trì thang máy, hệ thống điều hòa không khí và thiết bị'),
-                                                         (N'Vật tư, đồ dùng phòng', N'Vật tư',    N'Chi phí mua sắm đồ dùng tiêu hao (amenities), chăn ga gối nệm buồng phòng'),
-                                                         (N'Chi phí khác',          N'Khác',      N'Các khoản chi phí linh hoạt khác phục vụ hoạt động khách sạn');
+                                                                  (N'Lương nhân viên',       N'Nhân sự',   N'Chi trả lương cơ bản, phụ cấp và các chế độ đãi ngộ cho nhân sự'),
+                                                                  (N'Tiền điện',             N'Vận hành',  N'Chi phí tiền điện sinh hoạt và vận hành toàn hệ thống khách sạn'),
+                                                                  (N'Tiền nước',             N'Vận hành',  N'Chi phí nước sạch sử dụng cho buồng phòng, hồ bơi và khu ẩm thực'),
+                                                                  (N'Bảo trì, sửa chữa',     N'Vận hành',  N'Chi phí bảo trì thang máy, hệ thống điều hòa không khí và thiết bị'),
+                                                                  (N'Vật tư, đồ dùng phòng', N'Vật tư',    N'Chi phí mua sắm đồ dùng tiêu hao (amenities), chăn ga gối nệm buồng phòng'),
+                                                                  (N'Chi phí khác',          N'Khác',      N'Các khoản chi phí linh hoạt khác phục vụ hoạt động khách sạn');
 
 -- ---------------------------------------------------------------------
 -- LOP 1: TAI KHOAN NGUOI DUNG HE THONG (nguoi_dung) - 21 TAI KHOAN
@@ -603,29 +603,30 @@ INSERT INTO danh_muc_chi(ten_danh_muc, loai_chi_phi, ghi_chu) VALUES
 INSERT INTO nguoi_dung(email, mat_khau, id_vai_tro, trang_thai)
 SELECT d.email, d.mat_khau, vt.id_vai_tro, d.trang_thai
 FROM (VALUES
-          ('duc.nguyen@theroyal.com',   '123456', 'ADMIN',       N'Hoạt động'),
-          ('lananh.tran@theroyal.com',  '123456', 'QUAN_LY',     N'Hoạt động'),
-          ('thanh.le@theroyal.com',     '123456', 'QUAN_LY',     N'Hoạt động'),
-          ('huong.pham@theroyal.com',   '123456', 'LE_TAN',      N'Hoạt động'),
-          ('mai.vo@theroyal.com',       '123456', 'LE_TAN',      N'Hoạt động'),
-          ('huy.nguyen@theroyal.com',   '123456', 'LE_TAN',      N'Hoạt động'),
-          ('thu.bui@theroyal.com',      '123456', 'BUONG_PHONG', N'Hoạt động'),
-          ('long.dang@theroyal.com',    '123456', 'BUONG_PHONG', N'Hoạt động'),
-          ('bich.ho@theroyal.com',      '123456', 'KE_TOAN',     N'Hoạt động'),
-          ('khanh.truong@theroyal.com', '123456', 'QUAN_LY',     N'Bị khóa'),
-          ('ngocnbth07421@gmail.com',   '123456', 'ADMIN',       N'Hoạt động'),
-          ('an.nguyen@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động'),
-          ('ngoc.tran@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động'),
-          ('hoang.le@gmail.com',        '123456', 'KHACH_HANG',  N'Hoạt động'),
-          ('cam.pham@gmail.com',        '123456', 'KHACH_HANG',  N'Hoạt động'),
-          ('khoa.vo@gmail.com',         '123456', 'KHACH_HANG',  N'Hoạt động'),
+          ('ngocnbth07421.com',   '123456', 'ADMIN',       N'Hoạt động'),
+          ('baocgtg000553@gmail.com',  '123456', 'QUAN_LY',     N'Hoạt động'),
+          ('chiphth08706@gmail.com',     '123456', 'QUAN_LY',     N'Hoạt động'),
+          ('duckmth07217@gmail.com',     '123456', 'QUAN_LY',     N'Hoạt động'),
+          ('hieuhtth07094@gmail.com',     '123456', 'QUAN_LY',     N'Hoạt động'),
+
+          ('kmduc7700@gmail.com',   '123456', 'LE_TAN',      N'Hoạt động'),
+          ('ly2674574@gmail.com',       '123456', 'LE_TAN',      N'Hoạt động'),
+          ('rindou556@gmail.com',    '123456', 'BUONG_PHONG', N'Hoạt động'),
+          ('linhhqth08598@gmail.com',    '123456', 'BUONG_PHONG', N'Hoạt động'),
+          ('phamhachi15209@gmail.com',      '123456', 'KE_TOAN',     N'Hoạt động'),
+
+
+          ('jewel08112009@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động'),
+          ('huyennk6@fpt.edu.vn',     '123456', 'KHACH_HANG',  N'Hoạt động'),
+          ('hoang.le@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động'),
+          ('cam.pham@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động'),
+          ('khoa.vo@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động'),
           ('linh.dang@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động'),
-          ('manh.bui@gmail.com',        '123456', 'KHACH_HANG',  N'Hoạt động'),
-          ('nhu.ho@gmail.com',          '123456', 'KHACH_HANG',  N'Hoạt động'),
-          ('quan.truong@gmail.com',     '123456', 'KHACH_HANG',  N'Hoạt động'),
-          ('suong.ly@gmail.com',        '123456', 'KHACH_HANG',  N'Bị khóa')
+          ('manh.bui@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động'),
+          ('nhu.ho@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động'),
+          ('quan.truong@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động')
      ) AS d(email, mat_khau, ma_vt, trang_thai)
-JOIN vai_tro vt ON vt.ma_vai_tro = d.ma_vt;
+         JOIN vai_tro vt ON vt.ma_vai_tro = d.ma_vt;
 
 -- ---------------------------------------------------------------------
 -- nhan_vien (11) — lien ket 1-1 voi nguoi_dung qua id_nguoi_dung
@@ -635,19 +636,18 @@ INSERT INTO nhan_vien(id_nguoi_dung, id_vai_tro, ma_nhan_vien, ho_ten, so_dien_t
 SELECT nd.id_nguoi_dung, nd.id_vai_tro, d.ma_nv, d.ho_ten, d.sdt,
        CAST(d.ngay_vl AS DATE), d.luong_cb, d.phu_cap, d.khau_tru
 FROM (VALUES
-          ('duc.nguyen@theroyal.com',   'NV001', N'Nguyễn Minh Đức',  '0901111001', '2021-03-01', 25000000, 3000000, 500000),
-          ('lananh.tran@theroyal.com',  'NV002', N'Trần Thị Lan Anh', '0901111002', '2021-05-15', 20000000, 2500000, 400000),
-          ('thanh.le@theroyal.com',     'NV003', N'Lê Văn Thành',     '0901111003', '2022-01-10', 20000000, 2500000, 400000),
-          ('huong.pham@theroyal.com',   'NV004', N'Phạm Thị Hương',   '0901111004', '2022-04-01', 12000000, 1500000, 200000),
-          ('mai.vo@theroyal.com',       'NV005', N'Võ Thị Mai',       '0901111005', '2022-07-20', 12000000, 1500000, 200000),
-          ('huy.nguyen@theroyal.com',   'NV006', N'Nguyễn Đức Huy',   '0901111006', '2023-02-01', 12000000, 1500000, 200000),
-          ('thu.bui@theroyal.com',      'NV007', N'Bùi Thị Thu',      '0901111007', '2022-09-01', 10000000, 1000000, 150000),
-          ('long.dang@theroyal.com',    'NV008', N'Đặng Văn Long',    '0901111008', '2023-01-15', 10000000, 1000000, 150000),
-          ('bich.ho@theroyal.com',      'NV009', N'Hồ Thị Bích',      '0901111009', '2021-11-01', 15000000, 2000000, 300000),
-          ('khanh.truong@theroyal.com', 'NV010', N'Trương Văn Khánh', '0901111010', '2024-03-01', 20000000, 2500000, 400000),
-          ('ngocnbth07421@gmail.com',   'NV011', N'Nguyễn Bảo Ngọc',  '0912345678', '2024-01-01', 25000000, 3000000, 500000)
+          ('ngocnbth07421.com',   'NV001', N'Nguyễn Bảo Ngọc',  '0876584468', '2021-03-01', 25000000, 3000000, 500000),
+          ('baocgtg000553@gmail.com',  'NV002', N'Chu Gia Bảo', '0901111002', '2021-05-15', 20000000, 2500000, 400000),
+          ('chiphth08706@gmail.com',     'NV003', N'Phạm Hà Chi',     '0901111003', '2022-01-10', 20000000, 2500000, 400000),
+          ('duckmth07217@gmail.com',   'NV004', N'Kim Minh Đức',   '0901111004', '2022-04-01', 12000000, 1500000, 200000),
+          ('hieuhtth07094@gmail.com',       'NV005', N'Hoàng Trung Hiếu',       '0901111005', '2022-07-20', 12000000, 1500000, 200000),
+          ('kmduc7700@gmail.com',   'NV006', N'Minh Đức',   '0901111006', '2023-02-01', 12000000, 1500000, 200000),
+          ('ly2674574@gmail.com',      'NV007', N'Trung Hiếu',      '0901111007', '2022-09-01', 10000000, 1000000, 150000),
+          ('rindou556@gmail.com',    'NV008', N'Gia Bảo',    '0901111008', '2023-01-15', 10000000, 1000000, 150000),
+          ('phamhachi15209@gmail.com',      'NV009', N'Hà Chi',      '0901111009', '2021-11-01', 15000000, 2000000, 300000),
+          ('linhhqth08598',      'NV010', N'Hà Quang Linh',      '0901111001', '2021-11-01', 15000000, 2000000, 300000)
      ) AS d(email, ma_nv, ho_ten, sdt, ngay_vl, luong_cb, phu_cap, khau_tru)
-JOIN nguoi_dung nd ON nd.email = d.email;
+         JOIN nguoi_dung nd ON nd.email = d.email;
 
 -- ---------------------------------------------------------------------
 -- khach_hang (10) — lien ket 1-1 voi nguoi_dung qua id_nguoi_dung
@@ -655,31 +655,30 @@ JOIN nguoi_dung nd ON nd.email = d.email;
 INSERT INTO khach_hang(id_nguoi_dung, ho_ten, so_dien_thoai, email)
 SELECT nd.id_nguoi_dung, d.ho_ten, d.sdt, d.email
 FROM (VALUES
-          (N'Nguyễn Văn An',      '0912001001', 'an.nguyen@gmail.com'),
-          (N'Trần Thị Bích Ngọc', '0912001002', 'ngoc.tran@gmail.com'),
+          (N'Bảo Ngọc',      '0912001001', 'jewel08112009@gmail.com'),
+          (N'Nguyễn Khánh Huyền', '0912001002', 'huyennk6@fpt.edu.vn'),
           (N'Lê Minh Hoàng',      '0912001003', 'hoang.le@gmail.com'),
           (N'Phạm Thị Cẩm',       '0912001004', 'cam.pham@gmail.com'),
           (N'Võ Đức Khoa',        '0912001005', 'khoa.vo@gmail.com'),
           (N'Đặng Thị Linh',      '0912001006', 'linh.dang@gmail.com'),
           (N'Bùi Văn Mạnh',       '0912001007', 'manh.bui@gmail.com'),
           (N'Hồ Thị Như',         '0912001008', 'nhu.ho@gmail.com'),
-          (N'Trương Minh Quân',   '0912001009', 'quan.truong@gmail.com'),
-          (N'Lý Thị Sương',       '0912001010', 'suong.ly@gmail.com')
+          (N'Trương Minh Quân',   '0912001009', 'quan.truong@gmail.com')
      ) AS d(ho_ten, sdt, email)
-JOIN nguoi_dung nd ON nd.email = d.email;
+         JOIN nguoi_dung nd ON nd.email = d.email;
 
 INSERT INTO ma_giam_gia(ma_giam_gia, loai_giam_gia, gia_tri,
                         bat_dau_luc, ket_thuc_luc, so_luot_con_dung, trang_thai) VALUES
-                                                                                    ('WELCOME10', N'Phần trăm',      10, '2026-01-01 00:00:00', '2026-12-31 23:59:59', 95, N'Hoạt động'),
-                                                                                    ('SUMMER20',  N'Phần trăm',      20, '2026-06-01 00:00:00', '2026-08-31 23:59:59', 50, N'Hoạt động'),
-                                                                                    ('LOYAL500K', N'Số tiền',    500000, '2026-01-01 00:00:00', '2026-12-31 23:59:59', 20, N'Hoạt động'),
-                                                                                    ('NEWYR25',   N'Phần trăm',      25, '2026-01-01 00:00:00', '2026-01-07 23:59:59',  0, N'Ngưng'),
-                                                                                    ('FLASH15',   N'Phần trăm',      15, '2026-11-11 00:00:00', '2026-11-15 23:59:59',100, N'Hoạt động'),
-                                                                                    ('VIP1M',     N'Số tiền',   1000000, '2026-01-01 00:00:00', '2026-12-31 23:59:59', 10, N'Hoạt động'),
-                                                                                    ('BDAY30',    N'Phần trăm',      30, '2026-01-01 00:00:00', '2026-12-31 23:59:59', 30, N'Hoạt động'),
-                                                                                    ('CORP10',    N'Phần trăm',      10, '2026-04-01 00:00:00', '2026-09-30 23:59:59',  0, N'Ngưng'),
-                                                                                    ('EARLYBIRD', N'Số tiền',    200000, '2026-09-01 00:00:00', '2026-12-31 23:59:59', 40, N'Hoạt động'),
-                                                                                    ('WEEKEND12', N'Phần trăm',      12, '2026-01-01 00:00:00', '2026-12-31 23:59:59', 25, N'Hoạt động');
+                                                                                     ('WELCOME10', N'Phần trăm',      10, '2026-01-01 00:00:00', '2026-12-31 23:59:59', 95, N'Hoạt động'),
+                                                                                     ('SUMMER20',  N'Phần trăm',      20, '2026-06-01 00:00:00', '2026-08-31 23:59:59', 50, N'Hoạt động'),
+                                                                                     ('LOYAL500K', N'Số tiền',    500000, '2026-01-01 00:00:00', '2026-12-31 23:59:59', 20, N'Hoạt động'),
+                                                                                     ('NEWYR25',   N'Phần trăm',      25, '2026-01-01 00:00:00', '2026-01-07 23:59:59',  0, N'Ngưng'),
+                                                                                     ('FLASH15',   N'Phần trăm',      15, '2026-11-11 00:00:00', '2026-11-15 23:59:59',100, N'Hoạt động'),
+                                                                                     ('VIP1M',     N'Số tiền',   1000000, '2026-01-01 00:00:00', '2026-12-31 23:59:59', 10, N'Hoạt động'),
+                                                                                     ('BDAY30',    N'Phần trăm',      30, '2026-01-01 00:00:00', '2026-12-31 23:59:59', 30, N'Hoạt động'),
+                                                                                     ('CORP10',    N'Phần trăm',      10, '2026-04-01 00:00:00', '2026-09-30 23:59:59',  0, N'Ngưng'),
+                                                                                     ('EARLYBIRD', N'Số tiền',    200000, '2026-09-01 00:00:00', '2026-12-31 23:59:59', 40, N'Hoạt động'),
+                                                                                     ('WEEKEND12', N'Phần trăm',      12, '2026-01-01 00:00:00', '2026-12-31 23:59:59', 25, N'Hoạt động');
 
 -- ---------------------------------------------------------------------
 -- LOP 2: the_thanh_vien (10), tien_nghi_phong (10)

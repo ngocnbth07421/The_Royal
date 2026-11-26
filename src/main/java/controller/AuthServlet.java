@@ -22,7 +22,6 @@ import java.io.IOException;
         "/logout",
         "/dang-ky",
         "/doi-mat-khau",
-        "/doi-email",
         "/sua-thong-tin",
         "/quen-mat-khau",
         "/xac-nhan-ma",
@@ -45,7 +44,9 @@ public class AuthServlet extends HttpServlet {
             resp.sendRedirect(req.getContextPath() + "/index.jsp?msg=logged_out");
             return;
         }
-        resp.sendRedirect(req.getContextPath() + "/index.jsp");
+        req.setCharacterEncoding("UTF-8");
+resp.setCharacterEncoding("UTF-8");
+resp.sendRedirect(req.getContextPath() + "/index.jsp");
     }
 
     @Override
@@ -60,9 +61,7 @@ public class AuthServlet extends HttpServlet {
             xuLyDangKy(req, resp);
         } else if (uri.contains("doi-mat-khau")) {
             xuLyDoiMatKhau(req, resp);
-        } else if (uri.contains("doi-email")) {
-            xuLyDoiEmail(req, resp);
-        } else if (uri.contains("sua-thong-tin")) {
+               } else if (uri.contains("sua-thong-tin")) {
             xuLySuaThongTin(req, resp);
         } else if (uri.contains("quen-mat-khau")) {
             xuLyQuenMatKhau(req, resp);
@@ -74,7 +73,7 @@ public class AuthServlet extends HttpServlet {
     }
 
     /**
-     * Đăng nhập hỗ trợ: Email HOẶC Số điện thoại HOẶC Mã nhân viên
+     * Đăng nhập hỗ trợ: Email HOẶC Số điện thoại
      */
     private void xuLyDangNhap(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         String taiKhoan = req.getParameter("taiKhoan");
@@ -211,7 +210,9 @@ public class AuthServlet extends HttpServlet {
     private void xuLyDoiMatKhau(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         HttpSession session = req.getSession(false);
         if (session == null || session.getAttribute("currentNguoiDung") == null) {
-            resp.sendRedirect(req.getContextPath() + "/index.jsp");
+            req.setCharacterEncoding("UTF-8");
+resp.setCharacterEncoding("UTF-8");
+resp.sendRedirect(req.getContextPath() + "/index.jsp");
             return;
         }
 
@@ -230,46 +231,6 @@ public class AuthServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + "/trang-chu?success=pwd_changed");
     }
 
-    /**
-     * Thay đổi Email mới cho tài khoản đang đăng nhập
-     */
-    private void xuLyDoiEmail(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        HttpSession session = req.getSession(false);
-        if (session == null || session.getAttribute("currentNguoiDung") == null) {
-            resp.sendRedirect(req.getContextPath() + "/index.jsp");
-            return;
-        }
-
-        NguoiDung nd = (NguoiDung) session.getAttribute("currentNguoiDung");
-        String emailMoi = req.getParameter("emailMoi");
-        String matKhauXacNhan = req.getParameter("matKhauXacNhan");
-
-        if (emailMoi == null || emailMoi.trim().isEmpty() || !emailMoi.contains("@")) {
-            resp.sendRedirect(req.getContextPath() + "/trang-chu?error=invalid_email");
-            return;
-        }
-
-        if (matKhauXacNhan == null || !matKhauXacNhan.equals(nd.getMatKhau())) {
-            resp.sendRedirect(req.getContextPath() + "/trang-chu?error=wrong_pwd_for_email");
-            return;
-        }
-
-        emailMoi = emailMoi.trim().toLowerCase();
-
-        // Kiểm tra xem email mới đã được dùng bởi tài khoản khác chưa
-        NguoiDung existing = nguoiDungRepository.findByEmail(emailMoi);
-        if (existing != null && !existing.getIdNguoiDung().equals(nd.getIdNguoiDung())) {
-            resp.sendRedirect(req.getContextPath() + "/trang-chu?error=email_already_used");
-            return;
-        }
-
-        // Cập nhật email mới
-        nd.setEmail(emailMoi);
-        nguoiDungRepository.update(nd);
-        session.setAttribute("currentNguoiDung", nd);
-
-        resp.sendRedirect(req.getContextPath() + "/trang-chu?success=email_changed");
-    }
 
     /**
      * Xem và sửa thông tin tài khoản cá nhân (Họ tên, Số điện thoại, Email)
@@ -277,7 +238,9 @@ public class AuthServlet extends HttpServlet {
     private void xuLySuaThongTin(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         HttpSession session = req.getSession(false);
         if (session == null || session.getAttribute("currentNguoiDung") == null) {
-            resp.sendRedirect(req.getContextPath() + "/index.jsp");
+            req.setCharacterEncoding("UTF-8");
+resp.setCharacterEncoding("UTF-8");
+resp.sendRedirect(req.getContextPath() + "/index.jsp");
             return;
         }
 

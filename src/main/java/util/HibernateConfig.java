@@ -7,74 +7,117 @@ import org.hibernate.cfg.Configuration;
 import org.hibernate.cfg.Environment;
 import org.hibernate.service.ServiceRegistry;
 
-
+import java.io.InputStream;
 import java.util.Properties;
 
-/*
-    - SessionFactory là một Interface cốt lõi của Hibernate.
-    Nhiệm vụ của nó là tạo ra các đối tượng Session (phiên làm việc).
-    Mỗi Session đại diện cho một kết nối tới database để thực hiện các thao tác thêm, sửa, xóa, lấy dữ liệu.
-    - Tạo đối tượng Configuration để chứa toàn bộ thông tin cấu hình của Hibernate.
-    - Tạo đối tượng Properties để lưu trữ các thông số kết nối Database dưới dạng key-value.
- */
 public class HibernateConfig {
     private static final SessionFactory FACTORY;
 
     static {
-        Configuration conf = new Configuration();
+        try {
+            // 1. Đọc thông số từ file db.properties giống DBConnect
+            Properties dbProps = new Properties();
+            try (InputStream is = HibernateConfig.class.getClassLoader().getResourceAsStream("db.properties")) {
+                if (is == null) {
+                    throw new RuntimeException("Không tìm thấy file db.properties!");
+                }
+                dbProps.load(is);
+            }
 
-        Properties properties = new Properties();
-        properties.put(Environment.DIALECT, "org.hibernate.dialect.SQLServer2016Dialect");
-        properties.put(Environment.DRIVER, "com.microsoft.sqlserver.jdbc.SQLServerDriver");
-        properties.put(Environment.URL, "jdbc:sqlserver://localhost:1433;databaseName=THE_ROYAL;encrypt=true;trustServerCertificate=true;");
-        properties.put(Environment.USER, "sa");
-        properties.put(Environment.PASS, "abc123");
-        properties.put(Environment.SHOW_SQL, "true");
-        /*
-            - Khai báo cho Hibernate biết các Class nào trong Java sẽ được ánh xạ xuống database
-            - Khi ứng dụng chạy, Hibernate sẽ quét các class xxx1 và xxx2 (thường có annotation @Entity) để quản lý chúng.
-        */
-        conf.addAnnotatedClass(TienNghi.class);
-        conf.addAnnotatedClass(DatPhong.class);
-        conf.addAnnotatedClass(DatPhongChiTiet.class);
-        conf.addAnnotatedClass(KhachHang.class);
-        conf.addAnnotatedClass(LichSuDatPhong.class);
-        conf.addAnnotatedClass(Phong.class);
-        conf.addAnnotatedClass(LoaiPhong.class);
-        conf.addAnnotatedClass(HangPhong.class);
-        conf.addAnnotatedClass(LoaiGiuong.class);
-        conf.addAnnotatedClass(DanhGia.class);
-        conf.addAnnotatedClass(DichVu.class);
-        conf.addAnnotatedClass(SuDungDichVu.class);
-        conf.addAnnotatedClass(MaGiamGia.class);
-        conf.addAnnotatedClass(NguoiDung.class);
-        conf.addAnnotatedClass(NhanVien.class);
-        conf.addAnnotatedClass(NhiemVuDonPhong.class);
-        conf.addAnnotatedClass(Tang.class);
-        conf.addAnnotatedClass(ThanhToan.class);
-        conf.addAnnotatedClass(TheThanhVien.class);
-        conf.addAnnotatedClass(TienNghiPhong.class);
-        conf.addAnnotatedClass(ToaNha.class);
-        conf.addAnnotatedClass(VaiTro.class);
-        conf.addAnnotatedClass(HangThanhVien.class);
-        conf.addAnnotatedClass(KhachLuuTruChiTiet.class);
-        conf.addAnnotatedClass(LichSuDoiPhong.class);
-        conf.addAnnotatedClass(BangLuong.class);
-        conf.addAnnotatedClass(DanhMucChi.class);
-        conf.addAnnotatedClass(BangThuChi.class);
-        conf.setProperties(properties);
-        ServiceRegistry registry = new StandardServiceRegistryBuilder()
-                .applySettings(conf.getProperties()).build();
-        //dùng Configuration và ServiceRegistry để "đúc" ra FACTORY- một đối tượng SessionFactory
-        FACTORY = conf.buildSessionFactory(registry);
+            String hostname = dbProps.getProperty("db.hostname", "localhost").trim();
+            String port = dbProps.getProperty("db.port", "1433").trim();
+            String dbName = dbProps.getProperty("db.dbname", "THE_ROYAL").trim();
+            String username = dbProps.getProperty("db.username", "sa").trim();
+            String password = dbProps.getProperty("db.password", "81129").trim();
 
+            String connectionUrl = "jdbc:sqlserver://" + hostname + ":" + port + ";"
+                    + "databaseName=" + dbName + ";encrypt=true;trustServerCertificate=true;";
+
+            // 2. Cấu hình Hibernate
+            Configuration conf = new Configuration();
+            Properties properties = new Properties();
+
+            properties.put(Environment.DIALECT, "org.hibernate.dialect.SQLServer2016Dialect");
+            properties.put(Environment.DRIVER, "com.microsoft.sqlserver.jdbc.SQLServerDriver");
+            properties.put(Environment.URL, "jdbc:sqlserver://localhost:1433;databaseName=THE_ROYAL;encrypt=true;trustServerCertificate=true;");
+            properties.put(Environment.USER, "sa");
+            properties.put(Environment.PASS, "81129");
+            properties.put(Environment.SHOW_SQL, "true");
+
+            // 3. Tích hợp HikariCP Connection Pool cho Hibernate
+            properties.put(Environment.CONNECTION_PROVIDER, "org.hibernate.hikaricp.internal.HikariCPConnectionProvider");
+            properties.put("hibernate.hikari.maximumPoolSize", "20");     // Tối đa 20 kết nối
+            properties.put("hibernate.hikari.minimumIdle", "5");          // Duy trì sẵn 5 kết nối rảnh
+            properties.put("hibernate.hikari.connectionTimeout", "15000"); // Chờ tối đa 15s
+            properties.put("hibernate.hikari.idleTimeout", "300000");      // Đóng kết nối rảnh sau 5 phút
+            properties.put("hibernate.hikari.maxLifetime", "1200000");     // Vòng đời tối đa 20 phút
+
+            // Khai báo các Entity
+            conf.addAnnotatedClass(TienNghi.class);
+            conf.addAnnotatedClass(DatPhong.class);
+            conf.addAnnotatedClass(DatPhongChiTiet.class);
+            conf.addAnnotatedClass(KhachHang.class);
+            conf.addAnnotatedClass(LichSuDatPhong.class);
+            conf.addAnnotatedClass(Phong.class);
+            conf.addAnnotatedClass(LoaiPhong.class);
+            conf.addAnnotatedClass(HangPhong.class);
+            conf.addAnnotatedClass(LoaiGiuong.class);
+            conf.addAnnotatedClass(DanhGia.class);
+            conf.addAnnotatedClass(DichVu.class);
+            conf.addAnnotatedClass(SuDungDichVu.class);
+            conf.addAnnotatedClass(MaGiamGia.class);
+            conf.addAnnotatedClass(NguoiDung.class);
+            conf.addAnnotatedClass(NhanVien.class);
+            conf.addAnnotatedClass(NhiemVuDonPhong.class);
+            conf.addAnnotatedClass(Tang.class);
+            conf.addAnnotatedClass(ThanhToan.class);
+            conf.addAnnotatedClass(TheThanhVien.class);
+            conf.addAnnotatedClass(TienNghiPhong.class);
+            conf.addAnnotatedClass(ToaNha.class);
+            conf.addAnnotatedClass(VaiTro.class);
+            conf.addAnnotatedClass(HangThanhVien.class);
+            conf.addAnnotatedClass(KhachLuuTruChiTiet.class);
+            conf.addAnnotatedClass(LichSuDoiPhong.class);
+            conf.addAnnotatedClass(PhongYeuCau.class);
+            conf.addAnnotatedClass(YeuCauDatPhong.class);
+            conf.addAnnotatedClass(BangLuong.class);
+            conf.addAnnotatedClass(DanhMucChi.class);
+            conf.addAnnotatedClass(BangThuChi.class);
+
+            conf.setProperties(properties);
+
+            ServiceRegistry registry = new StandardServiceRegistryBuilder()
+                    .applySettings(conf.getProperties()).build();
+
+            FACTORY = conf.buildSessionFactory(registry);
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new ExceptionInInitializerError(e);
+        }
     }
 
     public static SessionFactory getFACTORY() {
         return FACTORY;
     }
 
+    // Hàm đóng SessionFactory (và đóng luôn HikariCP Pool bên trong nó) khi tắt app
+    public static void shutdown() {
+        if (FACTORY != null && !FACTORY.isClosed()) {
+            FACTORY.close();
+            System.out.println("[Hibernate] Đã đóng SessionFactory và HikariCP Pool an toàn.");
+        }
+    }
+
     public static void main(String[] args) {
-        System.out.println(getFACTORY());
+        // Test tốc độ mở Session
+        long t1 = System.currentTimeMillis();
+        try (var session1 = getFACTORY().openSession()) {
+            System.out.println("Lần 1 (Khởi tạo Pool): " + (System.currentTimeMillis() - t1) + "ms");
+        }
+
+        long t2 = System.currentTimeMillis();
+        try (var session2 = getFACTORY().openSession()) {
+            System.out.println("Lần 2 (Lấy từ Pool): " + (System.currentTimeMillis() - t2) + "ms");
+        }
     }
 }

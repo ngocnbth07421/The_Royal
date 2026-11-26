@@ -13,10 +13,10 @@ USE master;
 GO
 
 IF DB_ID('THE_ROYAL') IS NULL
-BEGIN
-    CREATE DATABASE THE_ROYAL;
-END;
-GO
+    BEGIN
+        CREATE DATABASE THE_ROYAL;
+    END;
+
 
 USE THE_ROYAL;
 GO
@@ -603,27 +603,28 @@ INSERT INTO danh_muc_chi(ten_danh_muc, loai_chi_phi, ghi_chu) VALUES
 INSERT INTO nguoi_dung(email, mat_khau, id_vai_tro, trang_thai)
 SELECT d.email, d.mat_khau, vt.id_vai_tro, d.trang_thai
 FROM (VALUES
-          ('duc.nguyen@theroyal.com',   '123456', 'ADMIN',       N'Hoạt động'),
-          ('lananh.tran@theroyal.com',  '123456', 'QUAN_LY',     N'Hoạt động'),
-          ('thanh.le@theroyal.com',     '123456', 'QUAN_LY',     N'Hoạt động'),
-          ('huong.pham@theroyal.com',   '123456', 'LE_TAN',      N'Hoạt động'),
-          ('mai.vo@theroyal.com',       '123456', 'LE_TAN',      N'Hoạt động'),
-          ('huy.nguyen@theroyal.com',   '123456', 'LE_TAN',      N'Hoạt động'),
-          ('thu.bui@theroyal.com',      '123456', 'BUONG_PHONG', N'Hoạt động'),
-          ('long.dang@theroyal.com',    '123456', 'BUONG_PHONG', N'Hoạt động'),
-          ('bich.ho@theroyal.com',      '123456', 'KE_TOAN',     N'Hoạt động'),
-          ('khanh.truong@theroyal.com', '123456', 'QUAN_LY',     N'Bị khóa'),
-          ('ngocnbth07421@gmail.com',   '123456', 'ADMIN',       N'Hoạt động'),
-          ('an.nguyen@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động'),
-          ('ngoc.tran@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động'),
-          ('hoang.le@gmail.com',        '123456', 'KHACH_HANG',  N'Hoạt động'),
-          ('cam.pham@gmail.com',        '123456', 'KHACH_HANG',  N'Hoạt động'),
-          ('khoa.vo@gmail.com',         '123456', 'KHACH_HANG',  N'Hoạt động'),
+          ('ngocnbth07421.com',   '123456', 'ADMIN',       N'Hoạt động'),
+          ('baocgtg000553@gmail.com',  '123456', 'QUAN_LY',     N'Hoạt động'),
+          ('chiphth08706@gmail.com',     '123456', 'QUAN_LY',     N'Hoạt động'),
+          ('duckmth07217@gmail.com',     '123456', 'QUAN_LY',     N'Hoạt động'),
+          ('hieuhtth07094@gmail.com',     '123456', 'QUAN_LY',     N'Hoạt động'),
+
+          ('kmduc7700@gmail.com',   '123456', 'LE_TAN',      N'Hoạt động'),
+          ('ly2674574@gmail.com',       '123456', 'LE_TAN',      N'Hoạt động'),
+          ('rindou556@gmail.com',    '123456', 'BUONG_PHONG', N'Hoạt động'),
+          ('linhhqth08598@gmail.com',    '123456', 'BUONG_PHONG', N'Hoạt động'),
+          ('phamhachi15209@gmail.com',      '123456', 'KE_TOAN',     N'Hoạt động'),
+
+
+          ('jewel08112009@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động'),
+          ('huyennk6@fpt.edu.vn',     '123456', 'KHACH_HANG',  N'Hoạt động'),
+          ('hoang.le@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động'),
+          ('cam.pham@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động'),
+          ('khoa.vo@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động'),
           ('linh.dang@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động'),
-          ('manh.bui@gmail.com',        '123456', 'KHACH_HANG',  N'Hoạt động'),
-          ('nhu.ho@gmail.com',          '123456', 'KHACH_HANG',  N'Hoạt động'),
-          ('quan.truong@gmail.com',     '123456', 'KHACH_HANG',  N'Hoạt động'),
-          ('suong.ly@gmail.com',        '123456', 'KHACH_HANG',  N'Bị khóa')
+          ('manh.bui@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động'),
+          ('nhu.ho@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động'),
+          ('quan.truong@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động')
      ) AS d(email, mat_khau, ma_vt, trang_thai)
 JOIN vai_tro vt ON vt.ma_vai_tro = d.ma_vt;
 
@@ -635,17 +636,16 @@ INSERT INTO nhan_vien(id_nguoi_dung, id_vai_tro, ma_nhan_vien, ho_ten, so_dien_t
 SELECT nd.id_nguoi_dung, nd.id_vai_tro, d.ma_nv, d.ho_ten, d.sdt,
        CAST(d.ngay_vl AS DATE), d.luong_cb, d.phu_cap, d.khau_tru
 FROM (VALUES
-          ('duc.nguyen@theroyal.com',   'NV001', N'Nguyễn Minh Đức',  '0901111001', '2021-03-01', 25000000, 3000000, 500000),
-          ('lananh.tran@theroyal.com',  'NV002', N'Trần Thị Lan Anh', '0901111002', '2021-05-15', 20000000, 2500000, 400000),
-          ('thanh.le@theroyal.com',     'NV003', N'Lê Văn Thành',     '0901111003', '2022-01-10', 20000000, 2500000, 400000),
-          ('huong.pham@theroyal.com',   'NV004', N'Phạm Thị Hương',   '0901111004', '2022-04-01', 12000000, 1500000, 200000),
-          ('mai.vo@theroyal.com',       'NV005', N'Võ Thị Mai',       '0901111005', '2022-07-20', 12000000, 1500000, 200000),
-          ('huy.nguyen@theroyal.com',   'NV006', N'Nguyễn Đức Huy',   '0901111006', '2023-02-01', 12000000, 1500000, 200000),
-          ('thu.bui@theroyal.com',      'NV007', N'Bùi Thị Thu',      '0901111007', '2022-09-01', 10000000, 1000000, 150000),
-          ('long.dang@theroyal.com',    'NV008', N'Đặng Văn Long',    '0901111008', '2023-01-15', 10000000, 1000000, 150000),
-          ('bich.ho@theroyal.com',      'NV009', N'Hồ Thị Bích',      '0901111009', '2021-11-01', 15000000, 2000000, 300000),
-          ('khanh.truong@theroyal.com', 'NV010', N'Trương Văn Khánh', '0901111010', '2024-03-01', 20000000, 2500000, 400000),
-          ('ngocnbth07421@gmail.com',   'NV011', N'Nguyễn Bảo Ngọc',  '0912345678', '2024-01-01', 25000000, 3000000, 500000)
+          ('ngocnbth07421.com',   'NV001', N'Nguyễn Bảo Ngọc',  '0876584468', '2021-03-01', 25000000, 3000000, 500000),
+          ('baocgtg000553@gmail.com',  'NV002', N'Chu Gia Bảo', '0901111002', '2021-05-15', 20000000, 2500000, 400000),
+          ('chiphth08706@gmail.com',     'NV003', N'Phạm Hà Chi',     '0901111003', '2022-01-10', 20000000, 2500000, 400000),
+          ('duckmth07217@gmail.com',   'NV004', N'Kim Minh Đức',   '0901111004', '2022-04-01', 12000000, 1500000, 200000),
+          ('hieuhtth07094@gmail.com',       'NV005', N'Hoàng Trung Hiếu',       '0901111005', '2022-07-20', 12000000, 1500000, 200000),
+          ('kmduc7700@gmail.com',   'NV006', N'Minh Đức',   '0901111006', '2023-02-01', 12000000, 1500000, 200000),
+          ('ly2674574@gmail.com',      'NV007', N'Trung Hiếu',      '0901111007', '2022-09-01', 10000000, 1000000, 150000),
+          ('rindou556@gmail.com',    'NV008', N'Gia Bảo',    '0901111008', '2023-01-15', 10000000, 1000000, 150000),
+          ('phamhachi15209@gmail.com',      'NV009', N'Hà Chi',      '0901111009', '2021-11-01', 15000000, 2000000, 300000),
+          ('linhhqth08598',      'NV010', N'Hà Quang Linh',      '0901111001', '2021-11-01', 15000000, 2000000, 300000)
      ) AS d(email, ma_nv, ho_ten, sdt, ngay_vl, luong_cb, phu_cap, khau_tru)
 JOIN nguoi_dung nd ON nd.email = d.email;
 
@@ -655,16 +655,15 @@ JOIN nguoi_dung nd ON nd.email = d.email;
 INSERT INTO khach_hang(id_nguoi_dung, ho_ten, so_dien_thoai, email)
 SELECT nd.id_nguoi_dung, d.ho_ten, d.sdt, d.email
 FROM (VALUES
-          (N'Nguyễn Văn An',      '0912001001', 'an.nguyen@gmail.com'),
-          (N'Trần Thị Bích Ngọc', '0912001002', 'ngoc.tran@gmail.com'),
+          (N'Bảo Ngọc',      '0912001001', 'jewel08112009@gmail.com'),
+          (N'Nguyễn Khánh Huyền', '0912001002', 'huyennk6@fpt.edu.vn'),
           (N'Lê Minh Hoàng',      '0912001003', 'hoang.le@gmail.com'),
           (N'Phạm Thị Cẩm',       '0912001004', 'cam.pham@gmail.com'),
           (N'Võ Đức Khoa',        '0912001005', 'khoa.vo@gmail.com'),
           (N'Đặng Thị Linh',      '0912001006', 'linh.dang@gmail.com'),
           (N'Bùi Văn Mạnh',       '0912001007', 'manh.bui@gmail.com'),
           (N'Hồ Thị Như',         '0912001008', 'nhu.ho@gmail.com'),
-          (N'Trương Minh Quân',   '0912001009', 'quan.truong@gmail.com'),
-          (N'Lý Thị Sương',       '0912001010', 'suong.ly@gmail.com')
+          (N'Trương Minh Quân',   '0912001009', 'quan.truong@gmail.com')
      ) AS d(ho_ten, sdt, email)
 JOIN nguoi_dung nd ON nd.email = d.email;
 
