@@ -19,22 +19,13 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: linear-gradient(135deg, #1b2420 0%, #222831 50%, #1a221e 100%);
+            background-color: #222831;
             font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             margin: 0;
             padding: 20px;
             box-sizing: border-box;
             position: relative;
             overflow-x: hidden;
-        }
-
-        body::before {
-            content: '';
-            position: absolute;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: radial-gradient(circle at 80% 20%, rgba(205, 164, 94, 0.15) 0%, transparent 50%),
-                        radial-gradient(circle at 20% 80%, rgba(85, 124, 86, 0.2) 0%, transparent 60%);
-            pointer-events: none;
         }
 
         .login-card {

@@ -24,7 +24,7 @@
 
         <div class="side-label">MENU CHÍNH</div>
         <nav>
-            <a class="nav-item" href="${ctx}/#tong_quan"><i class='bx bx-grid-alt'></i> Tổng quan</a>
+            <a class="nav-item" href="${ctx}/trang-chu"><i class='bx bx-grid-alt'></i> Tổng quan</a>
 
             <div class="nav-label">VẬN HÀNH KHÁCH SẠN</div>
             <a class="nav-item ${menu eq 'phong' ? 'active' : ''}" href="${ctx}/quan-ly-phong/view"><i class='bx bx-hotel'></i> Quản lý sơ đồ phòng</a>
@@ -62,7 +62,10 @@
                 <div class="top-divider"></div>
                 <div class="profile">
                     <div class="avatar"><i class='bx bxs-user'></i></div>
-                    <div class="profile-info"><b>Administrator</b><small>Quản trị viên cấp cao</small></div>
+                    <div class="profile-info">
+                        <b><c:out value="${not empty sessionScope.currentUser.hoTen ? sessionScope.currentUser.hoTen : (not empty sessionScope.currentKhachHang.hoTen ? sessionScope.currentKhachHang.hoTen : 'Administrator')}"/></b>
+                        <small><c:out value="${not empty sessionScope.currentRole.tenVaiTro ? sessionScope.currentRole.tenVaiTro : 'Quản trị viên hệ thống'}"/></small>
+                    </div>
                 </div>
             </div>
         </header>
