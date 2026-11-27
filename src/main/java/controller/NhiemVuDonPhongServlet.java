@@ -24,6 +24,6 @@ public class NhiemVuDonPhongServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setAttribute("listNhiemVu", nhiemVuDonPhongRepository.getAll());
-        resp.sendRedirect(req.getContextPath() + "/quan-ly-phong/view");
+        req.getRequestDispatcher("/nhiem-vu-don-phong/view.jsp").forward(req, resp);
     }
 }

@@ -25,7 +25,7 @@ public class NguoiDungRepository {
 
     public NguoiDung findByEmail(String email) {
         try (Session session = getSession()) {
-            return session.createQuery("FROM NguoiDung WHERE email = :email", NguoiDung.class)
+            return session.createQuery("FROM NguoiDung nd WHERE nd.email = :email", NguoiDung.class)
                     .setParameter("email", email)
                     .uniqueResult();
         }

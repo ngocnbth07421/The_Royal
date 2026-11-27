@@ -90,6 +90,7 @@ public class HibernateConfig {
                     .applySettings(conf.getProperties()).build();
 
             FACTORY = conf.buildSessionFactory(registry);
+            HibernateLifecycleListener.markHibernateInitialized();
         } catch (Exception e) {
             e.printStackTrace();
             throw new ExceptionInInitializerError(e);
