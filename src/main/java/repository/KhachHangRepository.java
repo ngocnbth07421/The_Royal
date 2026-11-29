@@ -94,6 +94,7 @@ public class KhachHangRepository {
         Transaction transaction = null;
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             transaction = session.beginTransaction();
+            if (kh.getThoiGianTao() == null) kh.setThoiGianTao(java.time.LocalDateTime.now());
             session.persist(kh);
             transaction.commit();
         } catch (Exception e) {

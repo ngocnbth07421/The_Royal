@@ -2,6 +2,7 @@ package entity;
 
 import jakarta.persistence.*;
 import org.hibernate.annotations.Nationalized;
+import java.time.LocalDateTime;
 
 /** Bảng khach_hang (module "Quản lý khách hàng" của bạn khác sẽ mở rộng; ở đây chỉ map đủ để đặt phòng). */
 @Entity
@@ -30,6 +31,9 @@ public class KhachHang {
     @Column(name = "email", length = 150)
     private String email;
 
+    @Column(name = "thoi_gian_tao", nullable = false)
+    private LocalDateTime thoiGianTao = LocalDateTime.now();
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public NguoiDung getNguoiDung() { return nguoiDung; }
@@ -50,6 +54,8 @@ public class KhachHang {
     public void setSoDienThoai(String soDienThoai) { this.soDienThoai = soDienThoai; }
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
+    public LocalDateTime getThoiGianTao() { return thoiGianTao; }
+    public void setThoiGianTao(LocalDateTime thoiGianTao) { this.thoiGianTao = thoiGianTao; }
 
     // Trạng thái lấy từ bảng người dùng (quan hệ 1-1)
     public String getTrangThai() {

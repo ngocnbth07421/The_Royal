@@ -12,9 +12,24 @@ public class SuDungDichVuRepository {
     public List<SuDungDichVu> getAll() {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             return session.createQuery(
-                    "SELECT s FROM SuDungDichVu s LEFT JOIN FETCH s.dichVu LEFT JOIN FETCH s.datPhongChiTiet dpc LEFT JOIN FETCH dpc.phong LEFT JOIN FETCH dpc.datPhong ORDER BY s.id_su_dung_dich_vu DESC",
+                    "SELECT s FROM SuDungDichVu s LEFT JOIN FETCH s.dichVu ORDER BY s.id_su_dung_dich_vu DESC",
                     SuDungDichVu.class
             ).getResultList();
+        }
+    }
+
+    public List<SuDungDichVu> getRoomServiceHistory(Long idPhong) {
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            return session.createQuery("""
+                    SELECT s FROM SuDungDichVu s
+                      JOIN FETCH s.dichVu
+                      JOIN FETCH s.datPhongChiTiet ct
+                      JOIN FETCH ct.datPhong dp
+                    WHERE ct.phong.id = :roomId
+                    ORDER BY s.thoi_gian_su_dung DESC
+                    """, SuDungDichVu.class)
+                    .setParameter("roomId", idPhong)
+                    .getResultList();
         }
     }
 

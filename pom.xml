@@ -55,11 +55,30 @@
             <artifactId>mssql-jdbc</artifactId>
             <version>12.2.0.jre11</version>
         </dependency>
+
+        <!-- Optional secondary database connection for Supabase PostgreSQL. -->
+               <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>42.7.8</version>
+        </dependency>
+        <dependency>
+            <groupId>com.zaxxer</groupId>
+            <artifactId>HikariCP</artifactId>
+            <version>6.3.3</version>
+        </dependency>
 <!--        Hikaricp-->
         <dependency>
             <groupId>org.hibernate</groupId>
-            <artifactId>hibernate-hikaricp-jakarta</artifactId>
+            <artifactId>hibernate-hikaricp</artifactId>
             <version>5.6.10.Final</version>
+            <exclusions>
+                <!-- Use the Jakarta-compatible core declared above, not the javax core. -->
+                <exclusion>
+                    <groupId>org.hibernate</groupId>
+                    <artifactId>hibernate-core</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <dependency>

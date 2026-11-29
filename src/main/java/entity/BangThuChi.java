@@ -31,10 +31,6 @@ public class BangThuChi {
     @JoinColumn(name = "id_bang_luong", referencedColumnName = "id_bang_luong")
     private BangLuong bangLuong;
 
-    // Quan hệ: Nhiều bảng thu chi - 1 nhân viên tạo (tùy chọn)
-    @ManyToOne(fetch = FetchType.LAZY, optional = true)
-    @JoinColumn(name = "id_nguoi_tao", referencedColumnName = "id_nhan_vien")
-    private NhanVien nguoiTao;
 
     @Column(name = "thoi_gian", nullable = false)
     private LocalDateTime thoiGian = LocalDateTime.now();

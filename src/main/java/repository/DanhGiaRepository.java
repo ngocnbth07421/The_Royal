@@ -1,8 +1,8 @@
 package repository;
 
 import entity.DanhGia;
-import entity.DatPhong;
 import entity.KhachHang;
+import entity.Phong;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
 import util.HibernateConfig;
@@ -18,9 +18,9 @@ public class DanhGiaRepository {
     public List<DanhGia> search(String tuKhoa, Integer diem) {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             StringBuilder hql = new StringBuilder(
-                    "SELECT d FROM DanhGia d LEFT JOIN FETCH d.datPhong dp LEFT JOIN FETCH d.khachHang kh WHERE 1 = 1");
+                    "SELECT d FROM DanhGia d LEFT JOIN FETCH d.phong p LEFT JOIN FETCH d.khachHang kh WHERE 1 = 1");
             if (tuKhoa != null && !tuKhoa.isBlank()) {
-                hql.append(" AND (LOWER(dp.maDatPhong) LIKE :kw OR LOWER(kh.hoTen) LIKE :kw OR LOWER(kh.email) LIKE :kw OR LOWER(d.binhLuan) LIKE :kw)");
+                hql.append(" AND (LOWER(p.maPhong) LIKE :kw OR LOWER(kh.hoTen) LIKE :kw OR LOWER(kh.email) LIKE :kw OR LOWER(d.binhLuan) LIKE :kw)");
             }
             if (diem != null) {
                 hql.append(" AND d.diemDanhGia = :diem");
@@ -40,7 +40,7 @@ public class DanhGiaRepository {
     public DanhGia getOne(Integer id) {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             List<DanhGia> rs = session.createQuery(
-                            "SELECT d FROM DanhGia d LEFT JOIN FETCH d.datPhong LEFT JOIN FETCH d.khachHang WHERE d.idDanhGia = :id",
+                            "SELECT d FROM DanhGia d LEFT JOIN FETCH d.phong LEFT JOIN FETCH d.khachHang WHERE d.idDanhGia = :id",
                             DanhGia.class)
                     .setParameter("id", id)
                     .list();
@@ -48,10 +48,39 @@ public class DanhGiaRepository {
         }
     }
 
+    public List<DanhGia> getVisibleByRoom(Long idPhong) {
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            return session.createQuery("""
+                    SELECT d FROM DanhGia d
+                      JOIN FETCH d.khachHang
+                    WHERE d.phong.id = :id AND (d.biAn IS NULL OR d.biAn = false)
+                    ORDER BY d.idDanhGia DESC
+                    """, DanhGia.class).setParameter("id", idPhong).getResultList();
+        }
+    }
+
+    public void setVisibility(Integer id, boolean hidden, String reason) {
+        Transaction tx = null;
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            tx = session.beginTransaction();
+            DanhGia review = session.find(DanhGia.class, id);
+            if (review != null) {
+                review.setBiAn(hidden);
+                review.setLyDoAn(hidden ? reason : null);
+            }
+            tx.commit();
+        } catch (Exception e) {
+            if (tx != null && tx.isActive()) tx.rollback();
+            throw new RuntimeException("Không thể cập nhật trạng thái ẩn đánh giá", e);
+        }
+    }
+
     public void add(DanhGia dg) {
         Transaction tx = null;
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             tx = session.beginTransaction();
+            dg.setPhong(session.getReference(Phong.class, dg.getIdPhong()));
+            dg.setKhachHang(session.getReference(KhachHang.class, dg.getIdKhachHang().longValue()));
             session.persist(dg);
             tx.commit();
         } catch (Exception e) {
@@ -87,9 +116,9 @@ public class DanhGiaRepository {
         }
     }
 
-    public List<DatPhong> getAllDatPhong() {
+    public List<Phong> getAllPhong() {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
-            return session.createQuery("FROM DatPhong ORDER BY id DESC", DatPhong.class).list();
+            return session.createQuery("FROM Phong ORDER BY maPhong", Phong.class).list();
         }
     }
 

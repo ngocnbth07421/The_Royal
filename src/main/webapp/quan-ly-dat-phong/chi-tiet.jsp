@@ -64,7 +64,6 @@
             <div class="calc-row"><span>Tiền phòng</span><span><fmt:formatNumber value="${datPhong.tienPhong}" groupingUsed="true"/> ₫</span></div>
             <div class="calc-row"><span>Giảm giá</span><span>- <fmt:formatNumber value="${datPhong.giamGia}" groupingUsed="true"/> ₫</span></div>
             <div class="calc-row"><span>Phí dịch vụ</span><span><fmt:formatNumber value="${datPhong.phiDichVu}" groupingUsed="true"/> ₫</span></div>
-            <div class="calc-row"><span>Thuế VAT</span><span><fmt:formatNumber value="${datPhong.thueVat}" groupingUsed="true"/> ₫</span></div>
             <div class="calc-row total"><span>Tổng tiền</span><strong><fmt:formatNumber value="${datPhong.tongTien}" groupingUsed="true"/> ₫</strong></div>
             <div class="calc-row"><span>Tiền cọc</span><span><fmt:formatNumber value="${datPhong.tienCoc}" groupingUsed="true"/> ₫</span></div>
         </div>
@@ -75,7 +74,7 @@
             <div class="policy-icon"><i class='bx bx-receipt'></i></div>
             <div class="policy-text">
                 <b>Thông tin hủy đơn</b>
-                <p>Số tiền hoàn lại: <strong><fmt:formatNumber value="${lichSuHuy.soTienHoan}" groupingUsed="true"/> ₫</strong>.
+                <p>Thời gian đặt: <strong>${lichSuHuy.thoiGianDatPhong}</strong>. Số tiền giao dịch: <strong><fmt:formatNumber value="${lichSuHuy.soTienGiaoDich}" groupingUsed="true"/> ₫</strong>.
                     <c:if test="${not empty lichSuHuy.ghiChu}"> Ghi chú: <c:out value="${lichSuHuy.ghiChu}"/></c:if></p>
             </div>
         </div>

@@ -13,13 +13,13 @@ public class TangRepository {
 
     public List<Tang> getAll() {
         try (Session session = getSession()) {
-            return session.createQuery("FROM Tang ORDER BY soTang ASC", Tang.class).list();
+            return session.createQuery("SELECT t FROM Tang t JOIN FETCH t.toaNha ORDER BY t.soTang ASC", Tang.class).list();
         }
     }
 
     public List<Tang> getByToaNha(Long idToaNha) {
         try (Session session = getSession()) {
-            return session.createQuery("FROM Tang WHERE idToaNha = :idToaNha ORDER BY soTang ASC", Tang.class)
+            return session.createQuery("SELECT t FROM Tang t JOIN FETCH t.toaNha WHERE t.idToaNha = :idToaNha ORDER BY t.soTang ASC", Tang.class)
                     .setParameter("idToaNha", idToaNha)
                     .list();
         }

@@ -67,12 +67,13 @@
         <c:otherwise>
             <div class="table-scroll">
                 <table>
-                    <thead><tr><th>Mã đặt</th><th>Khách hàng</th><th>Nhận phòng</th><th>Trả phòng</th><th class="num">Số đêm</th><th class="num">Tổng tiền</th><th>Trạng thái</th></tr></thead>
+                    <thead><tr><th>Mã đặt</th><th>Khách hàng</th><th>Số điện thoại</th><th>Nhận phòng</th><th>Trả phòng</th><th class="num">Số đêm</th><th class="num">Tổng tiền</th><th>Trạng thái</th></tr></thead>
                     <tbody>
                     <c:forEach var="d" items="${dsDatPhong}">
                         <tr>
                             <td><a href="${ctx}/dat-phong?action=chiTiet&id=${d.id}"><b><c:out value="${d.maDatPhong}"/></b></a></td>
                             <td><c:out value="${d.khachHang.hoTen}"/></td>
+                            <td><c:out value="${d.khachHang.soDienThoai}"/></td>
                             <td>${d.thoiGianNhanPhong.toLocalDate()}</td>
                             <td>${d.thoiGianTraPhong.toLocalDate()}</td>
                             <td class="num">${d.soDem}</td>

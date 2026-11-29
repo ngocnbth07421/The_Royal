@@ -22,15 +22,20 @@ public class DichVuRepository {
             }
             if (trangThai != null && !trangThai.isBlank()) {
                 if ("Hoạt động".equals(trangThai) || "HOAT_DONG".equals(trangThai)) {
-                    hql.append(" AND d.trang_thai IN (N'Hoạt động', 'HOAT_DONG')");
+                    hql.append(" AND d.trang_thai IN :activeStatuses");
                 } else {
-                    hql.append(" AND d.trang_thai IN (N'Ngưng', 'NGUNG')");
+                    hql.append(" AND d.trang_thai IN :inactiveStatuses");
                 }
             }
             hql.append(" ORDER BY d.id_dich_vu DESC");
             var q = session.createQuery(hql.toString(), DichVu.class);
             if (tuKhoa != null && !tuKhoa.isBlank()) {
                 q.setParameter("kw", "%" + tuKhoa.trim().toLowerCase() + "%");
+            }
+            if ("Hoạt động".equals(trangThai) || "HOAT_DONG".equals(trangThai)) {
+                q.setParameter("activeStatuses", List.of("Hoạt động", "HOAT_DONG"));
+            } else if (trangThai != null && !trangThai.isBlank()) {
+                q.setParameter("inactiveStatuses", List.of("Ngưng", "NGUNG"));
             }
             return q.getResultList();
         }

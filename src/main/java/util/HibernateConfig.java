@@ -28,7 +28,11 @@ public class HibernateConfig {
             String port = dbProps.getProperty("db.port", "1433").trim();
             String dbName = dbProps.getProperty("db.dbname", "THE_ROYAL").trim();
             String username = dbProps.getProperty("db.username", "sa").trim();
-            String password = dbProps.getProperty("db.password", "81129").trim();
+            String password = dbProps.getProperty("db.password", System.getenv("DB_PASSWORD"));
+            password = password == null ? "" : password.trim();
+            if (password.isEmpty()) {
+                throw new IllegalStateException("Cần cấu hình db.password trong db.properties hoặc biến môi trường DB_PASSWORD.");
+            }
 
             String connectionUrl = "jdbc:sqlserver://" + hostname + ":" + port + ";"
                     + "databaseName=" + dbName + ";encrypt=true;trustServerCertificate=true;";
@@ -39,9 +43,9 @@ public class HibernateConfig {
 
             properties.put(Environment.DIALECT, "org.hibernate.dialect.SQLServer2016Dialect");
             properties.put(Environment.DRIVER, "com.microsoft.sqlserver.jdbc.SQLServerDriver");
-            properties.put(Environment.URL, "jdbc:sqlserver://localhost:1433;databaseName=THE_ROYAL;encrypt=true;trustServerCertificate=true;");
-            properties.put(Environment.USER, "sa");
-            properties.put(Environment.PASS, "81129");
+            properties.put(Environment.URL, connectionUrl);
+            properties.put(Environment.USER, username);
+            properties.put(Environment.PASS, password);
             properties.put(Environment.SHOW_SQL, "true");
 
             // 3. Tích hợp HikariCP Connection Pool cho Hibernate
@@ -66,6 +70,7 @@ public class HibernateConfig {
             conf.addAnnotatedClass(DichVu.class);
             conf.addAnnotatedClass(SuDungDichVu.class);
             conf.addAnnotatedClass(MaGiamGia.class);
+            conf.addAnnotatedClass(KhachHangMaGiamGia.class);
             conf.addAnnotatedClass(NguoiDung.class);
             conf.addAnnotatedClass(NhanVien.class);
             conf.addAnnotatedClass(NhiemVuDonPhong.class);

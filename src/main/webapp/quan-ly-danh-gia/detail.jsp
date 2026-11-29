@@ -1,23 +1,18 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
-<html>
-<head>
-    <title>Chi tiết đánh giá</title>
-</head>
-<body>
-<h2>Chi tiết đánh giá #${dg.idDanhGia}</h2>
-<table border="1" cellpadding="8" cellspacing="0">
+<c:set var="tieuDe" value="Chi tiết đánh giá"/>
+<c:set var="menu" value="danh-gia"/>
+<c:set var="useBootstrap" value="true"/>
+<%@ include file="/layout/header.jspf" %>
+<div class="container-fluid legacy-page py-3"><div class="card"><div class="card-header bg-primary text-white"><h2 class="mb-0">Chi tiết đánh giá #${dg.idDanhGia}</h2></div><div class="card-body">
+<table class="table table-bordered">
     <tr>
         <th>ID Đánh giá</th>
         <td>${dg.idDanhGia}</td>
     </tr>
     <tr>
-        <th>Mã đặt phòng</th>
-        <td>
-            <c:forEach var="dp" items="${listdat_phong}">
-                <c:if test="${dp.idDatPhong == dg.idDatPhong}">${dp.maDatPhong}</c:if>
-            </c:forEach>
-        </td>
+        <th>Mã phòng</th>
+        <td>${dg.phong.maPhong}</td>
     </tr>
     <tr>
         <th>Email khách hàng</th>
@@ -44,8 +39,7 @@
         <td>${empty dg.lyDoAn ? 'Không có' : dg.lyDoAn}</td>
     </tr>
 </table>
-<br>
-<a href="${pageContext.request.contextPath}/quan-ly-danh-gia/update?id=${dg.idDanhGia}">Sửa đánh giá này</a> |
-<a href="${pageContext.request.contextPath}/quan-ly-danh-gia/view">Quay lại danh sách</a>
-</body>
-</html>
+<a class="btn btn-primary" href="${pageContext.request.contextPath}/quan-ly-danh-gia/update?id=${dg.idDanhGia}">Sửa đánh giá này</a>
+<a class="btn btn-secondary" href="${pageContext.request.contextPath}/quan-ly-danh-gia/view">Quay lại danh sách</a>
+</div></div></div>
+<%@ include file="/layout/footer.jspf" %>

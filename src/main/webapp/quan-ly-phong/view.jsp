@@ -1,6 +1,7 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -9,7 +10,7 @@
     <title>Quản Lý Sơ Đồ Phòng — The Royal Hotel</title>
 
     <!-- Tập tin CSS chính của The Royal Hotel -->
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/main.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/main.css?v=20261129-1">
     <!-- Boxicons -->
     <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
@@ -49,6 +50,12 @@
             max-width: 100%;
             box-sizing: border-box;
             overflow-x: hidden;
+        }
+        .room-function-card {
+            background: #fff;
+            border: 1px solid #e5ebe7;
+            border-radius: 14px;
+            box-shadow: 0 3px 12px rgba(34, 40, 49, .045);
         }
         .form-grid {
             display: grid;
@@ -212,14 +219,6 @@
 
             <!-- Nội dung chính -->
             <section class="content" style="padding: 28px;">
-                <div class="page-heading">
-                    <div>
-                        <div class="eyebrow" style="font-size: 11px; font-weight: 700; color: #557c56; letter-spacing: 2px;">THE ROYAL HOTEL · 2 TÒA (CLARENCE & WINDSOR) · 300 PHÒNG</div>
-                        <h1 style="font-size: 24px; font-weight: 800; color: #222831; margin: 4px 0;">Quản lý sơ đồ phòng &amp; Tiện nghi</h1>
-                        <p style="color: #6b7a70; font-size: 13px; margin: 0;">Theo dõi tình trạng phòng thực tế, thiết lập phân loại view và thực hiện CRUD phòng nhanh chóng.</p>
-                    </div>
-                </div>
-
                 <!-- Thông báo -->
                 <c:if test="${param.success == 'add'}">
                     <div class="alert-msg alert-success"><i class='bx bx-check-circle'></i> Thêm phòng mới thành công!</div>
@@ -231,40 +230,8 @@
                     <div class="alert-msg alert-danger"><i class='bx bx-error-circle'></i> Mã phòng đã tồn tại trên hệ thống. Vui lòng chọn mã khác!</div>
                 </c:if>
 
-                <!-- 4 Thẻ thống kê nhanh -->
-                <div class="stats-banner">
-                    <div class="stat-card">
-                        <div class="stat-icon total"><i class='bx bx-hotel'></i></div>
-                        <div class="stat-info">
-                            <b>${totalCount}</b>
-                            <span>Tổng số phòng</span>
-                        </div>
-                    </div>
-                    <div class="stat-card">
-                        <div class="stat-icon ready"><i class='bx bx-check'></i></div>
-                        <div class="stat-info">
-                            <b>Sẵn sàng</b>
-                            <span>Phòng trống đón khách</span>
-                        </div>
-                    </div>
-                    <div class="stat-card">
-                        <div class="stat-icon occupied"><i class='bx bx-user-check'></i></div>
-                        <div class="stat-info">
-                            <b>Đang ở</b>
-                            <span>Khách đang lưu trú</span>
-                        </div>
-                    </div>
-                    <div class="stat-card">
-                        <div class="stat-icon cleaning"><i class='bx bx-brush'></i></div>
-                        <div class="stat-info">
-                            <b>Cần dọn</b>
-                            <span>Chờ buồng phòng xử lý</span>
-                        </div>
-                    </div>
-                </div>
-
                 <!-- CARD 1: FORM THÊM PHÒNG MỚI -->
-                <div class="card" style="margin-bottom: 24px;">
+                <div class="room-function-card" style="padding: 22px; margin-bottom: 20px;">
                     <div class="card-header" style="border-bottom: 1px solid #eef2ef; padding-bottom: 14px; margin-bottom: 18px;">
                         <h3 style="font-size: 16px; font-weight: 700; color: #222831; display: flex; align-items: center; gap: 8px;">
                             <i class='bx bx-plus-circle' style="color: #557c56; font-size: 20px;"></i> Thêm Phòng Mới Vào Hệ Thống
@@ -335,7 +302,7 @@
                 </div>
 
                 <!-- CARD 2: BẢNG DANH SÁCH PHÒNG -->
-                <div class="card" style="padding: 0; overflow: hidden;">
+                <div class="room-function-card" style="padding: 0; overflow: hidden;">
                     <div style="padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eef2ef;">
                         <div>
                             <h3 style="font-size: 16px; font-weight: 700; color: #222831; margin-bottom: 4px;">Danh Sách Phòng</h3>
@@ -364,7 +331,7 @@
                                 <c:set var="lp" value="${mapLoaiPhong[p.idLoaiPhong]}" />
                                 <tr style="border-bottom: 1px solid #f0f4f2; transition: background 0.15s;">
                                     <td style="padding: 12px 16px; font-size: 13px; color: #6b7a70;">
-                                        ${(currentPage - 1) * 10 + loop.index + 1}
+                                        ${(currentPage - 1) * 500 + loop.index + 1}
                                     </td>
                                     <td style="padding: 12px 16px; font-size: 13px; font-weight: 700; color: #222831;">
                                         ${p.maPhong}
@@ -419,13 +386,13 @@
                                     </td>
                                     <td style="padding: 12px 16px; text-align: center;">
                                         <div class="action-btns" style="justify-content: center;">
-                                            <a href="${pageContext.request.contextPath}/quan-ly-phong/detail?id=${p.idPhong}" class="action-btn btn-view-detail" title="Xem chi tiết & tiện nghi">
+                                            <a href="${pageContext.request.contextPath}/quan-ly-phong/detail?id=${p.id}" class="action-btn btn-view-detail" title="Xem chi tiết & tiện nghi">
                                                 <i class='bx bx-show'></i>
                                             </a>
-                                            <a href="${pageContext.request.contextPath}/quan-ly-phong/view-update?id=${p.idPhong}" class="action-btn btn-view-edit" title="Cập nhật phòng">
+                                            <a href="${pageContext.request.contextPath}/quan-ly-phong/view-update?id=${p.id}" class="action-btn btn-view-edit" title="Cập nhật phòng">
                                                 <i class='bx bx-edit-alt'></i>
                                             </a>
-                                            <a href="${pageContext.request.contextPath}/quan-ly-phong/delete?id=${p.idPhong}" class="action-btn btn-view-del" title="Xóa phòng" onclick="return confirm('Bạn có chắc chắn muốn xóa phòng [${p.maPhong}] không?')">
+                                            <a href="${pageContext.request.contextPath}/quan-ly-phong/delete?id=${p.id}" class="action-btn btn-view-del" title="Xóa phòng" onclick="return confirm('Bạn có chắc chắn muốn xóa phòng [${p.maPhong}] không?')">
                                                 <i class='bx bx-trash'></i>
                                             </a>
                                         </div>
@@ -439,7 +406,7 @@
                     <!-- PHÂN TRANG -->
                     <div class="pagination-container">
                         <span style="font-size: 13px; color: #6b7a70;">
-                            Đang xem 10 dòng trên trang ${currentPage}
+                            Đang xem ${fn:length(listPhong)} phòng trên trang ${currentPage}
                         </span>
                         <div class="pagination-links">
                             <c:if test="${currentPage > 1}">

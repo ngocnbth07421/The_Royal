@@ -1,15 +1,10 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <title>Cập Nhật Khách Hàng - The Royal Hotel</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-</head>
-<body class="bg-light">
-<div class="container py-4">
+<c:set var="tieuDe" value="Cập nhật khách hàng"/>
+<c:set var="menu" value="khach-hang"/>
+<c:set var="useBootstrap" value="true"/>
+<%@ include file="/layout/header.jspf" %>
+<div class="container-fluid legacy-page py-3">
     <div class="card shadow-sm mx-auto" style="max-width: 750px;">
         <div class="card-header bg-warning text-dark">
             <h5 class="mb-0"><i class="fa-solid fa-user-pen"></i> Cập nhật thông tin khách hàng #${kh.id_khach_hang}</h5>
@@ -47,5 +42,4 @@
         </div>
     </div>
 </div>
-</body>
-</html>
+<%@ include file="/layout/footer.jspf" %>

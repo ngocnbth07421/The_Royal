@@ -2,10 +2,10 @@ package entity;
 
 import jakarta.persistence.*;
 import org.hibernate.annotations.Nationalized;
-
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
-/** Bảng lich_su_dat_phong = "biên bản hủy" của 1 đơn đặt phòng (id_dat_phong UNIQUE -> mỗi đơn hủy tối đa 1 lần). */
+/** Dữ liệu giao dịch và thời điểm đặt phòng gắn với một đơn đặt phòng. */
 @Entity
 @Table(name = "lich_su_dat_phong")
 public class LichSuDatPhong {
@@ -22,23 +22,18 @@ public class LichSuDatPhong {
     @Column(name = "id_dat_phong", insertable = false, updatable = false)
     private Long idDatPhong;
 
-    // Quan hệ: Nhiều biên bản hủy - 1 người hủy (tùy chọn)
-    @ManyToOne(fetch = FetchType.LAZY, optional = true)
-    @JoinColumn(name = "id_nguoi_huy", referencedColumnName = "id_nhan_vien")
-    private NhanVien nguoiHuy;
+    // Thời điểm khách tạo đơn đặt phòng, được lưu cùng bản ghi lịch sử.
+    @Column(name = "thoi_gian_dat_phong", nullable = false)
+    private LocalDateTime thoiGianDatPhong = LocalDateTime.now();
 
-    // Quan hệ: Nhiều biên bản hủy - 1 mã giảm giá (tùy chọn)
-    @ManyToOne(fetch = FetchType.LAZY, optional = true)
-    @JoinColumn(name = "id_ma_giam_gia", referencedColumnName = "id_ma_giam_gia")
-    private MaGiamGia maGiamGia;
-
-    @Column(name = "so_tien_hoan", nullable = false, precision = 14, scale = 0)
-    private BigDecimal soTienHoan = BigDecimal.ZERO;
+    @Column(name = "so_tien_giao_dich", nullable = false, precision = 14, scale = 0)
+    private BigDecimal soTienGiaoDich = BigDecimal.ZERO;
 
     @Nationalized
-    @Column(name = "ghi_chu", length = 255)
+    @Column(name = "ghi_chu", length = 500)
     private String ghiChu;
 
+    // ------------------- Getters / Setters -------------------
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public DatPhong getDatPhong() { return datPhong; }
@@ -52,32 +47,10 @@ public class LichSuDatPhong {
             this.datPhong = null;
         }
     }
-
-    public NhanVien getNguoiHuy() { return nguoiHuy; }
-    public void setNguoiHuy(NhanVien nguoiHuy) { this.nguoiHuy = nguoiHuy; }
-    public Long getIdNguoiHuy() { return nguoiHuy != null ? nguoiHuy.getIdNhanVien() : null; }
-    public void setIdNguoiHuy(Long idNguoiHuy) {
-        if (idNguoiHuy != null) {
-            if (this.nguoiHuy == null) this.nguoiHuy = new NhanVien();
-            this.nguoiHuy.setIdNhanVien(idNguoiHuy);
-        } else {
-            this.nguoiHuy = null;
-        }
-    }
-
-    public MaGiamGia getMaGiamGia() { return maGiamGia; }
-    public void setMaGiamGia(MaGiamGia maGiamGia) { this.maGiamGia = maGiamGia; }
-    public Long getIdMaGiamGia() { return maGiamGia != null ? maGiamGia.getId() : null; }
-    public void setIdMaGiamGia(Long idMaGiamGia) {
-        if (idMaGiamGia != null) {
-            if (this.maGiamGia == null) this.maGiamGia = new MaGiamGia();
-            this.maGiamGia.setId(idMaGiamGia);
-        } else {
-            this.maGiamGia = null;
-        }
-    }
-    public BigDecimal getSoTienHoan() { return soTienHoan; }
-    public void setSoTienHoan(BigDecimal soTienHoan) { this.soTienHoan = soTienHoan; }
+    public LocalDateTime getThoiGianDatPhong() { return thoiGianDatPhong; }
+    public void setThoiGianDatPhong(LocalDateTime thoiGianDatPhong) { this.thoiGianDatPhong = thoiGianDatPhong; }
+    public BigDecimal getSoTienGiaoDich() { return soTienGiaoDich; }
+    public void setSoTienGiaoDich(BigDecimal soTienGiaoDich) { this.soTienGiaoDich = soTienGiaoDich; }
     public String getGhiChu() { return ghiChu; }
     public void setGhiChu(String ghiChu) { this.ghiChu = ghiChu; }
 }

@@ -6,10 +6,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Trang Chủ Quản Trị — The Royal Hotel</title>
+    <title>Sơ đồ đặt phòng — The Royal Hotel</title>
 
     <!-- CSS chính chuẩn mực của The Royal Hotel -->
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/main.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/main.css?v=20261129-1">
     <!-- Boxicons -->
     <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
@@ -21,7 +21,7 @@
             width: 100%;
             overflow-x: hidden;
             font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: #f7f9f8;
+            background: var(--bg-body);
         }
 
         .app-shell {
@@ -30,7 +30,7 @@
             max-width: 100%;
             min-height: 100vh;
             overflow-x: hidden;
-            background: #f7f9f8;
+            background: var(--bg-body);
             box-sizing: border-box;
         }
 
@@ -44,7 +44,7 @@
             flex-direction: column;
             overflow-x: hidden;
             box-sizing: border-box;
-            background: #f7f9f8;
+            background: var(--bg-body);
         }
 
         .content {
@@ -62,6 +62,7 @@
             grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
             gap: 16px;
             margin-bottom: 24px;
+            display: none;
         }
 
         .stat-card {
@@ -107,9 +108,13 @@
 
         .filter-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-            gap: 12px;
-            align-items: flex-end;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            align-items: end;
+        }
+
+        .filter-group {
+            min-width: 0;
         }
 
         .filter-group label {
@@ -117,15 +122,18 @@
             font-size: 12px;
             font-weight: 700;
             color: #2b3a33;
-            margin-bottom: 6px;
+            line-height: 1.4;
+            margin-bottom: 8px;
+            min-height: 18px;
         }
 
         .form-select, .form-input-sm {
             width: 100%;
-            padding: 9px 12px;
+            padding: 10px 12px;
             border: 1px solid #d4ddd7;
             border-radius: 8px;
             font-size: 13px;
+            min-height: 42px;
             color: #222831;
             box-sizing: border-box;
             background: #fafcfb;
@@ -135,6 +143,49 @@
         .form-select:focus, .form-input-sm:focus {
             border-color: #557c56;
             background: #fff;
+            box-shadow: 0 0 0 3px rgba(85, 124, 86, 0.12);
+        }
+
+        .filter-actions {
+            display: flex;
+            align-items: end;
+            gap: 8px;
+        }
+
+        .filter-actions .btn-primary {
+            flex: 1;
+            justify-content: center;
+            min-height: 42px;
+        }
+
+        .filter-actions .btn-ghost {
+            width: 42px;
+            min-width: 42px;
+            min-height: 42px;
+            justify-content: center;
+        }
+
+        @media (max-width: 1100px) {
+            .filter-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-area {
+                margin-left: 0;
+                width: 100%;
+                max-width: 100%;
+            }
+
+            .filter-grid {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .filter-card {
+                padding: 16px;
+            }
         }
 
         /* Chuyển đổi tòa nhà Tabs */
@@ -608,22 +659,24 @@
     <div class="app-shell">
         <!-- 1. THANH MENU BÊN TRÁI CHUẨN GIAO DIỆN MẪU -->
         <jsp:include page="/layout/sidebar.jsp">
-            <jsp:param name="activeMenu" value="dashboard" />
+            <jsp:param name="activeMenu" value="so-do" />
         </jsp:include>
 
         <!-- 2. KHU VỰC CHÍNH (MAIN AREA) -->
         <main class="main-area">
             <!-- THANH HEADER CỐ ĐỊNH -->
             <jsp:include page="/layout/header.jsp">
-                <jsp:param name="pageTitle" value="Tổng Quan Dashboard &amp; Sơ Đồ Đặt Phòng" />
+                <jsp:param name="pageTitle" value="Sơ đồ đặt phòng" />
             </jsp:include>
 
             <!-- Nội dung chính Dashboard -->
             <section class="content">
+                <c:if test="${not empty thongBao}"><div class="alert alert-success" role="status" style="margin:0 0 16px;padding:12px 16px;border:1px solid #6d9886;border-radius:10px;background:#e8f1ec;color:#222831;"><c:out value="${thongBao}"/></div></c:if>
+                <c:if test="${not empty loi}"><div class="alert alert-danger" role="alert" style="margin:0 0 16px;padding:12px 16px;border:1px solid #c62828;border-radius:10px;background:#ffebee;color:#222831;"><c:out value="${loi}"/></div></c:if>
                 <div class="page-heading" style="margin-bottom: 22px;">
                     <div>
                         <div class="eyebrow" style="font-size: 11px; font-weight: 700; color: #557c56; letter-spacing: 2px;">THE ROYAL HOTEL · 2 TÒA (CLARENCE &amp; WINDSOR)</div>
-                        <h1 style="font-size: 24px; font-weight: 800; color: #222831; margin: 4px 0;">Bảng Điều Khiển &amp; Sơ Đồ Đặt Phòng Trực Tuyến</h1>
+                        <h1 style="font-size: 24px; font-weight: 800; color: #222831; margin: 4px 0;">Sơ đồ đặt phòng trực tuyến</h1>
                         <p style="color: #6b7a70; font-size: 13px; margin: 0;">Sơ đồ trực quan 300 phòng 2 tòa nhà. Bấm vào bất kỳ phòng nào để xem chi tiết bên phải và thao tác nhanh chóng.</p>
                     </div>
                 </div>
@@ -697,7 +750,7 @@
                         <i class='bx bx-filter-alt' style="color: #557c56;"></i> Bộ Lọc &amp; Tra Cứu Trạng Thái Phòng Theo Thời Gian
                     </div>
 
-                    <form action="${pageContext.request.contextPath}/trang-chu" method="get" id="filterForm">
+                    <form action="${pageContext.request.contextPath}/so-do-phong" method="get" id="filterForm">
                         <input type="hidden" name="building" value="${selectedBuildingCode}">
 
                         <div class="filter-grid">
@@ -758,11 +811,11 @@
                                 <input type="text" name="search" class="form-input-sm" placeholder="VD: CL-0101..." value="${searchKeyword}">
                             </div>
 
-                            <div class="filter-group" style="display: flex; gap: 8px;">
-                                <button type="submit" class="btn btn-primary" style="flex: 1; padding: 9px 12px; font-size: 13px;">
+                            <div class="filter-actions">
+                                <button type="submit" class="btn btn-primary">
                                     <i class='bx bx-search'></i> Lọc &amp; Check
                                 </button>
-                                <a href="${pageContext.request.contextPath}/trang-chu?building=${selectedBuildingCode}" class="btn btn-ghost" style="padding: 9px 12px; font-size: 13px;" title="Xóa bộ lọc về mặc định">
+                                <a href="${pageContext.request.contextPath}/so-do-phong?building=${selectedBuildingCode}" class="btn btn-ghost" title="Xóa bộ lọc về mặc định">
                                     <i class='bx bx-reset'></i>
                                 </a>
                             </div>
@@ -782,12 +835,12 @@
 
                         <!-- Hai nút chuyển tòa nhà hoạt động trơn tru -->
                         <div class="building-tabs" style="margin-bottom: 0;">
-                            <a href="${pageContext.request.contextPath}/trang-chu?building=CL#so-do-phong" class="b-tab ${selectedBuildingCode == 'CL' ? 'active' : ''}">
-                                <i class='bx bx-buildings'></i> Tòa Clarence (30 Tầng)
-                            </a>
-                            <a href="${pageContext.request.contextPath}/trang-chu?building=WN#so-do-phong" class="b-tab ${selectedBuildingCode == 'WN' ? 'active' : ''}">
-                                <i class='bx bx-buildings'></i> Tòa Windsor (30 Tầng)
-                            </a>
+                            <c:forEach items="${listToaNha}" var="buildingItem">
+                                <a href="${pageContext.request.contextPath}/so-do-phong?building=${buildingItem.maToaNha}#so-do-phong"
+                                   class="b-tab ${selectedBuildingCode == buildingItem.maToaNha ? 'active' : ''}">
+                                    <i class='bx bx-buildings'></i> <c:out value="${buildingItem.ten}"/>
+                                </a>
+                            </c:forEach>
                         </div>
                     </div>
 
@@ -823,6 +876,8 @@
                                 <div class="floor-rooms">
                                     <c:forEach items="${entry.value}" var="room">
                                         <c:set var="lpInfo" value="${mapLoaiPhong[room.idLoaiPhong]}" />
+                                        <c:set var="roomTypeName" value="${lpInfo != null ? lpInfo.ten : 'Phòng tiêu chuẩn'}" />
+                                        <c:set var="roomDescription" value="${lpInfo != null ? lpInfo.moTa : ''}" />
                                         <c:set var="stClass" value="st-ready" />
                                         <c:set var="stBadge" value="badge-ready" />
                                         <c:set var="stIcon" value="bx-check-circle" />
@@ -855,8 +910,19 @@
                                         </c:choose>
 
                                         <!-- Thẻ phòng sang trọng, thông thoáng -->
-                                        <div class="room-box ${stClass}" 
-                                             onclick="openRoomDrawer('${room.idPhong}', '${room.maPhong}', '${lpInfo != null ? lpInfo.ten : 'Phòng Tiêu Chuẩn'}', '${room.ghiChu}', '${lpInfo != null ? lpInfo.giaMoiDem : 0}', '${room.trangThai}', '${entry.key}', '${selectedBuildingCode == 'CL' ? 'Clarence' : 'Windsor'}')"
+                                        <div class="room-box ${stClass}"
+                                             data-room-id="${room.id}"
+                                             data-room-code="<c:out value='${room.maPhong}'/>"
+                                             data-room-type="<c:out value='${roomTypeName}'/>"
+                                             data-room-description="<c:out value='${roomDescription}'/>"
+                                             data-room-view="<c:out value='${room.ghiChu}'/>"
+                                             data-room-price="${lpInfo != null ? lpInfo.giaMoiDem : 0}"
+                                             data-room-status="${room.trangThai}"
+                                             data-room-floor="${entry.key}"
+                                             data-room-building="<c:out value='${selectedBuildingName}'/>"
+                                             data-room-amenities="<c:forEach items='${room.tienNghis}' var='amenity' varStatus='amenityLoop'><c:if test='${!amenityLoop.first}'>|</c:if><c:out value='${amenity.tenTienNghi}'/></c:forEach>"
+                                             role="button" tabindex="0" onclick="openRoomDrawer(this)"
+                                             onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openRoomDrawer(this)}"
                                              title="Nhấp để xem chi tiết phòng ${room.maPhong}">
                                             <div class="r-header">
                                                 <span class="r-code">${room.maPhong}</span>
@@ -927,6 +993,10 @@
                     <span class="drawer-info-val" id="drawerLocation">Tòa Clarence — Tầng 01</span>
                 </div>
                 <div class="drawer-info-row">
+                    <span class="drawer-info-label">Mô tả:</span>
+                    <span class="drawer-info-val" id="drawerDescription">Thông tin loại phòng</span>
+                </div>
+                <div class="drawer-info-row">
                     <span class="drawer-info-label">Hạng &amp; Loại phòng:</span>
                     <span class="drawer-info-val" id="drawerType" style="color: #557c56;">Deluxe Room</span>
                 </div>
@@ -957,14 +1027,7 @@
                 <b style="font-size: 12px; color: #222831; display: flex; align-items: center; gap: 6px;">
                     <i class='bx bx-spa' style="color: #557c56;"></i> Tiện Nghi &amp; Dịch Vụ Đi Kèm:
                 </b>
-                <div class="amenity-pill-list">
-                    <span class="amenity-pill-item"><i class='bx bx-wifi'></i> Wifi 5G tốc độ cao</span>
-                    <span class="amenity-pill-item"><i class='bx bx-wind'></i> Điều hòa 2 chiều</span>
-                    <span class="amenity-pill-item"><i class='bx bx-tv'></i> Smart TV 55" 4K</span>
-                    <span class="amenity-pill-item"><i class='bx bx-drink'></i> Minibar &amp; Đồ uống</span>
-                    <span class="amenity-pill-item"><i class='bx bx-lock-alt'></i> Két an toàn điện tử</span>
-                    <span class="amenity-pill-item"><i class='bx bx-bath'></i> Bồn tắm nằm cao cấp</span>
-                </div>
+                <div class="amenity-pill-list" id="drawerAmenities"><span class="amenity-pill-item">Chưa khai báo tiện nghi cho phòng này.</span></div>
             </div>
 
             <!-- KHỐI 1: FORM ĐẶT PHÒNG NHANH (NẾU PHÒNG LÀ SẴN SÀNG) -->
@@ -973,9 +1036,14 @@
                     <i class='bx bx-calendar-plus'></i> Đặt Phòng Nhanh Trực Tuyến
                 </h4>
 
-                <form action="${pageContext.request.contextPath}/trang-chu/dat-phong" method="post">
+                <form action="${pageContext.request.contextPath}/so-do-phong/dat-phong" method="post">
                     <input type="hidden" name="idPhong" id="drawerFormIdPhong">
                     <input type="hidden" name="building" value="${selectedBuildingCode}">
+
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+                        <div><label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Ngày nhận phòng</label><input type="date" name="nhanPhong" id="bookingCheckIn" class="form-input-sm" required></div>
+                        <div><label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Ngày trả phòng</label><input type="date" name="traPhong" id="bookingCheckOut" class="form-input-sm" required></div>
+                    </div>
 
                     <div style="margin-bottom: 10px;">
                         <label style="display: block; font-size: 12px; font-weight: 700; color: #2b3a33; margin-bottom: 4px;">Họ tên khách hàng <span style="color:red">*</span></label>
@@ -1008,15 +1076,12 @@
                     </div>
 
                     <div style="font-size: 11px; color: #6b7a70; background: #fafcfb; padding: 8px 10px; border-radius: 6px; margin-bottom: 14px; border: 1px dashed #d4ddd7;">
-                        💰 Đặt cọc 30% giá phòng khi xác nhận. Phần còn lại thanh toán khi trả phòng.
+                        Đơn đặt phòng sẽ được lưu ở trạng thái chờ cọc. Giao dịch thanh toán được ghi nhận riêng khi thu tiền.
                     </div>
 
                     <div style="display: flex; flex-direction: column; gap: 8px;">
-                        <button type="submit" name="loaiDat" value="GIU_CHO" class="btn" style="width: 100%; padding: 11px; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; background: #8e24aa; color: #ffffff; border: 1px solid #8e24aa; border-radius: 8px; cursor: pointer;">
-                            <i class='bx bx-bookmark-plus'></i> Đặt Cọc &amp; Giữ Chỗ Trước (Khách Chưa Đến)
-                        </button>
-                        <button type="submit" name="loaiDat" value="DANG_O" class="btn btn-primary" style="width: 100%; padding: 11px; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px;">
-                            <i class='bx bx-check-circle'></i> Khách Đến Nhận Phòng Ngay (Check-in)
+                        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 11px; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                            <i class='bx bx-bookmark-plus'></i> Tạo đơn đặt phòng
                         </button>
                     </div>
                 </form>
@@ -1026,7 +1091,7 @@
             <div id="otherStatusSection" style="display: none; background: #ffffff; border: 1px solid #e0e6e2; border-radius: 10px; padding: 16px;">
                 <div id="otherStatusMsg" style="font-size: 13px; color: #49584e; margin-bottom: 14px; line-height: 1.5;"></div>
 
-                <form action="${pageContext.request.contextPath}/trang-chu/doi-trang-thai" method="post" id="statusChangeForm">
+                <form action="${pageContext.request.contextPath}/so-do-phong/doi-trang-thai" method="post" id="statusChangeForm">
                     <input type="hidden" name="idPhong" id="drawerStatusIdPhong">
                     <input type="hidden" name="trangThaiMoi" id="drawerStatusNewVal">
                     <input type="hidden" name="building" value="${selectedBuildingCode}">
@@ -1046,14 +1111,27 @@
 
     <!-- Script điều khiển Right Drawer & Tương tác -->
     <script>
-        function openRoomDrawer(id, code, type, view, price, status, floor, building) {
+        function openRoomDrawer(room) {
+            const {roomId:id, roomCode:code, roomType:type, roomDescription:description, roomView:view, roomPrice:price, roomStatus:status, roomFloor:floor, roomBuilding:building, roomAmenities:amenities} = room.dataset;
             document.getElementById('drawerFormIdPhong').value = id;
             document.getElementById('drawerStatusIdPhong').value = id;
             document.getElementById('drawerRoomCode').innerHTML = "<i class='bx bx-hotel' style='color:#6d9886;'></i> Phòng " + code;
             document.getElementById('drawerLocation').innerText = "Tòa " + building + " — Tầng " + floor;
             document.getElementById('drawerType').innerText = type;
-            document.getElementById('drawerView').innerText = view || "City View";
+            document.getElementById('drawerView').innerText = view || "Chưa cập nhật";
+            document.getElementById('drawerDescription').innerText = description || "Chưa có mô tả.";
             document.getElementById('drawerPrice').innerText = Number(price).toLocaleString('vi-VN') + " ₫ / đêm";
+            const amenityBox = document.getElementById('drawerAmenities');
+            amenityBox.replaceChildren();
+            const amenityNames = (amenities || '').split('|').filter(Boolean);
+            if (amenityNames.length === 0) {
+                const empty = document.createElement('span'); empty.className = 'amenity-pill-item'; empty.textContent = 'Chưa khai báo tiện nghi cho phòng này.'; amenityBox.appendChild(empty);
+            } else amenityNames.forEach(name => { const item = document.createElement('span'); item.className = 'amenity-pill-item'; item.textContent = name; amenityBox.appendChild(item); });
+            const inDate = document.getElementById('bookingCheckIn'), outDate = document.getElementById('bookingCheckOut');
+            const today = new Date(), tomorrow = new Date(today); tomorrow.setDate(today.getDate() + 1);
+            const toDateValue = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+            if (!inDate.value) inDate.value = toDateValue(today);
+            if (!outDate.value) outDate.value = toDateValue(tomorrow);
             document.getElementById('drawerFullDetailLink').href = "${pageContext.request.contextPath}/quan-ly-phong/detail?id=" + id;
 
             // Render status badge

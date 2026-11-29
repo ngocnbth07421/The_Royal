@@ -13,7 +13,7 @@
     --color-dark: #222831;           /* Màu đen than hoàng gia sang trọng */
     --color-dark-sub: #393e46;       /* Đen phụ cho chữ và viền phụ */
     --color-light: #eeeeee;          /* Xám sáng ngọc trai */
-    --bg-body: #f4f6f5;              /* Nền sáng đồng nhất, sạch sẽ thay thế nền gradient */
+    --bg-body: #eeeeee;              /* Giao diện sáng xám trắng */
     --surface: #ffffff;              /* Nền thẻ, panel trắng sáng */
     --surface-glass: #ffffff;        /* Nền thẻ phẳng đồng bộ */
     --color-primary: #6d9886;        /* Xanh xô thơm quý phái (Sage Green) */
@@ -53,6 +53,21 @@
     
     /* Chuyển động */
     --transition: all 0.25s ease;
+}
+
+/* Dark mode reuses the existing charcoal, sage and cream palette. */
+body.dark-mode {
+    --bg-body: #222831;
+    --surface: #393e46;
+    --surface-glass: #393e46;
+    --text-main: #eeeeee;
+    --text-muted: #aeb8b3;
+    --text-light: #9ea5ab;
+    --border-color: #6d9886;
+    --border-light: #393e46;
+    --color-primary-light: #35443f;
+    background-color: var(--bg-body);
+    color: var(--text-main);
 }
 
 /* ==================== RESET MẶC ĐỊNH ==================== */

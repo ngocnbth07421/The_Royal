@@ -16,10 +16,10 @@ public class DanhGia {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_danh_gia")
     private Integer idDanhGia;
-    // Quan hệ: 1 đánh giá - 1 đặt phòng (UNIQUE)
-    @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_dat_phong", referencedColumnName = "id_dat_phong", nullable = false, unique = true)
-    private DatPhong datPhong;
+    // ERD: mỗi đánh giá thuộc trực tiếp về một phòng, không gắn với đơn đặt phòng.
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "id_phong", referencedColumnName = "id_phong", nullable = false)
+    private Phong phong;
 
     // Quan hệ: Nhiều đánh giá - 1 khách hàng
     @ManyToOne(fetch = FetchType.LAZY)
@@ -34,17 +34,17 @@ public class DanhGia {
     @Column(name = "ly_do_an")
     private String lyDoAn;
 
-    public DatPhong getDatPhong() { return datPhong; }
-    public void setDatPhong(DatPhong datPhong) { this.datPhong = datPhong; }
-    public Integer getIdDatPhong() {
-        return datPhong != null && datPhong.getId() != null ? datPhong.getId().intValue() : null;
+    public Phong getPhong() { return phong; }
+    public void setPhong(Phong phong) { this.phong = phong; }
+    public Long getIdPhong() {
+        return phong != null ? phong.getId() : null;
     }
-    public void setIdDatPhong(Integer idDatPhong) {
-        if (idDatPhong != null) {
-            if (this.datPhong == null) this.datPhong = new DatPhong();
-            this.datPhong.setId(idDatPhong.longValue());
+    public void setIdPhong(Long idPhong) {
+        if (idPhong != null) {
+            if (this.phong == null) this.phong = new Phong();
+            this.phong.setId(idPhong);
         } else {
-            this.datPhong = null;
+            this.phong = null;
         }
     }
 

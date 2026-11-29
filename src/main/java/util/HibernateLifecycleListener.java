@@ -25,6 +25,7 @@ public class HibernateLifecycleListener implements ServletContextListener {
                 HibernateConfig.shutdown();
             }
         } finally {
+            SupabaseDataSource.shutdown();
             deregisterApplicationDrivers(event);
         }
     }

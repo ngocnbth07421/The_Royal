@@ -8,11 +8,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Chi Tiết Phòng ${phong.maPhong} — The Royal Hotel</title>
 
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/main.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/main.css?v=20261129-1">
     <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
 
     <style>
+        .content > .card { background:#fff; border:1px solid #e5ebe7; border-radius:14px; box-shadow:0 3px 12px rgba(34,40,49,.05); }
+        .detail-layout > .card { background:#fff; border:1px solid #e5ebe7; border-radius:14px; padding:20px; box-shadow:0 3px 12px rgba(34,40,49,.05); }
         html, body {
             margin: 0;
             padding: 0;
@@ -116,7 +118,7 @@
                         <a href="${pageContext.request.contextPath}/quan-ly-phong/view" class="btn btn-ghost">
                             <i class='bx bx-arrow-back'></i> Quay lại
                         </a>
-                        <a href="${pageContext.request.contextPath}/quan-ly-phong/view-update?id=${phong.idPhong}" class="btn btn-primary">
+                        <a href="${pageContext.request.contextPath}/quan-ly-phong/view-update?id=${phong.id}" class="btn btn-primary">
                             <i class='bx bx-edit-alt'></i> Sửa thông tin
                         </a>
                     </div>
@@ -188,18 +190,70 @@
                                         </div>
                                     </c:forEach>
                                 </c:when>
-                                <c:otherwise>
-                                    <div class="amenity-chip"><i class='bx bx-wifi'></i> Wi-Fi 6 tốc độ cao</div>
-                                    <div class="amenity-chip"><i class='bx bx-tv'></i> Smart TV 65" 4K OLED</div>
-                                    <div class="amenity-chip"><i class='bx bx-wind'></i> Điều hòa 2 chiều Inverter</div>
-                                    <div class="amenity-chip"><i class='bx bx-drink'></i> Minibar & Đồ uống miễn phí</div>
-                                    <div class="amenity-chip"><i class='bx bx-lock-alt'></i> Két sắt điện tử</div>
-                                    <div class="amenity-chip"><i class='bx bx-bath'></i> Bồn tắm nằm cao cấp</div>
-                                    <div class="amenity-chip"><i class='bx bx-coffee'></i> Máy pha cà phê Espresso</div>
-                                </c:otherwise>
+                                <c:otherwise><p>Chưa có tiện nghi nào được gán cho phòng này trong cơ sở dữ liệu.</p></c:otherwise>
                             </c:choose>
                         </div>
                     </div>
+                </div>
+
+                <div class="card" style="margin-top:24px; padding:20px;">
+                    <h3 style="margin-bottom:14px; color:#222831;">Lịch đặt phòng</h3>
+                    <div style="overflow-x:auto"><table class="table" style="width:100%">
+                        <thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Nhận phòng</th><th>Trả phòng</th><th>Trạng thái</th><th></th></tr></thead>
+                        <tbody><c:forEach items="${lichDatPhong}" var="ct"><tr>
+                            <td><c:out value="${ct.datPhong.maDatPhong}"/></td>
+                            <td><c:out value="${ct.datPhong.khachHang.hoTen}"/></td>
+                            <td>${ct.datPhong.thoiGianNhanPhong}</td><td>${ct.datPhong.thoiGianTraPhong}</td>
+                            <td><c:out value="${ct.trangThai}"/></td>
+                            <td><a class="btn btn-ghost" href="${pageContext.request.contextPath}/dat-phong?action=chiTiet&id=${ct.datPhong.id}">Chi tiết đơn</a></td>
+                        </tr></c:forEach><c:if test="${empty lichDatPhong}"><tr><td colspan="6">Chưa có lịch đặt phòng.</td></tr></c:if></tbody>
+                    </table></div>
+                </div>
+
+                <div class="card" style="margin-top:24px; padding:20px;">
+                    <h3 style="margin-bottom:14px; color:#222831;">Dịch vụ đã sử dụng tại phòng này</h3>
+                    <div style="overflow-x:auto"><table class="table" style="width:100%">
+                        <thead><tr><th>Mã đơn</th><th>Dịch vụ</th><th>Số lượng</th><th>Thành tiền</th><th>Thời gian sử dụng</th></tr></thead>
+                        <tbody><c:forEach items="${lichSuDichVuPhong}" var="sdv"><tr>
+                            <td><c:out value="${sdv.datPhongChiTiet.datPhong.maDatPhong}"/></td>
+                            <td><c:out value="${sdv.dichVu.ten_dich_vu}"/></td>
+                            <td><c:out value="${sdv.so_luong}"/></td>
+                            <td><fmt:formatNumber value="${sdv.thanh_tien}" groupingUsed="true"/> ₫</td>
+                            <td><c:out value="${sdv.thoi_gian_su_dung}"/></td>
+                        </tr></c:forEach><c:if test="${empty lichSuDichVuPhong}"><tr><td colspan="5">Phòng chưa có lượt sử dụng dịch vụ được ghi nhận.</td></tr></c:if></tbody>
+                    </table></div>
+                    <h4 style="margin:18px 0 12px; color:#222831;">Dịch vụ khách sạn đang cung cấp</h4>
+                    <div style="display:flex; flex-wrap:wrap; gap:10px">
+                        <c:forEach items="${listDichVuPhong}" var="dv"><span class="amenity-chip"><i class='bx bx-concierge-bell'></i><c:out value="${dv.ten_dich_vu}"/> · <fmt:formatNumber value="${dv.don_gia}" groupingUsed="true"/> ₫</span></c:forEach>
+                        <c:if test="${empty listDichVuPhong}"><span>Hiện chưa có dịch vụ hoạt động.</span></c:if>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top:24px; padding:20px;">
+                    <h3 style="margin-bottom:14px; color:#222831;">Đặt phòng này</h3>
+                    <form action="${pageContext.request.contextPath}/dat-phong" method="get" class="form-grid">
+                        <input type="hidden" name="action" value="formDat"><input type="hidden" name="idPhong" value="${phong.id}">
+                        <div class="form-group"><label>Ngày nhận phòng</label><input class="form-control" type="date" name="nhanPhong" required></div>
+                        <div class="form-group"><label>Ngày trả phòng</label><input class="form-control" type="date" name="traPhong" required></div>
+                        <div class="form-group" style="align-self:end"><button class="btn btn-primary" type="submit">Kiểm tra và tiếp tục đặt</button></div>
+                    </form>
+                </div>
+
+                <div class="card" style="margin-top:24px; padding:20px;">
+                    <h3 style="margin-bottom:14px; color:#222831;">Đánh giá của khách</h3>
+                    <c:forEach items="${listDanhGiaPhong}" var="dg"><article style="padding:12px 0; border-bottom:1px solid #eee">
+                        <strong><c:out value="${dg.khachHang.hoTen}"/></strong> · ${dg.diemDanhGia}/5
+                        <p style="margin:6px 0"><c:out value="${dg.binhLuan}"/></p>
+                    </article></c:forEach>
+                    <c:if test="${empty listDanhGiaPhong}"><p>Phòng chưa có đánh giá hiển thị.</p></c:if>
+                    <c:if test="${not empty sessionScope.currentKhachHang}">
+                        <form action="${pageContext.request.contextPath}/quan-ly-danh-gia/add" method="post" class="form-grid" style="margin-top:16px">
+                            <input type="hidden" name="idPhong" value="${phong.id}">
+                            <div class="form-group"><label>Điểm đánh giá</label><select class="form-control" name="diemDanhGia" required><option value="5">5 sao</option><option value="4">4 sao</option><option value="3">3 sao</option><option value="2">2 sao</option><option value="1">1 sao</option></select></div>
+                            <div class="form-group"><label>Bình luận</label><input class="form-control" name="binhLuan" maxlength="1000" required></div>
+                            <div class="form-group" style="align-self:end"><button class="btn btn-primary" type="submit">Gửi đánh giá</button></div>
+                        </form>
+                    </c:if>
                 </div>
             </section>
 

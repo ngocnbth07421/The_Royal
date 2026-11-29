@@ -1,16 +1,12 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <title>Chi tiết thanh toán - The Royal Hotel</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-</head>
-<body class="bg-light">
-<div class="container py-4">
+<c:set var="useBootstrap" value="true" scope="request"/>
+<c:set var="tieuDe" value="Chi tiết thanh toán" scope="request"/>
+<c:set var="menu" value="thanh-toan" scope="request"/>
+<%@ include file="/layout/header.jspf" %>
+<div class="container-fluid legacy-page py-3">
+<div class="container py-2">
     <div class="card shadow-sm mx-auto" style="max-width: 700px;">
         <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
             <h5 class="mb-0"><i class="fa-solid fa-receipt"></i> Chi tiết giao dịch #${tt.id}</h5>
@@ -30,5 +26,5 @@
         </div>
     </div>
 </div>
-</body>
-</html>
+</div>
+<%@ include file="/layout/footer.jspf" %>

@@ -9,6 +9,12 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "ma_giam_gia")
 public class MaGiamGia {
+
+    @Column(name = "trang_thai", nullable = false, length = 20)
+    private String trangThai = HOAT_DONG;
+
+    public String getTrangThai() { return trangThai; }
+    public void setTrangThai(String trangThai) { this.trangThai = trangThai; }
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_ma_giam_gia")
@@ -36,10 +42,23 @@ public class MaGiamGia {
     @Column(name = "so_luot_con_dung", nullable = false)
     private Integer soLuotConDung = 0;
 
-    @Nationalized
-    @Column(name = "trang_thai", nullable = false, length = 20)
-    private String trangThai = "Hoạt động";
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "id_hang_thanh_vien", referencedColumnName = "id_hang_thanh_vien", nullable = false)
+    private HangThanhVien hangThanhVien;
 
+    @Column(name = "yeu_cau_tai_khoan_moi", nullable = false)
+    private Boolean yeuCauTaiKhoanMoi = false;
+
+    @Column(name = "chi_danh_cho_khach_duoc_cap", nullable = false)
+    private Boolean chiDanhChoKhachDuocCap = false;
+
+    public HangThanhVien getHangThanhVien() { return hangThanhVien; }
+    public void setHangThanhVien(HangThanhVien hangThanhVien) { this.hangThanhVien = hangThanhVien; }
+
+    public Boolean getYeuCauTaiKhoanMoi() { return yeuCauTaiKhoanMoi; }
+    public void setYeuCauTaiKhoanMoi(Boolean yeuCauTaiKhoanMoi) { this.yeuCauTaiKhoanMoi = yeuCauTaiKhoanMoi; }
+    public Boolean getChiDanhChoKhachDuocCap() { return chiDanhChoKhachDuocCap; }
+    public void setChiDanhChoKhachDuocCap(Boolean chiDanhChoKhachDuocCap) { this.chiDanhChoKhachDuocCap = chiDanhChoKhachDuocCap; }
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getMaGiamGia() { return maGiamGia; }
@@ -59,6 +78,4 @@ public class MaGiamGia {
     public Integer getSoLuotDaDung() { return soLuotConDung; }
     public void setSoLuotDaDung(Integer soLuot) { this.soLuotConDung = soLuot; }
 
-    public String getTrangThai() { return trangThai; }
-    public void setTrangThai(String trangThai) { this.trangThai = trangThai; }
 }

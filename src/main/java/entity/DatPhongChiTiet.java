@@ -43,10 +43,8 @@ public class DatPhongChiTiet {
     @Column(name = "trang_thai", nullable = false, length = 30)
     private String trangThai = TAM_GIU;
 
-    @Column(name = "ngay_nhan", nullable = false)
-    private LocalDate ngayNhan;
-    @Column(name = "ngay_tra", nullable = false)
-    private LocalDate ngayTra;
+    @Column(name = "thoi_gian_luu_tru", nullable = false)
+    private Integer thoiGianLuuTru = 1;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -62,8 +60,19 @@ public class DatPhongChiTiet {
     public void setSoTreEmTu6Tuoi(Integer v) { this.soTreEmTu6Tuoi = v; }
     public String getTrangThai() { return trangThai; }
     public void setTrangThai(String trangThai) { this.trangThai = trangThai; }
-    public LocalDate getNgayNhan() { return ngayNhan; }
-    public void setNgayNhan(LocalDate ngayNhan) { this.ngayNhan = ngayNhan; }
-    public LocalDate getNgayTra() { return ngayTra; }
-    public void setNgayTra(LocalDate ngayTra) { this.ngayTra = ngayTra; }
+    public Integer getThoiGianLuuTru() { return thoiGianLuuTru; }
+    public void setThoiGianLuuTru(Integer thoiGianLuuTru) { this.thoiGianLuuTru = thoiGianLuuTru; }
+
+    // Cac getter nay giu giao dien cu hoat dong; ngay thuc te doc tu don dat phong.
+    @Transient
+    public LocalDate getNgayNhan() {
+        return datPhong == null || datPhong.getThoiGianNhanPhong() == null
+                ? null : datPhong.getThoiGianNhanPhong().toLocalDate();
+    }
+
+    @Transient
+    public LocalDate getNgayTra() {
+        return datPhong == null || datPhong.getThoiGianTraPhong() == null
+                ? null : datPhong.getThoiGianTraPhong().toLocalDate();
+    }
 }

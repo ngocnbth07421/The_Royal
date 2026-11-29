@@ -3,6 +3,9 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 .kotlin
+.env
+.env.*
+!.env.example
 
 ### IntelliJ IDEA ###
 .idea/workspace.xml

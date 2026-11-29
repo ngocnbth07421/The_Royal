@@ -9,40 +9,12 @@
     <title>Quản Lý Nhân Sự &amp; Nhân Viên — The Royal Hotel</title>
 
     <!-- CSS chính phân tầng của The Royal Hotel -->
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/main.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/main.css?v=20261129-1">
     <!-- Boxicons -->
     <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
 
     <style>
-        html, body {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            overflow-x: hidden;
-            background: #f7f9f8;
-        }
-        .app-shell {
-            display: flex;
-            width: 100%;
-            max-width: 100%;
-            min-height: 100vh;
-            overflow-x: hidden;
-            background: #f7f9f8;
-            box-sizing: border-box;
-        }
-        .main-area {
-            margin-left: 260px;
-            min-height: 100vh;
-            flex: 1;
-            width: calc(100% - 260px);
-            max-width: calc(100% - 260px);
-            display: flex;
-            flex-direction: column;
-            overflow-x: hidden;
-            box-sizing: border-box;
-            background: #f7f9f8;
-        }
         .content {
             padding: 24px 32px 48px;
             flex: 1;

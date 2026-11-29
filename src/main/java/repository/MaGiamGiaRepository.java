@@ -20,7 +20,7 @@ public class MaGiamGiaRepository {
 
     public List<MaGiamGia> search(String tuKhoa, String trangThai) {
         try (Session session = getSession()) {
-            StringBuilder hql = new StringBuilder("FROM MaGiamGia m WHERE 1 = 1");
+            StringBuilder hql = new StringBuilder("SELECT m FROM MaGiamGia m JOIN FETCH m.hangThanhVien WHERE 1 = 1");
             if (tuKhoa != null && !tuKhoa.isBlank()) {
                 hql.append(" AND LOWER(m.maGiamGia) LIKE :kw");
             }
@@ -42,7 +42,8 @@ public class MaGiamGiaRepository {
 
     public MaGiamGia findById(Long id) {
         try (Session session = getSession()) {
-            return session.find(MaGiamGia.class, id);
+            return session.createQuery("SELECT m FROM MaGiamGia m JOIN FETCH m.hangThanhVien WHERE m.id = :id", MaGiamGia.class)
+                    .setParameter("id", id).uniqueResult();
         }
     }
 
@@ -143,6 +144,7 @@ public class MaGiamGiaRepository {
                 || !mgg.getKetThucLuc().isAfter(mgg.getBatDauLuc())) {
             throw new NghiepVuException("Thời điểm kết thúc bắt buộc phải lớn hơn thời điểm bắt đầu.");
         }
+        if (mgg.getHangThanhVien() == null) throw new NghiepVuException("Mã giảm giá phải gắn với một hạng thành viên.");
         if (mgg.getSoLuotConDung() == null || mgg.getSoLuotConDung() < 0) {
             mgg.setSoLuotConDung(0);
         }

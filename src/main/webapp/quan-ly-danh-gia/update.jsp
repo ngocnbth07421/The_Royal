@@ -7,38 +7,37 @@
 --%>
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
-<html>
-<head>
-    <title>Title</title>
-</head>
-<body>
-<h2>Cập nhật  đánh giá #${dg.idDanhGia}</h2>
+<c:set var="tieuDe" value="Cập nhật đánh giá"/>
+<c:set var="menu" value="danh-gia"/>
+<c:set var="useBootstrap" value="true"/>
+<%@ include file="/layout/header.jspf" %>
+<div class="container-fluid legacy-page py-3"><div class="card"><div class="card-header bg-primary text-white"><h2 class="mb-0">Cập nhật đánh giá #${dg.idDanhGia}</h2></div><div class="card-body">
 
-<form action="${pageContext.request.contextPath}/quan-ly-danh-gia/update?id=${dg.idDanhGia}" method="post">
-    ID đặt phòng:
-    <select name="idDatPhong" required>
-        <c:forEach var="dp" items="${listdat_phong}">
-            <option value="${dp.idDatPhong}" ${dp.idDatPhong == dg.idDatPhong ? 'selected' : ''}>
-                    ${dp.maDatPhong}
+<form class="row g-3" action="${pageContext.request.contextPath}/quan-ly-danh-gia/update?id=${dg.idDanhGia}" method="post">
+    Phòng:
+    <select class="form-select" name="idPhong" required>
+        <c:forEach var="phong" items="${listPhong}">
+            <option value="${phong.id}" ${phong.id == dg.idPhong ? 'selected' : ''}>
+                    ${phong.maPhong}
             </option>
         </c:forEach>
     </select><br><br>
 
     ID khách hàng:
-    <select name="idKhachHang" required>
+    <select class="form-select" name="idKhachHang" required>
         <c:forEach var="kh" items="${listkhach_hang}">
             <option value="${kh.idKhachHang}" ${kh.idKhachHang == dg.idKhachHang ? 'selected' : ''}>
                     ${kh.email}
             </option>
         </c:forEach>
     </select><br><br>
-    Điểm đánh giá (1-5): <input type="number" name="diemDanhGia" min="1" max="5" value="${dg.diemDanhGia}" required><br><br>
-    Bình luận: <input type="text" name="binhLuan" value="${dg.binhLuan}"><br><br>
-    Ẩn đánh giá: <input type="checkbox" name="biAn" ${dg.biAn ? 'checked' : ''}><br><br>
-    Lý do ẩn: <input type="text" name="lyDoAn" value="${dg.lyDoAn}"><br><br>
+    Điểm đánh giá (1-5): <input class="form-control" type="number" name="diemDanhGia" min="1" max="5" value="${dg.diemDanhGia}" required>
+    Bình luận: <input class="form-control" type="text" name="binhLuan" value="${dg.binhLuan}">
+    Ẩn đánh giá: <input class="form-check-input" type="checkbox" name="biAn" ${dg.biAn ? 'checked' : ''}>
+    Lý do ẩn: <input class="form-control" type="text" name="lyDoAn" value="${dg.lyDoAn}">
 
-    <button type="submit">Cập nhật</button>
-    <a href="${pageContext.request.contextPath}/quan-ly-danh-gia/view">Hủy</a>
+    <button class="btn btn-primary" type="submit">Cập nhật</button>
+    <a class="btn btn-secondary" href="${pageContext.request.contextPath}/quan-ly-danh-gia/view">Hủy</a>
 </form>
-</body>
-</html>
+</div></div></div>
+<%@ include file="/layout/footer.jspf" %>

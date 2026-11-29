@@ -6,8 +6,9 @@
 
 /* Khung vỏ bọc ứng dụng */
 .app-shell {
-    min-height: 100vh;
+    height: 100vh;
     display: flex;
+    overflow: hidden;
 }
 
 /* ==================== THANH ĐIỀU HƯỚNG BÊN TRÁI (SIDEBAR) ==================== */
@@ -16,16 +17,17 @@
     top: 0;
     left: 0;
     bottom: 0;
+    height: 100vh;
     width: 260px;
-    background: var(--color-dark);
-    color: #eeeeee;
+    background: var(--surface);
+    color: var(--text-main);
     display: flex;
     flex-direction: column;
     padding: 24px 16px 20px;
     z-index: 100;
-    overflow-y: auto;
+    overflow: hidden;
     transition: var(--transition);
-    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    border-right: 1px solid var(--border-color);
 }
 
 /* Khu vực Logo & Thương hiệu */
@@ -34,7 +36,7 @@
     align-items: center;
     gap: 12px;
     padding: 0 8px 24px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    border-bottom: 1px solid var(--border-color);
 }
 
 .brand-mark {
@@ -67,13 +69,13 @@
     font-size: 19px;
     font-weight: 700;
     letter-spacing: 2px;
-    color: var(--color-accent);
+    color: var(--color-dark);
 }
 
 .brand-sub {
     font-size: 8.5px;
     letter-spacing: 2px;
-    color: #aeb8b3;
+    color: var(--text-muted);
     margin-top: 3px;
     text-transform: uppercase;
 }
@@ -83,24 +85,34 @@
 .nav-label {
     font-size: 9px;
     letter-spacing: 1.8px;
-    color: #84918c;
+    color: var(--text-muted);
     font-weight: 700;
     margin: 20px 10px 8px;
     text-transform: uppercase;
 }
+
+.side-label { flex: 0 0 auto; }
 
 /* Danh sách menu điều hướng */
 .sidebar nav {
     display: flex;
     flex-direction: column;
     gap: 4px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+
+.sidebar nav::-webkit-scrollbar {
+    display: none;
 }
 
 .nav-item {
     width: 100%;
     border: 0;
     background: transparent;
-    color: #c5cbc8;
+    color: var(--text-main);
     padding: 10px 14px;
     border-radius: var(--radius-md);
     text-align: left;
@@ -114,45 +126,55 @@
     transition: var(--transition);
 }
 
-.nav-item i,
-.nav-item span {
+.nav-item i {
+    flex: 0 0 22px;
     width: 22px;
-    text-align: center;
     font-size: 18px;
-    color: #9eafa7;
+    color: var(--color-primary-dark);
     transition: var(--transition);
     display: inline-flex;
     align-items: center;
     justify-content: center;
 }
 
+.nav-item span {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
+    color: inherit;
+    font-size: 13px;
+    line-height: 1.35;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .nav-item:hover {
-    background: rgba(109, 152, 134, 0.16);
-    color: var(--color-accent);
+    background: var(--color-primary-light);
+    color: var(--color-dark);
     transform: translateX(3px);
 }
 
-.nav-item:hover i,
-.nav-item:hover span {
-    color: var(--color-accent);
+.nav-item:hover i {
+    color: var(--color-primary-dark);
 }
 
 .nav-item.active {
-    background: rgba(109, 152, 134, 0.28);
-    color: #ffffff;
+    background: var(--color-primary-light);
+    color: var(--color-dark);
     box-shadow: inset 4px 0 0 var(--color-primary);
     font-weight: 600;
 }
 
-.nav-item.active i,
-.nav-item.active span {
-    color: #b7ded0;
+.nav-item.active i {
+    color: var(--color-primary-dark);
 }
 
 /* Hộp hỗ trợ kỹ thuật ở đáy sidebar */
 .sidebar-bottom {
     margin-top: auto;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    border-top: 1px solid var(--border-color);
     padding: 16px 8px 0;
     display: flex;
     gap: 12px;
@@ -175,13 +197,13 @@
 
 .sidebar-bottom b {
     font-size: 12px;
-    color: #eeeeee;
+    color: var(--text-main);
     display: block;
 }
 
 .sidebar-bottom small {
     display: block;
-    color: #87938e;
+    color: var(--text-muted);
     font-size: 10px;
     margin-top: 2px;
 }
@@ -189,20 +211,22 @@
 /* ==================== KHU VỰC CHÍNH (MAIN AREA) ==================== */
 .main-area {
     margin-left: 260px;
-    min-height: 100vh;
+    height: 100vh;
+    min-height: 0;
     flex: 1;
     display: flex;
     flex-direction: column;
-    background: transparent; /* Hiển thị nền gradient từ photogradient (#222831 & #EEEEEE) */
+    overflow: hidden;
+    background: var(--bg-body);
 }
 
 /* ==================== THANH CÔNG CỤ TRÊN CÙNG (TOPBAR) ==================== */
 .topbar {
     height: 72px;
-    background: rgba(255, 255, 255, 0.85);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border-bottom: 1px solid rgba(222, 223, 221, 0.7);
+    min-height: 72px;
+    flex: 0 0 72px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border-color);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -306,8 +330,11 @@
 .content {
     padding: 28px 36px 45px;
     flex: 1;
+    min-height: 0;
+    overflow-y: auto;
     position: relative;
     isolation: isolate;
+    background: var(--bg-body);
 }
 
 /* Tiêu đề trang */
@@ -317,10 +344,8 @@
     align-items: flex-end;
     gap: 20px;
     margin-bottom: 24px;
-    background: rgba(255, 255, 255, 0.82);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 255, 255, 0.95);
+    background: var(--surface);
+    border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
     padding: 22px 26px;
     box-shadow: 0 4px 20px rgba(34, 40, 49, 0.05);
@@ -363,6 +388,9 @@ footer {
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     display: flex;
+    flex: 0 0 auto;
+    position: relative;
+    z-index: 80;
     justify-content: space-between;
     align-items: center;
 }
@@ -371,3 +399,55 @@ footer span {
     color: #9aa19c;
     font-style: italic;
 }
+
+/* Shared profile dropdown used by the detailed dashboard header. */
+.top-actions { position: relative; }
+.profile-pill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 250px;
+    cursor: pointer;
+}
+.profile-pill .profile-info { min-width: 0; }
+.profile-pill .profile-info b,
+.profile-pill .profile-info small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.profile-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: min(340px, calc(100vw - 24px));
+    max-height: min(75vh, 520px);
+    overflow-y: auto;
+    background: #fff;
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    z-index: 1100;
+}
+
+.theme-toggle { width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border-color); background: var(--surface); }
+.p-dropdown-header { padding: 16px 18px; background: #f8faf9; }
+.pdh-name { font-size: 14px; font-weight: 700; }
+.pdh-email, .pdh-role { font-size: 11px; color: var(--text-muted); overflow-wrap: anywhere; }
+.p-dropdown-divider { height: 1px; background: var(--border-light); }
+.p-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 16px;
+    font-size: 12px;
+    color: var(--text-main);
+}
+.p-dropdown-item:hover { background: #f4f6f5; }
+.p-dropdown-item.text-danger { color: var(--color-danger); }
+
+/* Framework-backed admin pages use this shell too. */
+.legacy-page { width: 100%; max-width: 1440px; margin: 0 auto; }
+.legacy-page .page-heading { align-items: center; }

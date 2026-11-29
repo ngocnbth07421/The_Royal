@@ -8,7 +8,7 @@
     <title>Đăng Nhập Hệ Thống — The Royal Hotel</title>
 
     <!-- CSS phân tầng của The Royal Hotel -->
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/main.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/main.css?v=20261129-1">
     <!-- Boxicons -->
     <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
@@ -19,7 +19,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background-color: #222831;
+            background: #eeeeee;
             font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             margin: 0;
             padding: 20px;
@@ -183,10 +183,22 @@
             position: relative;
         }
 
+        body.dark-mode.login-page { background: #222831; color: #eeeeee; }
+        body.dark-mode .login-card,
+        body.dark-mode .modal-body-custom { background: #393e46; color: #eeeeee; border-color: #6d9886; }
+        body.dark-mode .hotel-name,
+        body.dark-mode .form-label,
+        body.dark-mode .login-card p,
+        body.dark-mode .login-card b { color: #eeeeee !important; }
+        body.dark-mode .login-card a { color: #aeb8b3; }
+        body.dark-mode .form-input { background: #222831; color: #eeeeee; border-color: #6d9886; }
+        body.dark-mode .form-input:focus { background: #222831; }
+        body.dark-mode .alert-box { color: #222831; }
+
     </style>
 </head>
 
-<body>
+<body class="login-page">
     <div class="login-card">
         <div class="login-brand">
             <div class="login-logo">
@@ -423,6 +435,11 @@
             <c:if test="${param.error == 'pwd_not_match'}">
                 <div class="alert-box alert-error" style="margin-bottom: 14px;">
                     <i class='bx bx-error-circle'></i> Mật khẩu xác nhận không khớp!
+                </div>
+            </c:if>
+            <c:if test="${param.error == 'pwd_update_failed'}">
+                <div class="alert-box alert-error" style="margin-bottom: 14px;">
+                    <i class='bx bx-error-circle'></i> Không lưu được mật khẩu mới vào cơ sở dữ liệu. Vui lòng thử lại.
                 </div>
             </c:if>
 

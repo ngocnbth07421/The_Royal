@@ -1,7 +1,10 @@
 package repository;
 
 import entity.NhanVien;
+import entity.NguoiDung;
+import entity.VaiTro;
 import org.hibernate.Session;
+import org.hibernate.Transaction;
 import org.hibernate.query.Query;
 import util.HibernateConfig;
 
@@ -60,35 +63,101 @@ public class NhanVienRepository {
     }
 
     public void add(NhanVien nhanVien) {
+        saveEmployee(nhanVien, null);
+    }
+
+    public void addWithAccount(NhanVien nhanVien, NguoiDung account) {
+        saveEmployee(nhanVien, account);
+    }
+
+    private void saveEmployee(NhanVien nhanVien, NguoiDung account) {
+        Transaction tx = null;
         try (Session session = getSession()) {
-            session.getTransaction().begin();
-            session.save(nhanVien);
-            session.getTransaction().commit();
-        } catch (Exception e) {
-            e.printStackTrace();
+            tx = session.beginTransaction();
+            Long roleId = nhanVien.getIdVaiTro();
+            if (roleId == null) throw new IllegalArgumentException("Nhân viên cần được gán vai trò.");
+            var role = session.getReference(VaiTro.class, roleId);
+            if (account != null) {
+                account.setVaiTro(role);
+                session.persist(account);
+                nhanVien.setNguoiDung(account);
+            }
+            nhanVien.setVaiTro(role);
+            session.persist(nhanVien);
+            tx.commit();
+        } catch (RuntimeException e) {
+            if (tx != null && tx.isActive()) tx.rollback();
+            throw e;
         }
     }
 
     public void update(NhanVien nhanVien) {
+        updateEmployee(nhanVien, null, null, false);
+    }
+
+    public void updateWithAccount(NhanVien nhanVien, String email, String status) {
+        updateEmployee(nhanVien, email, status, true);
+    }
+
+    private void updateEmployee(NhanVien nhanVien, String email, String status, boolean updateAccount) {
+        Transaction tx = null;
         try (Session session = getSession()) {
-            session.getTransaction().begin();
-            session.merge(nhanVien);
-            session.getTransaction().commit();
-        } catch (Exception e) {
-            e.printStackTrace();
+            tx = session.beginTransaction();
+            NhanVien managed = session.find(NhanVien.class, nhanVien.getIdNhanVien());
+            if (managed == null) throw new IllegalArgumentException("Không tìm thấy nhân viên cần cập nhật.");
+
+            managed.setMaNhanVien(nhanVien.getMaNhanVien());
+            managed.setHoTen(nhanVien.getHoTen());
+            managed.setSoDienThoai(nhanVien.getSoDienThoai());
+            managed.setNgayVaoLam(nhanVien.getNgayVaoLam());
+            managed.setLuongCoBan(nhanVien.getLuongCoBan());
+            managed.setPhuCap(nhanVien.getPhuCap());
+            managed.setKhauTru(nhanVien.getKhauTru());
+            Long roleId = nhanVien.getIdVaiTro();
+            if (roleId != null) managed.setVaiTro(session.getReference(VaiTro.class, roleId));
+            if (updateAccount && managed.getNguoiDung() != null) {
+                NguoiDung account = managed.getNguoiDung();
+                if (email != null && !email.isBlank()) {
+                    Long duplicateCount = session.createQuery(
+                                    "SELECT COUNT(u.idNguoiDung) FROM NguoiDung u WHERE LOWER(u.email) = :email AND u.idNguoiDung <> :id",
+                                    Long.class)
+                            .setParameter("email", email.trim().toLowerCase())
+                            .setParameter("id", account.getIdNguoiDung())
+                            .getSingleResult();
+                    if (duplicateCount > 0) throw new IllegalArgumentException("Email này đã được tài khoản khác sử dụng.");
+                    account.setEmail(email.trim().toLowerCase());
+                }
+                if (roleId != null) account.setVaiTro(session.getReference(VaiTro.class, roleId));
+                account.setTrangThai(status);
+            }
+            tx.commit();
+        } catch (RuntimeException e) {
+            if (tx != null && tx.isActive()) tx.rollback();
+            throw e;
         }
     }
 
     public void delete(Long id) {
+        deleteWithAccount(id);
+    }
+
+    public void deleteWithAccount(Long id) {
+        Transaction tx = null;
         try (Session session = getSession()) {
-            session.getTransaction().begin();
-            NhanVien nv = session.find(NhanVien.class, id);
-            if (nv != null) {
-                session.delete(nv);
+            tx = session.beginTransaction();
+            NhanVien employee = session.createQuery(
+                            "SELECT nv FROM NhanVien nv LEFT JOIN FETCH nv.nguoiDung WHERE nv.idNhanVien = :id",
+                            NhanVien.class)
+                    .setParameter("id", id).uniqueResult();
+            if (employee != null) {
+                NguoiDung account = employee.getNguoiDung();
+                session.remove(employee);
+                if (account != null) session.remove(account);
             }
-            session.getTransaction().commit();
-        } catch (Exception e) {
-            e.printStackTrace();
+            tx.commit();
+        } catch (RuntimeException e) {
+            if (tx != null && tx.isActive()) tx.rollback();
+            throw e;
         }
     }
 }

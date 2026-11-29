@@ -77,9 +77,10 @@ public class PhongServlet extends HttpServlet {
     private void view(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         prepareMasterData(req);
 
-        // Phân trang: ĐÚNG 10 DÒNG / TRANG THEO YÊU CẦU
+        // Hiển thị toàn bộ sơ đồ phòng thông thường trong một trang (tối đa 500);
+        // cơ sở dữ liệu lớn hơn vẫn được chia trang để tránh truy vấn không giới hạn.
         int page = 1;
-        int pageSize = 10;
+        int pageSize = 500;
         String pageParam = req.getParameter("page");
         if (pageParam != null && !pageParam.isEmpty()) {
             try {
@@ -110,7 +111,7 @@ public class PhongServlet extends HttpServlet {
         }
 
         Long id = Long.valueOf(idParam);
-        Phong phong = phongRepository.getOne(id);
+        Phong phong = phongRepository.getDetailed(id);
         if (phong == null) {
             resp.sendRedirect(req.getContextPath() + "/quan-ly-phong/view");
             return;
@@ -126,6 +127,10 @@ public class PhongServlet extends HttpServlet {
         req.setAttribute("toaNha", toaNha);
         req.setAttribute("loaiPhong", loaiPhong);
         req.setAttribute("listTienNghi", listTienNghi);
+        req.setAttribute("lichDatPhong", phongRepository.getBookingPeriods(id));
+        req.setAttribute("listDanhGiaPhong", new DanhGiaRepository().getVisibleByRoom(id));
+        req.setAttribute("listDichVuPhong", new DichVuRepository().search(null, "Hoạt động"));
+        req.setAttribute("lichSuDichVuPhong", new SuDungDichVuRepository().getRoomServiceHistory(id));
 
         req.getRequestDispatcher("/quan-ly-phong/detail.jsp").forward(req, resp);
     }

@@ -225,8 +225,19 @@ resp.sendRedirect(req.getContextPath() + "/index.jsp");
             return;
         }
 
+        if (matKhauMoi == null || matKhauMoi.isBlank()) {
+            resp.sendRedirect(req.getContextPath() + "/trang-chu?error=empty_new_pwd");
+            return;
+        }
+
+        try {
+            nguoiDungRepository.updatePassword(nd.getIdNguoiDung(), matKhauMoi.trim());
+        } catch (RuntimeException e) {
+            getServletContext().log("Không cập nhật được mật khẩu tài khoản.", e);
+            resp.sendRedirect(req.getContextPath() + "/trang-chu?error=pwd_update_failed");
+            return;
+        }
         nd.setMatKhau(matKhauMoi.trim());
-        nguoiDungRepository.update(nd);
         session.setAttribute("currentNguoiDung", nd);
         resp.sendRedirect(req.getContextPath() + "/trang-chu?success=pwd_changed");
     }
@@ -401,8 +412,13 @@ resp.sendRedirect(req.getContextPath() + "/index.jsp");
         }
 
         // Cập nhật mật khẩu mới vào CSDL
-        nd.setMatKhau(matKhauMoi.trim());
-        nguoiDungRepository.update(nd);
+        try {
+            nguoiDungRepository.updatePassword(nd.getIdNguoiDung(), matKhauMoi.trim());
+        } catch (RuntimeException e) {
+            getServletContext().log("Không cập nhật được mật khẩu tài khoản.", e);
+            resp.sendRedirect(req.getContextPath() + "/index.jsp?error=pwd_update_failed&forgotStep=3");
+            return;
+        }
 
         // Xóa thông tin tạm trong session
         session.removeAttribute("forgotEmail");

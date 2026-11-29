@@ -79,14 +79,11 @@ public class NhanVien {
     public VaiTro getVaiTro() { return vaiTro; }
     public void setVaiTro(VaiTro vaiTro) { this.vaiTro = vaiTro; }
 
-    public Long getIdVaiTro() { return vaiTro != null ? vaiTro.getIdVaiTro() : null; }
+    public Long getIdVaiTro() { return idVaiTro != null ? idVaiTro : (vaiTro != null ? vaiTro.getIdVaiTro() : null); }
     public void setIdVaiTro(Long idVaiTro) {
-        if (idVaiTro != null) {
-            if (this.vaiTro == null) this.vaiTro = new VaiTro();
-            this.vaiTro.setIdVaiTro(idVaiTro);
-        } else {
-            this.vaiTro = null;
-        }
+        this.idVaiTro = idVaiTro;
+        this.vaiTro = idVaiTro == null ? null : new VaiTro();
+        if (this.vaiTro != null) this.vaiTro.setIdVaiTro(idVaiTro);
     }
 
     public String getMaNhanVien() { return maNhanVien; }

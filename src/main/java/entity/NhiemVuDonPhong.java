@@ -18,12 +18,11 @@ public class NhiemVuDonPhong {
     @Column(name = "id_nhiem_vu")
     private Long idNhiemVu;
 
-    // Quan hệ: Nhiều nhiệm vụ - 1 phòng
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "id_phong", referencedColumnName = "id_phong", nullable = false)
+    // Phong duoc suy ra tu dat_phong_chi_tiet; bang nhiem_vu khong con id_phong.
+    @Transient
     private Phong phong;
 
-    @Column(name = "id_phong", insertable = false, updatable = false)
+    @Transient
     private Long idPhong;
 
     // Quan hệ: Nhiều nhiệm vụ - 1 đặt phòng chi tiết
@@ -48,9 +47,15 @@ public class NhiemVuDonPhong {
     public Long getIdNhiemVu() { return idNhiemVu; }
     public void setIdNhiemVu(Long idNhiemVu) { this.idNhiemVu = idNhiemVu; }
 
-    public Phong getPhong() { return phong; }
+    public Phong getPhong() {
+        return datPhongChiTiet != null && datPhongChiTiet.getPhong() != null
+                ? datPhongChiTiet.getPhong() : phong;
+    }
     public void setPhong(Phong phong) { this.phong = phong; }
-    public Long getIdPhong() { return phong != null ? phong.getId() : null; }
+    public Long getIdPhong() {
+        Phong room = getPhong();
+        return room != null ? room.getId() : idPhong;
+    }
     public void setIdPhong(Long idPhong) {
         if (idPhong != null) {
             if (this.phong == null) this.phong = new Phong();

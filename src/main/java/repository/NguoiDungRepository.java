@@ -1,7 +1,9 @@
 package repository;
 
 import entity.NguoiDung;
+import entity.VaiTro;
 import org.hibernate.Session;
+import org.hibernate.Transaction;
 import util.HibernateConfig;
 
 import java.util.List;
@@ -50,12 +52,40 @@ public class NguoiDungRepository {
     }
 
     public void update(NguoiDung nd) {
+        Transaction tx = null;
         try (Session session = getSession()) {
-            session.getTransaction().begin();
-            session.merge(nd);
-            session.getTransaction().commit();
-        } catch (Exception e) {
-            e.printStackTrace();
+            tx = session.beginTransaction();
+            NguoiDung managed = session.find(NguoiDung.class, nd.getIdNguoiDung());
+            if (managed == null) throw new IllegalArgumentException("Không tìm thấy tài khoản cần cập nhật.");
+            managed.setEmail(nd.getEmail());
+            managed.setMatKhau(nd.getMatKhau());
+            managed.setTrangThai(nd.getTrangThai());
+            Long roleId = nd.getIdVaiTro();
+            if (roleId != null) managed.setVaiTro(session.getReference(VaiTro.class, roleId));
+            tx.commit();
+        } catch (RuntimeException e) {
+            if (tx != null && tx.isActive()) tx.rollback();
+            throw e;
+        }
+    }
+
+    /** Persist only the password field and report a failure to the caller. */
+    public void updatePassword(Long idNguoiDung, String matKhauMoi) {
+        Transaction tx = null;
+        try (Session session = getSession()) {
+            tx = session.beginTransaction();
+            int updated = session.createQuery(
+                            "UPDATE NguoiDung SET matKhau = :matKhau WHERE idNguoiDung = :id")
+                    .setParameter("matKhau", matKhauMoi)
+                    .setParameter("id", idNguoiDung)
+                    .executeUpdate();
+            if (updated != 1) {
+                throw new IllegalStateException("Không tìm thấy tài khoản để cập nhật mật khẩu.");
+            }
+            tx.commit();
+        } catch (RuntimeException e) {
+            if (tx != null && tx.isActive()) tx.rollback();
+            throw e;
         }
     }
 

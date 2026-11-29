@@ -1,12 +1,17 @@
 package controller;
 
 import entity.MaGiamGia;
+import entity.NhanVien;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import repository.MaGiamGiaRepository;
+import repository.HangThanhVienRepository;
+import repository.KhachHangRepository;
+import repository.KhachHangMaGiamGiaRepository;
+import repository.VaiTroRepository;
 import util.FlashMessage;
 import util.RequestUtil;
 
@@ -14,16 +19,24 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
 
 @WebServlet("/ma-giam-gia")
 public class MaGiamGiaServlet extends HttpServlet {
     private static final String VIEW = "/quan-ly-ma-giam-gia/";
     private final MaGiamGiaRepository service = new MaGiamGiaRepository();
+    private final HangThanhVienRepository hangRepo = new HangThanhVienRepository();
+    private final KhachHangRepository khachHangRepo = new KhachHangRepository();
+    private final KhachHangMaGiamGiaRepository capQuyenRepo = new KhachHangMaGiamGiaRepository();
+    private final VaiTroRepository vaiTroRepo = new VaiTroRepository();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
-resp.setCharacterEncoding("UTF-8");
+        resp.setCharacterEncoding("UTF-8");
+        if (!coQuyenQuanTri(req, resp)) return;
         FlashMessage.nap(req);
         String action = req.getParameter("action") == null ? "danhSach" : req.getParameter("action");
         switch (action) {
@@ -35,13 +48,16 @@ resp.setCharacterEncoding("UTF-8");
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
-resp.setCharacterEncoding("UTF-8");
+        resp.setCharacterEncoding("UTF-8");
+        if (!coQuyenQuanTri(req, resp)) return;
         String action = req.getParameter("action") == null ? "" : req.getParameter("action");
         try {
             switch (action) {
                 case "luu" -> luu(req, resp);
                 case "doiTrangThai" -> doiTrangThai(req, resp);
                 case "xoa" -> xoa(req, resp);
+                case "capQuyen" -> capQuyen(req, resp);
+                case "thuHoi" -> thuHoi(req, resp);
                 default -> resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "action không hợp lệ");
             }
         } catch (NghiepVuException e) {
@@ -56,6 +72,9 @@ resp.setCharacterEncoding("UTF-8");
         req.setAttribute("tuKhoa", tuKhoa);
         req.setAttribute("trangThai", trangThai);
         req.setAttribute("dsMaGiamGia", service.layDanhSach(tuKhoa, trangThai));
+        req.setAttribute("dsHangThanhVien", hangRepo.getAll());
+        req.setAttribute("dsKhachHang", khachHangRepo.getAll());
+        req.setAttribute("dsCapQuyen", capQuyenRepo.getAll());
         req.getRequestDispatcher(VIEW + "view.jsp").forward(req, resp);
     }
 
@@ -64,6 +83,7 @@ resp.setCharacterEncoding("UTF-8");
         if (id != null) {
             req.setAttribute("mggSua", service.timTheoId(id));
         }
+        req.setAttribute("dsHangThanhVien", hangRepo.getAll());
         req.getRequestDispatcher(VIEW + "view-update.jsp").forward(req, resp);
     }
 
@@ -77,6 +97,9 @@ resp.setCharacterEncoding("UTF-8");
         String soLuotStr = RequestUtil.chuoi(req, "soLuotConDung");
         if (soLuotStr == null) soLuotStr = RequestUtil.chuoi(req, "soLuotDaDung");
         String trangThai = RequestUtil.chuoi(req, "trangThai");
+        Long idHang = RequestUtil.soLong(req, "idHangThanhVien");
+        var hang = idHang == null ? null : hangRepo.getOne(idHang);
+        if (hang == null) throw new NghiepVuException("Vui lòng chọn hạng thành viên.");
 
         BigDecimal giaTri;
         try {
@@ -109,9 +132,43 @@ resp.setCharacterEncoding("UTF-8");
         mgg.setKetThucLuc(ketThuc);
         mgg.setSoLuotConDung(soLuot);
         mgg.setTrangThai(trangThai != null ? trangThai : MaGiamGia.HOAT_DONG);
+        mgg.setHangThanhVien(hang);
+        mgg.setYeuCauTaiKhoanMoi(req.getParameter("yeuCauTaiKhoanMoi") != null);
+        mgg.setChiDanhChoKhachDuocCap(req.getParameter("chiDanhChoKhachDuocCap") != null);
 
         service.luuMaGiamGia(mgg);
         FlashMessage.thanhCong(req, id == null ? "Đã thêm mã giảm giá mới." : "Đã cập nhật mã giảm giá.");
+        resp.sendRedirect(req.getContextPath() + "/ma-giam-gia");
+    }
+
+    private boolean coQuyenQuanTri(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        var role = req.getSession().getAttribute("currentRole");
+        String code = role instanceof entity.VaiTro vaiTro ? vaiTro.getMaVaiTro() : "";
+        if ("ADMIN".equalsIgnoreCase(code) || "QUAN_LY".equalsIgnoreCase(code)) return true;
+        resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Bạn không có quyền quản lý mã giảm giá.");
+        return false;
+    }
+
+    private void capQuyen(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        String[] selected = req.getParameterValues("idKhachHang");
+        Long mgg = RequestUtil.soLong(req, "idMaGiamGia");
+        if (selected == null || selected.length == 0 || mgg == null)
+            throw new NghiepVuException("Vui lòng chọn ít nhất một khách hàng và một mã giảm giá.");
+        LinkedHashSet<Long> customerIds = new LinkedHashSet<>();
+        for (String value : selected) {
+            try { customerIds.add(Long.valueOf(value)); }
+            catch (NumberFormatException e) { throw new NghiepVuException("Danh sách khách hàng không hợp lệ."); }
+        }
+        capQuyenRepo.capQuyen(new ArrayList<>(customerIds), mgg);
+        FlashMessage.thanhCong(req, "Đã cấp mã giảm giá cho " + customerIds.size() + " khách hàng.");
+        resp.sendRedirect(req.getContextPath() + "/ma-giam-gia");
+    }
+
+    private void thuHoi(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        Long id = RequestUtil.soLong(req, "idCapQuyen");
+        if (id == null) throw new NghiepVuException("Lượt cấp quyền không hợp lệ.");
+        capQuyenRepo.thuHoi(id);
+        FlashMessage.thanhCong(req, "Đã thu hồi quyền sử dụng mã.");
         resp.sendRedirect(req.getContextPath() + "/ma-giam-gia");
     }
 

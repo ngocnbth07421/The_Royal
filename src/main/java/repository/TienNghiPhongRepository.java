@@ -3,6 +3,7 @@ package repository;
 import entity.TienNghi;
 import entity.TienNghiPhong;
 import org.hibernate.Session;
+import org.hibernate.Transaction;
 import util.HibernateConfig;
 
 import java.util.Collections;
@@ -29,7 +30,7 @@ public class TienNghiPhongRepository {
 
     public List<TienNghi> getTienNghiListByPhong(Long idPhong) {
         try (Session session = getSession()) {
-            String hql = "SELECT tn FROM TienNghi tn WHERE tn.idTienNghi IN " +
+            String hql = "SELECT tn FROM TienNghi tn WHERE tn.id IN " +
                     "(SELECT tnp.idTienNghi FROM TienNghiPhong tnp WHERE tnp.idPhong = :idPhong)";
             return session.createQuery(hql, TienNghi.class)
                     .setParameter("idPhong", idPhong)
@@ -51,14 +52,15 @@ public class TienNghiPhongRepository {
     }
 
     public void deleteByPhong(Long idPhong) {
+        Transaction tx = null;
         try (Session session = getSession()) {
-            session.getTransaction().begin();
+            tx = session.beginTransaction();
             session.createQuery("DELETE FROM TienNghiPhong WHERE idPhong = :idPhong")
-                    .setParameter("idPhong", idPhong)
-                    .executeUpdate();
-            session.getTransaction().commit();
-        } catch (Exception e) {
-            e.printStackTrace();
+                    .setParameter("idPhong", idPhong).executeUpdate();
+            tx.commit();
+        } catch (RuntimeException e) {
+            if (tx != null && tx.isActive()) tx.rollback();
+            throw e;
         }
     }
 }

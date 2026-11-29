@@ -1,0 +1,57 @@
+/* Bring Bootstrap based management screens into the shared Royal admin theme. */
+.legacy-page { padding-top: 8px !important; padding-bottom: 24px !important; }
+.legacy-page > .text-center:first-child { margin-bottom: 22px !important; }
+.legacy-page h2.text-primary,
+.legacy-page h2 { color: var(--color-dark) !important; font-size: 25px; }
+.legacy-page .text-primary { color: var(--color-primary-dark) !important; }
+.legacy-page .card {
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm) !important;
+    overflow: hidden;
+}
+.legacy-page .card-header.bg-primary {
+    background: var(--color-dark) !important;
+    color: #fff !important;
+    padding: 13px 18px;
+}
+.legacy-page .card-header.bg-secondary {
+    background: var(--color-dark-sub) !important;
+    padding: 13px 18px;
+}
+.legacy-page .card-header.bg-warning { background: var(--color-accent) !important; color: var(--color-dark) !important; }
+.legacy-page .card-header h1,
+.legacy-page .card-header h2,
+.legacy-page .card-header h3,
+.legacy-page .card-header h4,
+.legacy-page .card-header h5,
+.legacy-page .card-header h6 { color: inherit !important; }
+.legacy-page .card-body { padding: 20px; }
+.legacy-page .form-label { font-size: 12px; color: var(--color-dark); margin-bottom: 7px; }
+.legacy-page .form-control,
+.legacy-page .form-select {
+    min-height: 42px;
+    border-color: #d4ddd7;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 13px;
+}
+.legacy-page .form-control:focus,
+.legacy-page .form-select:focus {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(109, 152, 134, .15);
+}
+.legacy-page .btn { border-radius: 8px; font-size: 12px; font-weight: 600; }
+.legacy-page .btn-primary { color: #fff; background: var(--color-primary-dark); border-color: var(--color-primary-dark); }
+.legacy-page .btn-primary:hover { background: var(--color-dark); border-color: var(--color-dark); }
+.legacy-page .btn-success { background: var(--color-primary); border-color: var(--color-primary); }
+.legacy-page .table { --bs-table-striped-bg: #f5f7f6; margin-bottom: 0; }
+.legacy-page .table > :not(caption) > * > * { padding: 11px 12px; vertical-align: middle; }
+.legacy-page .table-dark th { background: var(--color-dark); border-color: var(--color-dark-sub); }
+.legacy-page .table-responsive { border-radius: 8px; }
+.legacy-page .alert { border-radius: 10px; font-size: 13px; }
+.legacy-page .container { max-width: 100%; }
+@media (max-width: 768px) {
+    .legacy-page .card-body { padding: 14px; }
+    .legacy-page h2 { font-size: 21px; }
+}

@@ -1,16 +1,11 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <title>Chi Tiết Khách Hàng - The Royal Hotel</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-</head>
-<body class="bg-light">
-<div class="container py-4">
+<c:set var="tieuDe" value="Chi tiết khách hàng"/>
+<c:set var="menu" value="khach-hang"/>
+<c:set var="useBootstrap" value="true"/>
+<%@ include file="/layout/header.jspf" %>
+<div class="container-fluid legacy-page py-3">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2 class="text-primary fw-bold"><i class="fa-solid fa-user"></i> CHI TIẾT KHÁCH HÀNG</h2>
         <a href="${pageContext.request.contextPath}/quan-ly-khach-hang/view" class="btn btn-secondary"><i class="fa-solid fa-arrow-left"></i> Quay lại</a>
@@ -75,5 +70,4 @@
         </div>
     </div>
 </div>
-</body>
-</html>
+<%@ include file="/layout/footer.jspf" %>

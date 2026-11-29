@@ -25,8 +25,7 @@ public class DatPhongRepository {
     // ------------------------------------------------------------------ TRA CỨU PHÒNG
 
     /**
-     * Phòng còn trống trong khoảng [nhan, tra): không bảo trì, đủ sức chứa, và KHÔNG có chi tiết đặt
-     * nào đang hiệu lực giao nhau. Điều kiện giao nhau y hệt trigger: d.nhan < tra AND d.tra > nhan.
+     * Phòng còn trống trong khoảng [nhan, tra): khoảng ngày lấy từ đơn đặt phòng.
      */
     public List<Phong> timPhongTrong(Session s, LocalDate nhan, LocalDate tra,
                                      Long idHangPhong, Long idLoaiGiuong, int soNguoiToiThieu) {
@@ -41,8 +40,8 @@ public class DatPhongRepository {
                       select 1 from DatPhongChiTiet d
                       where d.phong = p
                         and d.trangThai in :chiemPhong
-                        and d.ngayNhan < :tra
-                        and d.ngayTra > :nhan)
+                        and d.datPhong.thoiGianNhanPhong < :tra
+                        and d.datPhong.thoiGianTraPhong > :nhan)
                 """);
         if (idHangPhong != null)  hql.append(" and hp.id = :idHang");
         if (idLoaiGiuong != null) hql.append(" and lg.id = :idGiuong");
@@ -52,8 +51,8 @@ public class DatPhongRepository {
                 .setParameter("baoTri", Phong.BAO_TRI)
                 .setParameter("soNguoi", soNguoiToiThieu)
                 .setParameter("chiemPhong", TRANG_THAI_CHIEM_PHONG)
-                .setParameter("nhan", nhan)
-                .setParameter("tra", tra);
+                .setParameter("nhan", nhan.atStartOfDay())
+                .setParameter("tra", tra.atStartOfDay());
         if (idHangPhong != null)  q.setParameter("idHang", idHangPhong);
         if (idLoaiGiuong != null) q.setParameter("idGiuong", idLoaiGiuong);
         return q.getResultList();
@@ -81,12 +80,13 @@ public class DatPhongRepository {
         Long dem = s.createQuery("""
                         select count(d) from DatPhongChiTiet d
                         where d.phong.id = :id and d.trangThai in :chiemPhong
-                          and d.ngayNhan < :tra and d.ngayTra > :nhan
+                          and d.datPhong.thoiGianNhanPhong < :tra
+                          and d.datPhong.thoiGianTraPhong > :nhan
                         """, Long.class)
                 .setParameter("id", idPhong)
                 .setParameter("chiemPhong", TRANG_THAI_CHIEM_PHONG)
-                .setParameter("nhan", nhan)
-                .setParameter("tra", tra)
+                .setParameter("nhan", nhan.atStartOfDay())
+                .setParameter("tra", tra.atStartOfDay())
                 .getSingleResult();
         return dem > 0;
     }
@@ -103,10 +103,11 @@ public class DatPhongRepository {
 
     public List<KhachHang> timKhachHang(Session s, String tuKhoa) {
         boolean coLoc = tuKhoa != null && !tuKhoa.isBlank();
-        String hql = "select k from KhachHang k left join fetch k.nguoiDung nd where (nd is null or nd.trangThai in ('HOAT_DONG', N'Hoạt động'))"
+        String hql = "select k from KhachHang k left join fetch k.nguoiDung nd where (nd is null or nd.trangThai in :activeStatuses)"
                 + (coLoc ? " and (lower(k.hoTen) like :kw or k.soDienThoai like :kw)" : "")
                 + " order by k.hoTen";
-        var q = s.createQuery(hql, KhachHang.class);
+        var q = s.createQuery(hql, KhachHang.class)
+                .setParameter("activeStatuses", List.of("HOAT_DONG", "Hoạt động"));
         if (coLoc) q.setParameter("kw", "%" + tuKhoa.trim().toLowerCase() + "%");
         return q.setMaxResults(50).getResultList();
     }
@@ -114,15 +115,40 @@ public class DatPhongRepository {
     // ------------------------------------------------------------------ MÃ GIẢM GIÁ / HẠNG THÀNH VIÊN (native SQL để không đụng entity của người khác)
 
     /** @return {id, loai_giam_gia, gia_tri} nếu mã đang hiệu lực, ngược lại null. */
-    public Object[] timMaGiamGiaHopLe(Session s, String ma, LocalDateTime bayGio) {
+    public Object[] timMaGiamGiaHopLe(Session s, String ma, Long idKhachHang, LocalDateTime bayGio) {
         List<?> rs = s.createNativeQuery("""
-                        SELECT id_ma_giam_gia, loai_giam_gia, gia_tri
-                        FROM ma_giam_gia
-                        WHERE ma_giam_gia = :ma AND trang_thai IN (N'Hoạt động', 'HOAT_DONG')
-                          AND so_luot_con_dung > 0
-                          AND bat_dau_luc <= :now AND ket_thuc_luc >= :now
+                        SELECT m.id_ma_giam_gia, m.loai_giam_gia, m.gia_tri
+                        FROM ma_giam_gia m
+                        JOIN khach_hang k ON k.id_khach_hang = :idKhachHang
+                        WHERE m.ma_giam_gia = :ma AND m.trang_thai IN (N'Hoạt động', 'HOAT_DONG')
+                          AND m.so_luot_con_dung > 0
+                          AND m.bat_dau_luc <= :now AND m.ket_thuc_luc >= :now
+                          AND (
+                                EXISTS (
+                                    SELECT 1 FROM khach_hang_ma_giam_gia g
+                                    WHERE g.id_khach_hang = k.id_khach_hang
+                                      AND g.id_ma_giam_gia = m.id_ma_giam_gia
+                                      AND g.trang_thai = 'CHO_SU_DUNG'
+                                )
+                                OR (
+                                    m.chi_danh_cho_khach_duoc_cap = 0
+                                    AND m.yeu_cau_tai_khoan_moi = 0
+                                    AND EXISTS (
+                                        SELECT 1 FROM the_thanh_vien tv
+                                        WHERE tv.id_khach_hang = k.id_khach_hang
+                                          AND tv.id_hang_thanh_vien = m.id_hang_thanh_vien
+                                          AND tv.trang_thai IN (N'Hoạt động', 'HOAT_DONG')
+                                    )
+                                )
+                                OR (
+                                    m.chi_danh_cho_khach_duoc_cap = 0
+                                    AND m.yeu_cau_tai_khoan_moi = 1
+                                    AND k.thoi_gian_tao >= DATEADD(day, -30, :now)
+                                )
+                          )
                         """)
                 .setParameter("ma", ma)
+                .setParameter("idKhachHang", idKhachHang)
                 .setParameter("now", bayGio)
                 .getResultList();
         return rs.isEmpty() ? null : (Object[]) rs.get(0);
@@ -132,6 +158,14 @@ public class DatPhongRepository {
         s.createNativeQuery("UPDATE ma_giam_gia SET so_luot_con_dung = CASE WHEN so_luot_con_dung > 0 THEN so_luot_con_dung - 1 ELSE 0 END WHERE id_ma_giam_gia = :id")
                 .setParameter("id", idMa)
                 .executeUpdate();
+    }
+
+    private void danhDauMaDuocCapDaDung(Session s, Long idKhachHang, Long idMa) {
+        s.createNativeQuery("""
+                UPDATE khach_hang_ma_giam_gia
+                SET trang_thai = 'DA_SU_DUNG'
+                WHERE id_khach_hang = :kh AND id_ma_giam_gia = :mgg AND trang_thai = 'CHO_SU_DUNG'
+                """).setParameter("kh", idKhachHang).setParameter("mgg", idMa).executeUpdate();
     }
 
     /** % giảm giá phòng theo hạng thẻ thành viên đang hoạt động của khách (0 nếu không có thẻ). */
@@ -252,16 +286,17 @@ public class DatPhongRepository {
                   join fetch c.datPhong d
                   join fetch d.khachHang k
                   join fetch c.phong p
-                where c.ngayNhan < :den and c.ngayTra > :tu
+                where c.datPhong.thoiGianNhanPhong < :den
+                  and c.datPhong.thoiGianTraPhong > :tu
                 """);
         if (!goiHuy)            hql.append(" and c.trangThai <> :huy");
         if (maPhong != null)    hql.append(" and lower(p.maPhong) like :ma");
         if (trangThaiDon != null) hql.append(" and c.trangThai = :tt");
-        hql.append(" order by c.ngayNhan, p.maPhong");
+        hql.append(" order by d.thoiGianNhanPhong, p.maPhong");
 
         var q = s.createQuery(hql.toString(), DatPhongChiTiet.class)
-                .setParameter("tu", tu)
-                .setParameter("den", den);
+                .setParameter("tu", tu.atStartOfDay())
+                .setParameter("den", den.atStartOfDay());
         if (!goiHuy)            q.setParameter("huy", DatPhongChiTiet.DA_HUY);
         if (maPhong != null)    q.setParameter("ma", "%" + maPhong.toLowerCase() + "%");
         if (trangThaiDon != null) q.setParameter("tt", trangThaiDon);
@@ -309,6 +344,14 @@ public class DatPhongRepository {
         }
     }
 
+    public boolean phongDatDuoc(Long idPhong, LocalDate nhan, LocalDate tra) {
+        try (Session s = HibernateConfig.getFACTORY().openSession()) {
+            Phong phong = s.find(Phong.class, idPhong);
+            return phong != null && !Phong.BAO_TRI.equals(phong.getTrangThai())
+                    && !phongBiTrung(s, idPhong, nhan, tra);
+        }
+    }
+
     public DatPhong datPhong(YeuCauDatPhong yc) {
         kiemTraYeuCau(yc);
         Transaction tx = null;
@@ -335,7 +378,7 @@ public class DatPhongRepository {
 
         DatPhong dp = new DatPhong();
         dp.setKhachHang(kh);
-        dp.setIdNguoiTao(yc.idNguoiTao());
+        dp.setThoiGianTao(LocalDateTime.now());
         dp.setThoiGianNhanPhong(yc.ngayNhan().atTime(GIO_NHAN_PHONG));
         dp.setThoiGianTraPhong(yc.ngayTra().atTime(GIO_TRA_PHONG));
         dp.setSoDem(soDem);
@@ -362,8 +405,7 @@ public class DatPhongRepository {
             ct.setSoNguoiLon(pyc.soNguoiLon());
             ct.setSoTreEmDuoi6(pyc.soTreEmDuoi6());
             ct.setSoTreEmTu6Tuoi(pyc.soTreEmTu6Tuoi());
-            ct.setNgayNhan(yc.ngayNhan());
-            ct.setNgayTra(yc.ngayTra());
+            ct.setThoiGianLuuTru(soDem);
             dp.getChiTiet().add(ct);
 
             tienPhong = tienPhong.add(p.getLoaiPhong().getGiaMoiDem().multiply(BigDecimal.valueOf(soDem)));
@@ -371,8 +413,9 @@ public class DatPhongRepository {
 
         BigDecimal giamGia = phanTram(tienPhong, phanTramGiamHangThanhVien(s, kh.getId()));
         if (yc.maGiamGia() != null && !yc.maGiamGia().isBlank()) {
-            Object[] mg = timMaGiamGiaHopLe(s, yc.maGiamGia().trim(), LocalDateTime.now());
-            if (mg == null) throw new NghiepVuException("Mã giảm giá không tồn tại, đã hết hạn hoặc đã ngừng.");
+            LocalDateTime thoiDiemDat = LocalDateTime.now();
+            Object[] mg = timMaGiamGiaHopLe(s, yc.maGiamGia().trim(), kh.getId(), thoiDiemDat);
+            if (mg == null) throw new NghiepVuException("Mã không hợp lệ với hạng thành viên, khách hàng mới hoặc quyền được cấp; kiểm tra hạn dùng và số lượt còn lại.");
             Long idMa = ((Number) mg[0]).longValue();
             BigDecimal giaTri = new BigDecimal(mg[2].toString());
             String loai = mg[1].toString();
@@ -382,6 +425,7 @@ public class DatPhongRepository {
             giamGia = giamGia.add(giamTuMa);
             dp.setIdMaGiamGia(idMa);
             tangLuotDungMaGiamGia(s, idMa);
+            danhDauMaDuocCapDaDung(s, kh.getId(), idMa);
         }
         giamGia = giamGia.min(tienPhong);
 
@@ -395,7 +439,6 @@ public class DatPhongRepository {
         dp.setTienPhong(tienPhong);
         dp.setGiamGia(giamGia);
         dp.setPhiDichVu(phiDichVu);
-        dp.setThueVat(thue);
         dp.setTongTien(tong);
         dp.setTienCoc(tong.multiply(TY_LE_COC).setScale(0, RoundingMode.HALF_UP));
 
@@ -403,10 +446,10 @@ public class DatPhongRepository {
         return dp;
     }
 
-    public LichSuDatPhong huyDatPhong(Long idDatPhong, String loaiHuy, Long idNguoiHuy, String ghiChu) {
+    public LichSuDatPhong huyDatPhong(Long idDatPhong, String loaiHuy, String ghiChu) {
         if (!DatPhong.KHACH_HUY.equals(loaiHuy) && !DatPhong.KHACH_SAN_HUY.equals(loaiHuy))
             throw new NghiepVuException("Loại hủy không hợp lệ.");
-        if (ghiChu != null && ghiChu.length() > 255) throw new NghiepVuException("Ghi chú tối đa 255 ký tự.");
+        if (ghiChu != null && ghiChu.length() > 500) throw new NghiepVuException("Ghi chú tối đa 500 ký tự.");
 
         Transaction tx = null;
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
@@ -423,10 +466,9 @@ public class DatPhongRepository {
             danhDauHuyChiTiet(s, dp.getId());
 
             LichSuDatPhong ls = new LichSuDatPhong();
-            ls.setIdDatPhong(dp.getId());
-            ls.setIdNguoiHuy(idNguoiHuy);
-            ls.setIdMaGiamGia(dp.getIdMaGiamGia());
-            ls.setSoTienHoan(hoan);
+            ls.setDatPhong(s.getReference(DatPhong.class, dp.getId()));
+            ls.setThoiGianDatPhong(dp.getThoiGianNhanPhong());
+            ls.setSoTienGiaoDich(hoan);
             ls.setGhiChu(ghiChu);
             luuLichSuHuy(s, ls);
             tx.commit();

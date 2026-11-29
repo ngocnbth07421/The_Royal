@@ -125,6 +125,12 @@ public class DatPhongServlet extends HttpServlet {
                 throw new NghiepVuException("Vui lòng chọn phòng và khoảng ngày hợp lệ trước khi đặt.");
 
             List<Phong> dsPhong = service.layPhongDeDat(idPhong);
+            if (dsPhong.size() != idPhong.size())
+                throw new NghiepVuException("Một số phòng đã bị xóa hoặc không còn tồn tại.");
+            for (Long roomId : idPhong) {
+                if (!service.phongDatDuoc(roomId, nhan, tra))
+                    throw new NghiepVuException("Phòng " + roomId + " đã có đơn trùng ngày hoặc đang bảo trì. Vui lòng chọn ngày/phòng khác.");
+            }
             long soDem = ChronoUnit.DAYS.between(nhan, tra);
             BigDecimal tamTinh = BigDecimal.ZERO;
             for (Phong p : dsPhong) tamTinh = tamTinh.add(p.getLoaiPhong().getGiaMoiDem());
@@ -152,11 +158,8 @@ public class DatPhongServlet extends HttpServlet {
                         RequestUtil.soInt(req, "soTreEmDuoi6_" + id, 0),
                         RequestUtil.soInt(req, "soTreEmTu6Tuoi_" + id, 0)));
             }
-            Object nv = req.getSession().getAttribute("idNhanVien");   // do module Đăng nhập gán; không có = khách tự đặt
-            Long idNguoiTao = (nv instanceof Long l) ? l : null;
-
             DatPhong dp = service.datPhong(new YeuCauDatPhong(
-                    RequestUtil.soLong(req, "idKhachHang"), idNguoiTao, RequestUtil.chuoi(req, "maGiamGia"),
+                    RequestUtil.soLong(req, "idKhachHang"), RequestUtil.chuoi(req, "maGiamGia"),
                     RequestUtil.ngay(req, "nhanPhong"), RequestUtil.ngay(req, "traPhong"), phongs));
 
             FlashMessage.thanhCong(req, "Đặt phòng thành công. Mã đơn: " + dp.getMaDatPhong());
@@ -172,11 +175,9 @@ public class DatPhongServlet extends HttpServlet {
         Long id = null;
         try {
             id = RequestUtil.soLong(req, "id");
-            Object nv = req.getSession().getAttribute("idNhanVien");
-            Long idNguoiHuy = (nv instanceof Long l) ? l : null;
             String loaiHuy = RequestUtil.chuoi(req, "loaiHuy") == null ? DatPhong.KHACH_HUY : req.getParameter("loaiHuy");
-            var ls = service.huyDatPhong(id, loaiHuy, idNguoiHuy, RequestUtil.chuoi(req, "ghiChu"));
-            FlashMessage.thanhCong(req, "Đã hủy đơn đặt phòng. Số tiền hoàn: " + ls.getSoTienHoan().toPlainString() + " VNĐ.");
+            var ls = service.huyDatPhong(id, loaiHuy, RequestUtil.chuoi(req, "ghiChu"));
+            FlashMessage.thanhCong(req, "Đã hủy đơn đặt phòng. Số tiền giao dịch: " + ls.getSoTienGiaoDich().toPlainString() + " VNĐ.");
         } catch (NghiepVuException e) {
             FlashMessage.loi(req, e.getMessage());
         }

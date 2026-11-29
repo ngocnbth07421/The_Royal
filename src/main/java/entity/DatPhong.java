@@ -35,22 +35,17 @@ public class DatPhong {
     @JoinColumn(name = "id_khach_hang", nullable = false)
     private KhachHang khachHang;
 
-    // Quan hệ: Nhiều đặt phòng - 1 nhân viên tạo (tùy chọn)
-    @ManyToOne(fetch = FetchType.LAZY, optional = true)
-    @JoinColumn(name = "id_nguoi_tao", referencedColumnName = "id_nhan_vien")
-    private NhanVien nguoiTao;
 
-    // Quan hệ: Nhiều đặt phòng - 1 mã giảm giá (tùy chọn)
-    @ManyToOne(fetch = FetchType.LAZY, optional = true)
-    @JoinColumn(name = "id_ma_giam_gia", referencedColumnName = "id_ma_giam_gia")
-    private MaGiamGia maGiamGia;
 
     @Column(name = "ma_dat_phong", nullable = false, length = 20, unique = true)
     private String maDatPhong;
 
-    // Cột trang_thai đã xóa ở bảng dat_phong SQL, chuyển sang trường tạm (transient) lấy từ chi tiết
-    @Transient
+    @Column(name = "trang_thai", nullable = false, length = 30)
     private String trangThai = TAM_GIU;
+
+    // Thoi diem tao khong con nam tren bang dat_phong trong schema hien tai.
+    @Transient
+    private LocalDateTime thoiGianTao = LocalDateTime.now();
 
     @Column(name = "thoi_gian_nhan_phong", nullable = false)
     private LocalDateTime thoiGianNhanPhong;
@@ -67,14 +62,17 @@ public class DatPhong {
     private BigDecimal giamGia = BigDecimal.ZERO;
     @Column(name = "phi_dich_vu", nullable = false, precision = 14, scale = 0)
     private BigDecimal phiDichVu = BigDecimal.ZERO;
-    @Column(name = "thue_vat", nullable = false, precision = 14, scale = 0)
-    private BigDecimal thueVat = BigDecimal.ZERO;
     @Column(name = "tong_tien", nullable = false, precision = 14, scale = 0)
     private BigDecimal tongTien = BigDecimal.ZERO;
     @Column(name = "tien_coc", nullable = false, precision = 14, scale = 0)
     private BigDecimal tienCoc = BigDecimal.ZERO;
     @Column(name = "tien_thanh_toan", nullable = false, precision = 14, scale = 0)
     private BigDecimal tienThanhToan = BigDecimal.ZERO;
+
+    // Optional coupon used by this booking; booking history intentionally does not link to coupons.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_ma_giam_gia")
+    private MaGiamGia maGiamGia;
 
     @OneToMany(mappedBy = "datPhong", cascade = CascadeType.PERSIST)
     private List<DatPhongChiTiet> chiTiet = new ArrayList<>();
@@ -85,17 +83,7 @@ public class DatPhong {
     public void setIdDatPhong(Long id) { this.id = id; }
     public KhachHang getKhachHang() { return khachHang; }
     public void setKhachHang(KhachHang khachHang) { this.khachHang = khachHang; }
-    public NhanVien getNguoiTao() { return nguoiTao; }
-    public void setNguoiTao(NhanVien nguoiTao) { this.nguoiTao = nguoiTao; }
-    public Long getIdNguoiTao() { return nguoiTao != null ? nguoiTao.getIdNhanVien() : null; }
-    public void setIdNguoiTao(Long idNguoiTao) {
-        if (idNguoiTao != null) {
-            if (this.nguoiTao == null) this.nguoiTao = new NhanVien();
-            this.nguoiTao.setIdNhanVien(idNguoiTao);
-        } else {
-            this.nguoiTao = null;
-        }
-    }
+
 
     public MaGiamGia getMaGiamGia() { return maGiamGia; }
     public void setMaGiamGia(MaGiamGia maGiamGia) { this.maGiamGia = maGiamGia; }
@@ -108,8 +96,11 @@ public class DatPhong {
             this.maGiamGia = null;
         }
     }
+
     public String getMaDatPhong() { return maDatPhong; }
     public void setMaDatPhong(String maDatPhong) { this.maDatPhong = maDatPhong; }
+    public LocalDateTime getThoiGianTao() { return thoiGianTao; }
+    public void setThoiGianTao(LocalDateTime thoiGianTao) { this.thoiGianTao = thoiGianTao; }
     public String getTrangThai() {
         if (trangThai != null) return trangThai;
         if (chiTiet != null && !chiTiet.isEmpty()) {
@@ -137,8 +128,6 @@ public class DatPhong {
     public void setGiamGia(BigDecimal v) { this.giamGia = v; }
     public BigDecimal getPhiDichVu() { return phiDichVu; }
     public void setPhiDichVu(BigDecimal v) { this.phiDichVu = v; }
-    public BigDecimal getThueVat() { return thueVat; }
-    public void setThueVat(BigDecimal v) { this.thueVat = v; }
     public BigDecimal getTongTien() { return tongTien; }
     public void setTongTien(BigDecimal v) { this.tongTien = v; }
     public BigDecimal getTienCoc() { return tienCoc; }
