@@ -5,7 +5,7 @@
 <c:set var="menu" value="ma-giam-gia"/>
 <c:set var="useBootstrap" value="true"/>
 <%@ include file="/layout/header.jspf" %>
-<div class="container-fluid legacy-page py-3">
+<div class="container-fluid legacy-page coupon-page py-3">
 
     <c:if test="${not empty thongBao}">
         <div class="alert alert-success alert-dismissible fade show">
@@ -134,7 +134,7 @@
                     <c:if test="${empty dsKhachHang}"><div class="text-muted p-2">Không có khách hàng.</div></c:if>
                 </div>
             </form>
-            <div class="table-responsive mt-3"><table class="table table-bordered table-sm align-middle"><thead><tr><th>Khách hàng</th><th>Mã</th><th>Hạng</th><th>Thời gian cấp</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+            <div class="table-responsive mt-3"><table class="table table-bordered table-sm align-middle coupon-grant-table"><thead><tr><th>Khách hàng</th><th>Mã</th><th>Hạng</th><th>Thời gian cấp</th><th>Trạng thái</th><th></th></tr></thead><tbody>
                 <c:forEach var="g" items="${dsCapQuyen}"><tr><td><c:out value="${g.khachHang.hoTen}"/></td><td>${g.maGiamGia.maGiamGia}</td><td>${g.maGiamGia.hangThanhVien.tenHangThanhVien}</td><td>${g.thoiGianCap}</td><td>${g.trangThai}</td><td><c:if test="${g.trangThai == 'CHO_SU_DUNG'}"><form action="${pageContext.request.contextPath}/ma-giam-gia" method="post"><input type="hidden" name="action" value="thuHoi"><input type="hidden" name="idCapQuyen" value="${g.id}"><button class="btn btn-outline-danger btn-sm" type="submit">Thu hồi</button></form></c:if></td></tr></c:forEach>
                 <c:if test="${empty dsCapQuyen}"><tr><td colspan="6" class="text-center text-muted">Chưa có mã được cấp riêng.</td></tr></c:if>
             </tbody></table></div>
@@ -151,7 +151,7 @@
         </div>
         <div class="card-body">
             <div class="table-responsive">
-                <table class="table table-bordered table-striped table-hover align-middle text-center">
+                <table class="table table-bordered table-striped table-hover align-middle text-center coupon-list-table">
                     <thead class="table-dark">
                     <tr>
                         <th>ID</th>

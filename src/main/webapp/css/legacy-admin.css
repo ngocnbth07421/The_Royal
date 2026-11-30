@@ -78,7 +78,51 @@
 .legacy-page .text-muted { color: var(--text-muted) !important; }
 .legacy-page .alert { border-radius: 10px; font-size: 13px; }
 .legacy-page .container { max-width: 100%; }
+.coupon-page { width: 100%; max-width: 100%; min-width: 0; overflow-x: clip; }
+.coupon-page .row { --bs-gutter-x: 1rem; }
+.coupon-page .table-responsive { max-width: 100%; overflow-x: hidden; }
+.coupon-page .coupon-list-table,
+.coupon-page .coupon-grant-table { width: 100%; max-width: 100%; table-layout: fixed; }
+.coupon-page .coupon-list-table th,
+.coupon-page .coupon-list-table td,
+.coupon-page .coupon-grant-table th,
+.coupon-page .coupon-grant-table td {
+    padding: 8px 6px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    font-size: 11px;
+}
+.coupon-page .coupon-list-table th:nth-child(1) { width: 4%; }
+.coupon-page .coupon-list-table th:nth-child(2) { width: 9%; }
+.coupon-page .coupon-list-table th:nth-child(3) { width: 9%; }
+.coupon-page .coupon-list-table th:nth-child(4) { width: 12%; }
+.coupon-page .coupon-list-table th:nth-child(5) { width: 8%; }
+.coupon-page .coupon-list-table th:nth-child(6) { width: 9%; }
+.coupon-page .coupon-list-table th:nth-child(7),
+.coupon-page .coupon-list-table th:nth-child(8) { width: 11%; }
+.coupon-page .coupon-list-table th:nth-child(9) { width: 6%; }
+.coupon-page .coupon-list-table th:nth-child(10) { width: 8%; }
+.coupon-page .coupon-list-table th:nth-child(11) { width: 13%; }
+.coupon-page .coupon-list-table td:last-child { white-space: normal; }
+.coupon-page .coupon-list-table td:last-child > *,
+.coupon-page .coupon-list-table td:last-child form { margin: 2px; vertical-align: middle; }
+.coupon-page .coupon-list-table td:last-child .btn { padding: 5px 7px; }
+.coupon-page .coupon-grant-table th:nth-child(1) { width: 23%; }
+.coupon-page .coupon-grant-table th:nth-child(2) { width: 14%; }
+.coupon-page .coupon-grant-table th:nth-child(3) { width: 14%; }
+.coupon-page .coupon-grant-table th:nth-child(4) { width: 25%; }
+.coupon-page .coupon-grant-table th:nth-child(5) { width: 16%; }
+.coupon-page .coupon-grant-table th:nth-child(6) { width: 8%; }
+.coupon-page .grant-customer-row { min-width: 0; }
+.coupon-page .grant-customer-row .form-check-input { float: none; flex: 0 0 auto; margin: 0; }
+.coupon-page .grant-customer-row > span { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 768px) {
     .legacy-page .card-body { padding: 14px; }
     .legacy-page h2 { font-size: 21px; }
+    .coupon-page .coupon-list-table th,
+    .coupon-page .coupon-list-table td,
+    .coupon-page .coupon-grant-table th,
+    .coupon-page .coupon-grant-table td { padding: 6px 4px; font-size: 10px; }
+    .coupon-page .coupon-list-table td:last-child .btn { padding: 4px 5px; }
 }
