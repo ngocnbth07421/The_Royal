@@ -25,6 +25,7 @@ import java.util.List;
  *   GET  ?action=formDat&idPhong=..&idPhong=..&nhanPhong=..&traPhong=..                     -> dat-phong/form-dat.jsp
  *   POST action=dat   (idKhachHang, maGiamGia, nhanPhong, traPhong, idPhong[], soNguoiLon_{id}, soTreEmDuoi6_{id}, soTreEmTu6Tuoi_{id})
  *   POST action=huy   (id, loaiHuy = KHACH_HUY | KHACH_SAN_HUY, ghiChu)
+ *   POST action=nhanPhong|traPhong (id, idChiTiet)                                  -> check-in/check-out từng phòng
  */
 @WebServlet("/dat-phong")
 public class DatPhongServlet extends HttpServlet {
@@ -53,6 +54,8 @@ public class DatPhongServlet extends HttpServlet {
         switch (action) {
             case "dat" -> dat(req, resp);
             case "huy" -> huy(req, resp);
+            case "nhanPhong" -> capNhatTrangThaiPhong(req, resp, true);
+            case "traPhong" -> capNhatTrangThaiPhong(req, resp, false);
             default -> resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "action không hợp lệ");
         }
     }
@@ -82,6 +85,12 @@ public class DatPhongServlet extends HttpServlet {
             if (id == null) throw new NghiepVuException("Thiếu mã đơn đặt phòng.");
             DatPhong dp = service.layChiTiet(id);
             req.setAttribute("datPhong", dp);
+            BigDecimal daThanhToan = dp.getTienThanhToan() == null ? BigDecimal.ZERO : dp.getTienThanhToan();
+            BigDecimal tienCocConThieu = (dp.getTienCoc() == null ? BigDecimal.ZERO : dp.getTienCoc())
+                    .subtract(daThanhToan).max(BigDecimal.ZERO);
+            req.setAttribute("tienCocConThieu", tienCocConThieu);
+            req.setAttribute("coTheThanhToanCoc", tienCocConThieu.signum() > 0
+                    && (DatPhong.TAM_GIU.equals(dp.getTrangThai()) || DatPhong.DA_XAC_NHAN.equals(dp.getTrangThai())));
             req.setAttribute("lichSuHuy", service.layLichSuHuy(id));   // null nếu chưa hủy
             // nút "Hủy" chỉ hiện khi đơn còn hủy được
             req.setAttribute("coTheHuy", DatPhong.CHO_COC.equals(dp.getTrangThai())
@@ -183,5 +192,33 @@ public class DatPhongServlet extends HttpServlet {
         }
         resp.sendRedirect(req.getContextPath() + (id == null
                 ? "/dat-phong" : "/dat-phong?action=chiTiet&id=" + id));
+    }
+
+    private void capNhatTrangThaiPhong(HttpServletRequest req, HttpServletResponse resp, boolean checkIn) throws IOException {
+        Long id = null;
+        try {
+            id = RequestUtil.soLong(req, "id");
+            Long idChiTiet = RequestUtil.soLong(req, "idChiTiet");
+            if (id == null || idChiTiet == null) throw new NghiepVuException("Thiếu thông tin đơn hoặc phòng.");
+            service.capNhatTrangThaiPhong(idChiTiet, checkIn);
+            FlashMessage.thanhCong(req, checkIn ? "Đã nhận phòng thành công." : "Đã trả phòng thành công.");
+        } catch (NghiepVuException e) {
+            FlashMessage.loi(req, e.getMessage());
+        } catch (RuntimeException e) {
+            log("Không thể cập nhật trạng thái nhận/trả phòng", e);
+            FlashMessage.loi(req, "Không thể cập nhật nhận/trả phòng: " + loiGoc(e));
+        }
+        resp.sendRedirect(req.getContextPath() + (id == null
+                ? "/dat-phong" : "/dat-phong?action=chiTiet&id=" + id));
+    }
+
+    private String loiGoc(Throwable error) {
+        Throwable root = error;
+        while (root.getCause() != null && root.getCause() != root) root = root.getCause();
+        String message = root.getMessage();
+        if (message == null || message.isBlank()) return "lỗi cơ sở dữ liệu không xác định.";
+        // Keep the inline diagnostic short enough for the alert while retaining SQL Server's reason.
+        message = message.replaceAll("\\s+", " ").trim();
+        return message.length() > 240 ? message.substring(0, 240) + "…" : message;
     }
 }

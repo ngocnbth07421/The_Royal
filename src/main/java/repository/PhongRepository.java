@@ -7,6 +7,9 @@ import util.HibernateConfig;
 
 import java.util.List;
 import entity.DatPhongChiTiet;
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 
 public class PhongRepository {
     private Session getSession() {
@@ -36,6 +39,20 @@ public class PhongRepository {
         }
     }
 
+    /** All rooms for the shared client-side table pager used by the management screen. */
+    public List<Phong> getAllForList() {
+        try (Session session = getSession()) {
+            return session.createQuery("""
+                            SELECT p FROM Phong p
+                              LEFT JOIN FETCH p.tang t
+                              LEFT JOIN FETCH t.toaNha
+                              LEFT JOIN FETCH p.loaiPhong
+                            ORDER BY p.id ASC
+                            """, Phong.class)
+                    .getResultList();
+        }
+    }
+
     public Phong getDetailed(Long id) {
         try (Session session = getSession()) {
             List<Phong> rows = session.createQuery("""
@@ -60,6 +77,35 @@ public class PhongRepository {
                     .setParameter("id", idPhong)
                     .setParameter("excluded", List.of(DatPhongChiTiet.DA_HUY, DatPhongChiTiet.KHONG_THANH_CONG))
                     .getResultList();
+        }
+    }
+
+    /** Trạng thái vận hành suy ra từ các đơn còn hiệu lực để sơ đồ phòng phản ánh booking mới ngay. */
+    public Map<Long, String> getBookingRoomStatuses() {
+        try (Session session = getSession()) {
+            List<Object[]> rows = session.createQuery("""
+                    SELECT ct.phong.id, ct.trangThai, dp.thoiGianNhanPhong, dp.thoiGianTraPhong
+                    FROM DatPhongChiTiet ct JOIN ct.datPhong dp
+                    WHERE ct.trangThai IN :active
+                    ORDER BY dp.thoiGianNhanPhong DESC
+                    """, Object[].class)
+                    .setParameter("active", List.of(DatPhongChiTiet.TAM_GIU,
+                            DatPhongChiTiet.DA_XAC_NHAN, DatPhongChiTiet.KHACH_DANG_O))
+                    .getResultList();
+            LocalDateTime now = LocalDateTime.now();
+            Map<Long, String> result = new HashMap<>();
+            for (Object[] row : rows) {
+                Long roomId = (Long) row[0];
+                String bookingStatus = (String) row[1];
+                LocalDateTime end = (LocalDateTime) row[3];
+                if (end == null || !end.isAfter(now)) continue;
+                String operational = DatPhongChiTiet.KHACH_DANG_O.equals(bookingStatus)
+                        && !now.isBefore((LocalDateTime) row[2]) ? Phong.DANG_O : "GIU_CHO";
+                // A current stay takes precedence over a later reservation for the same room.
+                if (!Phong.DANG_O.equals(result.get(roomId)) || Phong.DANG_O.equals(operational))
+                    result.put(roomId, operational);
+            }
+            return result;
         }
     }
 

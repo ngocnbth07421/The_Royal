@@ -20,7 +20,7 @@ public class DatPhongRepository {
 
     /** Trạng thái dat_phong_chi_tiet đang "chiếm" phòng (khớp với trigger trg_dat_phong_chi_tiet_overlap). */
     private static final List<String> TRANG_THAI_CHIEM_PHONG =
-            List.of(DatPhongChiTiet.HIEU_LUC, DatPhongChiTiet.DANG_LUU_TRU);
+            List.of(DatPhongChiTiet.TAM_GIU, DatPhongChiTiet.DA_XAC_NHAN, DatPhongChiTiet.KHACH_DANG_O);
 
     // ------------------------------------------------------------------ TRA CỨU PHÒNG
 
@@ -507,6 +507,58 @@ public class DatPhongRepository {
             DatPhong dp = timTheoIdDayDu(s, id);
             if (dp == null) throw new NghiepVuException("Không tìm thấy đơn đặt phòng.");
             return dp;
+        }
+    }
+
+    /** Check-in/check-out một phòng trong đơn, khóa đơn để tránh hai thao tác cập nhật đồng thời. */
+    public void capNhatTrangThaiPhong(Long idChiTiet, boolean checkIn) {
+        Transaction tx = null;
+        try (Session s = HibernateConfig.getFACTORY().openSession()) {
+            tx = s.beginTransaction();
+            DatPhongChiTiet ct = s.find(DatPhongChiTiet.class, idChiTiet, LockModeType.PESSIMISTIC_WRITE);
+            if (ct == null) throw new NghiepVuException("Không tìm thấy phòng trong đơn đặt.");
+            DatPhong dp = s.find(DatPhong.class, ct.getDatPhong().getId(), LockModeType.PESSIMISTIC_WRITE);
+            if (dp == null) throw new NghiepVuException("Không tìm thấy đơn đặt phòng.");
+
+            String current = ct.getTrangThai();
+            if (checkIn) {
+                if (!DatPhongChiTiet.TAM_GIU.equals(current) && !DatPhongChiTiet.DA_XAC_NHAN.equals(current))
+                    throw new NghiepVuException("Chỉ nhận phòng từ đơn đang tạm giữ hoặc đã xác nhận.");
+                // Nhân viên có thể cho khách nhận phòng sớm trong đúng ngày đến;
+                // chỉ chặn check-in nếu ngày nhận phòng vẫn còn ở tương lai.
+                if (dp.getThoiGianNhanPhong() != null
+                        && LocalDate.now().isBefore(dp.getThoiGianNhanPhong().toLocalDate()))
+                    throw new NghiepVuException("Chưa đến ngày nhận phòng theo đơn.");
+                ct.setTrangThai(DatPhongChiTiet.KHACH_DANG_O);
+                ct.getPhong().setTrangThai(Phong.DANG_O);
+            } else {
+                if (!DatPhongChiTiet.KHACH_DANG_O.equals(current))
+                    throw new NghiepVuException("Phòng này chưa check-in hoặc đã check-out.");
+                ct.setTrangThai(DatPhongChiTiet.DA_TRA_PHONG);
+                if (Phong.DANG_O.equals(ct.getPhong().getTrangThai())) ct.getPhong().setTrangThai(Phong.CAN_DON);
+            }
+
+            // Giữ trạng thái từng phòng độc lập; trạng thái đơn tổng hợp theo các phòng.
+            List<DatPhongChiTiet> details = s.createQuery(
+                            "select c from DatPhongChiTiet c where c.datPhong.id = :id", DatPhongChiTiet.class)
+                    .setParameter("id", dp.getId()).getResultList();
+            boolean allOut = !details.isEmpty() && details.stream()
+                    .allMatch(d -> DatPhongChiTiet.DA_TRA_PHONG.equals(d.getTrangThai()));
+            boolean anyStaying = details.stream().anyMatch(d -> DatPhongChiTiet.KHACH_DANG_O.equals(d.getTrangThai()));
+            boolean anyConfirmed = details.stream().anyMatch(d -> DatPhongChiTiet.DA_XAC_NHAN.equals(d.getTrangThai()));
+            boolean anyHeld = details.stream().anyMatch(d -> DatPhongChiTiet.TAM_GIU.equals(d.getTrangThai()));
+            String parentStatus = allOut ? DatPhong.DA_TRA_PHONG
+                    : anyStaying ? DatPhong.KHACH_DANG_O
+                    : anyConfirmed ? DatPhong.DA_XAC_NHAN
+                    : anyHeld ? DatPhong.TAM_GIU : current;
+            dp.setTrangThaiDon(parentStatus);
+            tx.commit();
+        } catch (NghiepVuException e) {
+            if (tx != null && tx.isActive()) tx.rollback();
+            throw e;
+        } catch (RuntimeException e) {
+            if (tx != null && tx.isActive()) tx.rollback();
+            throw new RuntimeException("Không thể cập nhật nhận/trả phòng.", e);
         }
     }
 

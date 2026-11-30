@@ -91,9 +91,7 @@ resp.sendRedirect(req.getContextPath() + "/index.jsp");
         // 1. Nếu có ký tự @ -> Đăng nhập bằng Email
         if (taiKhoan.contains("@")) {
             nd = nguoiDungRepository.findByEmail(taiKhoan.toLowerCase());
-            if (nd != null && nd.getIdNhanVien() != null) {
-                nv = nhanVienRepository.getOne(nd.getIdNhanVien());
-            }
+            if (nd != null) nv = nhanVienRepository.findByNguoiDungEmail(nd.getEmail());
         } else if (taiKhoan.matches("^[0-9+ ]{9,15}$")) {
             // 2. Nếu là số điện thoại -> Đăng nhập bằng Số điện thoại (SDT)
             String sdtChuan = taiKhoan.replaceAll("[^0-9]", "");
@@ -135,9 +133,7 @@ resp.sendRedirect(req.getContextPath() + "/index.jsp");
             return;
         }
 
-        if (nv == null && nd.getIdNhanVien() != null) {
-            nv = nhanVienRepository.getOne(nd.getIdNhanVien());
-        }
+        if (nv == null) nv = nhanVienRepository.findByNguoiDungEmail(nd.getEmail());
 
         KhachHang currentKh = null;
         if (nv == null && nd.getEmail() != null) {

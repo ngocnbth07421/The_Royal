@@ -62,6 +62,21 @@ public class NhanVienRepository {
         }
     }
 
+    /** Load an employee profile directly from the linked login email (including detached-safe fields). */
+    public NhanVien findByNguoiDungEmail(String email) {
+        if (email == null || email.isBlank()) return null;
+        try (Session session = getSession()) {
+            return session.createQuery("""
+                            SELECT nv FROM NhanVien nv
+                            JOIN FETCH nv.nguoiDung nd
+                            LEFT JOIN FETCH nv.vaiTro
+                            WHERE LOWER(nd.email) = :email
+                            """, NhanVien.class)
+                    .setParameter("email", email.trim().toLowerCase(java.util.Locale.ROOT))
+                    .uniqueResult();
+        }
+    }
+
     public void add(NhanVien nhanVien) {
         saveEmployee(nhanVien, null);
     }

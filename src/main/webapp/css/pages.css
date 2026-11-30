@@ -85,6 +85,25 @@
     padding: 22px 24px;
 }
 
+/* Keep the cancellation workflow visually separated from booking details. */
+.cancel-booking-panel {
+    border: 1px solid #d4ddd7;
+}
+
+.payment-panel {
+    margin-top: 14px;
+    border-color: #d4ddd7;
+}
+
+.payment-result { text-align: center; max-width: 900px; margin: 28px auto; }
+.payment-result-icon { font-size: 48px; line-height: 1; margin-bottom: 14px; }
+.payment-result.is-success .payment-result-icon { color: #2e7d32; }
+.payment-result.is-failed .payment-result-icon { color: #c62828; }
+.payment-result h2 { margin: 0 0 8px; }
+.payment-result-facts { margin: 24px 0; text-align: left; }
+
+.table-panel td form { margin: 0; }
+
 .panel-head {
     display: flex;
     justify-content: space-between;

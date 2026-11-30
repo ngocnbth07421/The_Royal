@@ -372,6 +372,24 @@ CREATE TABLE thanh_toan (
 );
 END;
 
+-- Luu thoi diem ghi nhan giao dich de tong hop doanh thu theo ngay/thang/quy/nam.
+IF COL_LENGTH('dbo.thanh_toan','thoi_gian_thanh_toan') IS NULL
+    EXEC sys.sp_executesql N'ALTER TABLE dbo.thanh_toan ADD thoi_gian_thanh_toan DATETIME2 NULL;';
+EXEC sys.sp_executesql N'
+    UPDATE tt
+    SET thoi_gian_thanh_toan = COALESCE(dp.thoi_gian_tra_phong, SYSDATETIME())
+    FROM dbo.thanh_toan tt
+    LEFT JOIN dbo.dat_phong dp ON dp.id_dat_phong = tt.id_dat_phong
+    WHERE tt.thoi_gian_thanh_toan IS NULL;';
+IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID(N'dbo.thanh_toan') AND name=N'thoi_gian_thanh_toan' AND is_nullable=1)
+    EXEC sys.sp_executesql N'ALTER TABLE dbo.thanh_toan ALTER COLUMN thoi_gian_thanh_toan DATETIME2 NOT NULL;';
+IF NOT EXISTS (
+    SELECT 1 FROM sys.default_constraints dc
+    JOIN sys.columns c ON c.default_object_id=dc.object_id
+    WHERE dc.parent_object_id=OBJECT_ID(N'dbo.thanh_toan') AND c.name=N'thoi_gian_thanh_toan'
+)
+    EXEC sys.sp_executesql N'ALTER TABLE dbo.thanh_toan ADD CONSTRAINT DF_thanh_toan_thoi_gian DEFAULT SYSDATETIME() FOR thoi_gian_thanh_toan;';
+
 IF OBJECT_ID(N'dbo.danh_gia', N'U') IS NULL
 BEGIN
 CREATE TABLE danh_gia (
@@ -727,6 +745,8 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name=N'ix_dat_phong_chi_tiet_tran
     CREATE INDEX ix_dat_phong_chi_tiet_trang_thai ON dat_phong_chi_tiet(trang_thai);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name=N'ix_thanh_toan_dat_phong' AND object_id=OBJECT_ID(N'dbo.thanh_toan'))
     CREATE INDEX ix_thanh_toan_dat_phong ON thanh_toan(id_dat_phong);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name=N'ix_thanh_toan_thoi_gian_trang_thai' AND object_id=OBJECT_ID(N'dbo.thanh_toan'))
+    EXEC sys.sp_executesql N'CREATE INDEX ix_thanh_toan_thoi_gian_trang_thai ON dbo.thanh_toan(thoi_gian_thanh_toan, trang_thai);';
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name=N'ix_su_dung_dich_vu_dat' AND object_id=OBJECT_ID(N'dbo.su_dung_dich_vu'))
     CREATE INDEX ix_su_dung_dich_vu_dat ON su_dung_dich_vu(id_dat_phong_chi_tiet);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name=N'ix_khach_luu_tru' AND object_id=OBJECT_ID(N'dbo.khach_luu_tru_chi_tiet'))

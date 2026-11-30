@@ -42,6 +42,9 @@ public class DichVuServlet extends HttpServlet {
     // =========================
 
     private void loadData(HttpServletRequest req) {
+        if (req.getAttribute("serviceTab") == null) {
+            req.setAttribute("serviceTab", req.getParameter("tab"));
+        }
         String tuKhoa = util.RequestUtil.chuoi(req, "tuKhoa");
         String trangThai = util.RequestUtil.chuoi(req, "trangThai");
         req.setAttribute("tuKhoa", tuKhoa);
@@ -65,6 +68,12 @@ public class DichVuServlet extends HttpServlet {
             throws IOException {
 
         resp.sendRedirect(req.getContextPath() + "/quan-ly-dich-vu/view");
+    }
+
+    private void redirectUsageView(HttpServletRequest req,
+                                   HttpServletResponse resp)
+            throws IOException {
+        resp.sendRedirect(req.getContextPath() + "/quan-ly-dich-vu/view?tab=usage");
     }
 
     private void showError(HttpServletRequest req,
@@ -155,6 +164,7 @@ public class DichVuServlet extends HttpServlet {
                 }
 
                 req.setAttribute("sddv", sddv);
+                req.setAttribute("serviceTab", "usage");
                 showPage(req, resp);
                 break;
 
@@ -166,7 +176,7 @@ public class DichVuServlet extends HttpServlet {
 
                     suDungDichVuRepository.delete(id);
 
-                    redirectView(req, resp);
+                    redirectUsageView(req, resp);
 
                 } catch (Exception e) {
                     e.printStackTrace();
@@ -301,7 +311,7 @@ public class DichVuServlet extends HttpServlet {
 
                     suDungDichVuRepository.add(sddv);
 
-                    redirectView(req, resp);
+                    redirectUsageView(req, resp);
                     break;
 
                 // =====================
@@ -350,7 +360,7 @@ public class DichVuServlet extends HttpServlet {
 
                     suDungDichVuRepository.update(sddvUpdate);
 
-                    redirectView(req, resp);
+                    redirectUsageView(req, resp);
                     break;
 
                 default:

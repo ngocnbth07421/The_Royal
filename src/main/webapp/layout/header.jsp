@@ -160,7 +160,7 @@
             <div class="avatar"><i class='bx bxs-user'></i></div>
             <div class="profile-info">
                 <b>
-                    ${not empty sessionScope.currentUser.hoTen ? sessionScope.currentUser.hoTen : (not empty sessionScope.currentKhachHang.hoTen ? sessionScope.currentKhachHang.hoTen : sessionScope.currentNguoiDung.email)}
+                    ${not empty sessionScope.currentUser.hoTen ? sessionScope.currentUser.hoTen : (not empty sessionScope.currentKhachHang.hoTen ? sessionScope.currentKhachHang.hoTen : (not empty sessionScope.currentNguoiDung.email ? sessionScope.currentNguoiDung.email : 'Người dùng'))}
                 </b>
                 <small>
                     ${not empty sessionScope.currentUser.maNhanVien ? sessionScope.currentUser.maNhanVien : (not empty sessionScope.currentKhachHang ? 'KHÁCH HÀNG' : 'HỆ THỐNG')}
@@ -172,7 +172,7 @@
         <!-- DROPDOWN MENU HỒ SƠ TÀI KHOẢN -->
         <div id="profileDropdown" class="profile-dropdown-menu" style="display: none;">
             <div class="p-dropdown-header">
-                <div class="pdh-name">${not empty sessionScope.currentUser.hoTen ? sessionScope.currentUser.hoTen : (not empty sessionScope.currentKhachHang.hoTen ? sessionScope.currentKhachHang.hoTen : 'Người Dùng')}</div>
+                <div class="pdh-name">${not empty sessionScope.currentUser.hoTen ? sessionScope.currentUser.hoTen : (not empty sessionScope.currentKhachHang.hoTen ? sessionScope.currentKhachHang.hoTen : (not empty sessionScope.currentNguoiDung.email ? sessionScope.currentNguoiDung.email : 'Người Dùng'))}</div>
                 <div class="pdh-email">${sessionScope.currentNguoiDung.email}</div>
                 <div class="pdh-role">${sessionScope.currentRole.tenVaiTro} · ${not empty sessionScope.currentUser.maNhanVien ? sessionScope.currentUser.maNhanVien : (not empty sessionScope.currentKhachHang ? 'KHÁCH HÀNG' : 'USER')}</div>
             </div>
@@ -211,7 +211,7 @@
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; background: #f8faf9; padding: 12px 14px; border-radius: 10px; border: 1px solid #e2ebe5;">
                 <div>
                     <label style="font-size: 11px; color: #6b7a70; font-weight: 600; display: block; margin-bottom: 2px;">MÃ TÀI KHOẢN</label>
-                    <b style="font-size: 13px; color: #222831;">${not empty sessionScope.currentUser.maNhanVien ? sessionScope.currentUser.maNhanVien : 'ADMIN'}</b>
+                    <b style="font-size: 13px; color: #222831;">${not empty sessionScope.currentUser.maNhanVien ? sessionScope.currentUser.maNhanVien : (not empty sessionScope.currentKhachHang.idKhachHang ? sessionScope.currentKhachHang.idKhachHang : (not empty sessionScope.currentNguoiDung.email ? sessionScope.currentNguoiDung.email : '—'))}</b>
                 </div>
                 <div>
                     <label style="font-size: 11px; color: #6b7a70; font-weight: 600; display: block; margin-bottom: 2px;">VAI TRÒ / CHỨC VỤ</label>
@@ -227,7 +227,7 @@
                 </div>
                 <div>
                     <label style="font-size: 11px; color: #6b7a70; font-weight: 600; display: block; margin-bottom: 2px;">TRẠNG THÁI</label>
-                    <span style="color: #2e7d32; font-size: 12px; font-weight: 700;">● Hoạt động</span>
+                    <span style="color: #2e7d32; font-size: 12px; font-weight: 700;">● ${not empty sessionScope.currentNguoiDung.trangThai ? sessionScope.currentNguoiDung.trangThai : 'Hoạt động'}</span>
                 </div>
             </div>
 
@@ -405,5 +405,16 @@
         if (profDrop && profDrop.style.display === 'block' && !profDrop.contains(e.target) && !profBtn.contains(e.target)) {
             closeProfileDropdown();
         }
+    });
+
+    // Browsers may restore the live DOM from bfcache after back/forward navigation.
+    // Do not leave profile or credential dialogs open when a page is restored/reloaded.
+    window.addEventListener('pageshow', function() {
+        ['editProfileModal', 'changePwdModal', 'changeEmailModal'].forEach(function(id) {
+            const modal = document.getElementById(id);
+            if (modal) modal.style.display = 'none';
+        });
+        closeProfileDropdown();
+        closeNotifDropdown();
     });
 </script>

@@ -33,7 +33,7 @@
         <div class="table-panel">
             <div class="table-scroll">
                 <table>
-                    <thead><tr><th>Phòng</th><th>Loại phòng</th><th class="num">Người lớn</th><th class="num">Trẻ dưới 6</th><th class="num">Trẻ từ 6</th><th>Trạng thái</th></tr></thead>
+                    <thead><tr><th>Phòng</th><th>Loại phòng</th><th class="num">Người lớn</th><th class="num">Trẻ dưới 6</th><th class="num">Trẻ từ 6</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
                     <tbody>
                     <c:forEach var="ct" items="${datPhong.chiTiet}">
                         <tr>
@@ -44,10 +44,31 @@
                             <td class="num">${ct.soTreEmTu6Tuoi}</td>
                             <td>
                                 <c:choose>
-                                    <c:when test="${ct.trangThai eq 'HIEU_LUC'}"><span class="status status-success"><span class="status-dot"></span>Có hiệu lực</span></c:when>
-                                    <c:when test="${ct.trangThai eq 'DANG_LUU_TRU'}"><span class="status status-occupied"><span class="status-dot"></span>Đang lưu trú</span></c:when>
-                                    <c:when test="${ct.trangThai eq 'DA_HUY'}"><span class="status status-danger"><span class="status-dot"></span>Đã hủy</span></c:when>
-                                    <c:otherwise><span class="status status-neutral"><span class="status-dot"></span>Đã trả phòng</span></c:otherwise>
+                                    <c:when test="${ct.trangThai eq 'Tạm giữ' or ct.trangThai eq 'CHO_COC' or ct.trangThai eq 'TAM_GIU'}"><span class="status status-warning"><span class="status-dot"></span>Tạm giữ</span></c:when>
+                                    <c:when test="${ct.trangThai eq 'Đã xác nhận' or ct.trangThai eq 'HIEU_LUC' or ct.trangThai eq 'DA_XAC_NHAN'}"><span class="status status-success"><span class="status-dot"></span>Đã xác nhận</span></c:when>
+                                    <c:when test="${ct.trangThai eq 'Khách đang ở' or ct.trangThai eq 'DANG_LUU_TRU' or ct.trangThai eq 'KHACH_DANG_O'}"><span class="status status-occupied"><span class="status-dot"></span>Khách đang ở</span></c:when>
+                                    <c:when test="${ct.trangThai eq 'Đã hủy' or ct.trangThai eq 'DA_HUY' or ct.trangThai eq 'KHACH_HUY' or ct.trangThai eq 'KHACH_SAN_HUY'}"><span class="status status-danger"><span class="status-dot"></span>Đã hủy</span></c:when>
+                                    <c:when test="${ct.trangThai eq 'Không đến' or ct.trangThai eq 'TU_HUY' or ct.trangThai eq 'KHONG_DEN'}"><span class="status status-danger"><span class="status-dot"></span>Không đến</span></c:when>
+                                    <c:when test="${ct.trangThai eq 'Không thành công' or ct.trangThai eq 'KHONG_THANH_CONG'}"><span class="status status-danger"><span class="status-dot"></span>Không thành công</span></c:when>
+                                    <c:when test="${ct.trangThai eq 'Đã trả phòng' or ct.trangThai eq 'DA_TRA_PHONG'}"><span class="status status-neutral"><span class="status-dot"></span>Đã trả phòng</span></c:when>
+                                    <c:otherwise><span class="status status-neutral"><span class="status-dot"></span><c:out value="${ct.trangThai}"/></span></c:otherwise>
+                                </c:choose>
+                            </td>
+                            <td>
+                                <c:choose>
+                                    <c:when test="${ct.trangThai eq 'Tạm giữ' or ct.trangThai eq 'CHO_COC' or ct.trangThai eq 'TAM_GIU' or ct.trangThai eq 'Đã xác nhận' or ct.trangThai eq 'HIEU_LUC' or ct.trangThai eq 'DA_XAC_NHAN'}">
+                                        <form method="post" action="${ctx}/dat-phong" onsubmit="return confirm('Xác nhận khách đã nhận phòng ${ct.phong.maPhong}?')">
+                                            <input type="hidden" name="action" value="nhanPhong"><input type="hidden" name="id" value="${datPhong.id}"><input type="hidden" name="idChiTiet" value="${ct.id}">
+                                            <button class="btn btn-success btn-small" type="submit"><i class='bx bx-log-in'></i> Check-in</button>
+                                        </form>
+                                    </c:when>
+                                    <c:when test="${ct.trangThai eq 'Khách đang ở' or ct.trangThai eq 'DANG_LUU_TRU' or ct.trangThai eq 'KHACH_DANG_O'}">
+                                        <form method="post" action="${ctx}/dat-phong" onsubmit="return confirm('Xác nhận khách đã trả phòng ${ct.phong.maPhong}?')">
+                                            <input type="hidden" name="action" value="traPhong"><input type="hidden" name="id" value="${datPhong.id}"><input type="hidden" name="idChiTiet" value="${ct.id}">
+                                            <button class="btn btn-outline btn-small" type="submit"><i class='bx bx-log-out'></i> Check-out</button>
+                                        </form>
+                                    </c:when>
+                                    <c:otherwise><span class="field-hint">—</span></c:otherwise>
                                 </c:choose>
                             </td>
                         </tr>
@@ -67,6 +88,16 @@
             <div class="calc-row total"><span>Tổng tiền</span><strong><fmt:formatNumber value="${datPhong.tongTien}" groupingUsed="true"/> ₫</strong></div>
             <div class="calc-row"><span>Tiền cọc</span><span><fmt:formatNumber value="${datPhong.tienCoc}" groupingUsed="true"/> ₫</span></div>
         </div>
+        <c:if test="${coTheThanhToanCoc}">
+            <form class="panel payment-panel" method="post" action="${ctx}/vnpay/create">
+                <input type="hidden" name="idDatPhong" value="${datPhong.id}">
+                <div class="panel-head">
+                    <div><h3>Thanh toán tiền cọc</h3><div class="panel-sub">Thanh toán bảo mật qua VNPay Sandbox.</div></div>
+                    <strong><fmt:formatNumber value="${tienCocConThieu}" groupingUsed="true"/> ₫ còn cần thanh toán</strong>
+                </div>
+                <button class="btn btn-primary" type="submit"><i class='bx bx-credit-card'></i> Thanh toán qua VNPay</button>
+            </form>
+        </c:if>
     </div>
 
     <c:if test="${not empty lichSuHuy}">
@@ -81,7 +112,7 @@
     </c:if>
 
     <c:if test="${coTheHuy}">
-        <form class="panel" method="post" action="${ctx}/dat-phong"
+        <form class="panel cancel-booking-panel" method="post" action="${ctx}/dat-phong"
               onsubmit="return confirm('Hủy đơn này? Phòng sẽ được nhả cho khách khác đặt.');">
             <input type="hidden" name="action" value="huy">
             <input type="hidden" name="id" value="${datPhong.id}">

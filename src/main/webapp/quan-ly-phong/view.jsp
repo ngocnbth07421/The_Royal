@@ -1,7 +1,6 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
-<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -159,36 +158,6 @@
         .btn-view-del { background: #ffebee; color: #c62828; }
         .btn-view-del:hover { background: #c62828; color: #fff; }
         
-        .pagination-container {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 16px 20px;
-            border-top: 1px solid #eef2ef;
-        }
-        .pagination-links {
-            display: flex;
-            gap: 6px;
-        }
-        .page-link {
-            padding: 6px 12px;
-            border-radius: 6px;
-            border: 1px solid #d4ddd7;
-            background: #fff;
-            color: #2b3a33;
-            text-decoration: none;
-            font-size: 13px;
-            font-weight: 600;
-            transition: all 0.2s;
-        }
-        .page-link.active {
-            background: #557c56;
-            color: #fff;
-            border-color: #557c56;
-        }
-        .page-link:hover:not(.active) {
-            background: #f0f4f2;
-        }
         .alert-msg {
             padding: 12px 18px;
             border-radius: 8px;
@@ -306,7 +275,7 @@
                     <div style="padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eef2ef;">
                         <div>
                             <h3 style="font-size: 16px; font-weight: 700; color: #222831; margin-bottom: 4px;">Danh Sách Phòng</h3>
-                            <small style="color: #6b7a70;">Hiển thị trang ${currentPage} / ${totalPages} (Tổng cộng ${totalCount} phòng)</small>
+                            <small style="color: #6b7a70;">Tổng cộng ${listPhong.size()} phòng</small>
                         </div>
                     </div>
 
@@ -331,7 +300,7 @@
                                 <c:set var="lp" value="${mapLoaiPhong[p.idLoaiPhong]}" />
                                 <tr style="border-bottom: 1px solid #f0f4f2; transition: background 0.15s;">
                                     <td style="padding: 12px 16px; font-size: 13px; color: #6b7a70;">
-                                        ${(currentPage - 1) * 500 + loop.index + 1}
+                                        ${loop.index + 1}
                                     </td>
                                     <td style="padding: 12px 16px; font-size: 13px; font-weight: 700; color: #222831;">
                                         ${p.maPhong}
@@ -403,34 +372,6 @@
                         </table>
                     </div>
 
-                    <!-- PHÂN TRANG -->
-                    <div class="pagination-container">
-                        <span style="font-size: 13px; color: #6b7a70;">
-                            Đang xem ${fn:length(listPhong)} phòng trên trang ${currentPage}
-                        </span>
-                        <div class="pagination-links">
-                            <c:if test="${currentPage > 1}">
-                                <a href="${pageContext.request.contextPath}/quan-ly-phong/view?page=${currentPage - 1}" class="page-link">
-                                    <i class='bx bx-chevron-left'></i> Trước
-                                </a>
-                            </c:if>
-
-                            <c:set var="startPage" value="${currentPage - 2 > 1 ? currentPage - 2 : 1}" />
-                            <c:set var="endPage" value="${startPage + 4 < totalPages ? startPage + 4 : totalPages}" />
-
-                            <c:forEach begin="${startPage}" end="${endPage}" var="i">
-                                <a href="${pageContext.request.contextPath}/quan-ly-phong/view?page=${i}" class="page-link ${i == currentPage ? 'active' : ''}">
-                                    ${i}
-                                </a>
-                            </c:forEach>
-
-                            <c:if test="${currentPage < totalPages}">
-                                <a href="${pageContext.request.contextPath}/quan-ly-phong/view?page=${currentPage + 1}" class="page-link">
-                                    Sau <i class='bx bx-chevron-right'></i>
-                                </a>
-                            </c:if>
-                        </div>
-                    </div>
                 </div>
             </section>
 

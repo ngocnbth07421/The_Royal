@@ -4,4 +4,13 @@
 > Link logo: https://res.cloudinary.com/ho5im5em/image/upload/v1794413797/Logo_ky8f5y.png
 > Sử dụng JDK 17
 
+## VNPay Sandbox
+
+1. Copy `src/main/resources/vnpay.properties.example` thành `src/main/resources/vnpay.properties`.
+2. Đặt `VNPAY_HASH_SECRET` trong Environment Variables của Tomcat (không ghi secret vào resource vì file này được đóng gói vào WAR).
+3. Nếu chạy ở môi trường khác, cập nhật `VNPAY_RETURN_URL` theo địa chỉ HTTPS của ứng dụng.
+4. Đăng ký URL `/vnpay/ipn` trong cấu hình merchant để nhận IPN. VNPAY không thể gọi `localhost`; khi kiểm thử IPN cần dùng URL HTTPS public (ví dụ tunnel). Return URL được kiểm tra chữ ký và ghi nhận kết quả để vẫn xem được kết quả ở môi trường local.
+
+Chỉ dùng cấu hình này để kiểm thử Sandbox. Không commit Secret Key; nếu key đã chia sẻ ra ngoài máy local, hãy thay key trước khi tiếp tục kiểm thử.
+
 

@@ -83,7 +83,7 @@ public class NhanVienServlet extends HttpServlet {
 
         // Phân trang chuẩn 10 dòng / trang
         int page = 1;
-        int pageSize = 10;
+        int pageSize = kichThuocTrang(req.getParameter("pageSize"));
         String pageParam = req.getParameter("page");
         if (pageParam != null && !pageParam.isEmpty()) {
             try {
@@ -109,6 +109,15 @@ public class NhanVienServlet extends HttpServlet {
         req.setAttribute("pageSize", pageSize);
 
         req.getRequestDispatcher("/quan-ly-nhan-vien/view.jsp").forward(req, resp);
+    }
+
+    private int kichThuocTrang(String value) {
+        try {
+            int size = Integer.parseInt(value);
+            return size == 50 || size == 100 ? size : 10;
+        } catch (NumberFormatException ignored) {
+            return 10;
+        }
     }
 
     private void detail(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {

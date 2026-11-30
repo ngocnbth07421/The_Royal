@@ -1,5 +1,14 @@
 /* Bring Bootstrap based management screens into the shared Royal admin theme. */
 .legacy-page { padding-top: 8px !important; padding-bottom: 24px !important; }
+.legacy-page { font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: var(--text-main); }
+.legacy-page p,
+.legacy-page td,
+.legacy-page th,
+.legacy-page label,
+.legacy-page input,
+.legacy-page select,
+.legacy-page textarea,
+.legacy-page button { font-family: inherit; }
 .legacy-page > .text-center:first-child { margin-bottom: 22px !important; }
 .legacy-page h2.text-primary,
 .legacy-page h2 { color: var(--color-dark) !important; font-size: 25px; }
@@ -41,14 +50,32 @@
     border-color: var(--color-primary);
     box-shadow: 0 0 0 3px rgba(109, 152, 134, .15);
 }
+.legacy-page input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+.legacy-page textarea,
+.legacy-page select {
+    min-height: 38px;
+    padding: 8px 11px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    color: var(--text-main);
+    background: var(--surface);
+    font-size: 12px;
+}
+.legacy-page input::placeholder,
+.legacy-page textarea::placeholder { color: var(--text-muted); opacity: 1; }
 .legacy-page .btn { border-radius: 8px; font-size: 12px; font-weight: 600; }
 .legacy-page .btn-primary { color: #fff; background: var(--color-primary-dark); border-color: var(--color-primary-dark); }
 .legacy-page .btn-primary:hover { background: var(--color-dark); border-color: var(--color-dark); }
 .legacy-page .btn-success { background: var(--color-primary); border-color: var(--color-primary); }
-.legacy-page .table { --bs-table-striped-bg: #f5f7f6; margin-bottom: 0; }
+.legacy-page .btn-warning { color: var(--color-dark); background: var(--color-accent); border-color: #e5d3b5; }
+.legacy-page .btn-info { color: #fff; background: var(--color-primary); border-color: var(--color-primary); }
+.legacy-page .table { --bs-table-color: var(--text-main); --bs-table-striped-bg: #f5f7f6; margin-bottom: 0; }
 .legacy-page .table > :not(caption) > * > * { padding: 11px 12px; vertical-align: middle; }
 .legacy-page .table-dark th { background: var(--color-dark); border-color: var(--color-dark-sub); }
 .legacy-page .table-responsive { border-radius: 8px; }
+.legacy-page .table .text-danger { color: var(--color-gold) !important; }
+.legacy-page .table td input { max-width: 220px; }
+.legacy-page .text-muted { color: var(--text-muted) !important; }
 .legacy-page .alert { border-radius: 10px; font-size: 13px; }
 .legacy-page .container { max-width: 100%; }
 @media (max-width: 768px) {

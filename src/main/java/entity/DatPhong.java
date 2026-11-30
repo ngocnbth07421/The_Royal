@@ -1,11 +1,13 @@
 package entity;
 
 import jakarta.persistence.*;
+import org.hibernate.Hibernate;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 @Entity
 @Table(name = "dat_phong")
@@ -102,6 +104,20 @@ public class DatPhong {
     public LocalDateTime getThoiGianTao() { return thoiGianTao; }
     public void setThoiGianTao(LocalDateTime thoiGianTao) { this.thoiGianTao = thoiGianTao; }
     public String getTrangThai() {
+        // Chi tiết từng phòng là nguồn chuẩn khi dữ liệu cũ ở bảng đơn bị lệch.
+        if (Hibernate.isInitialized(chiTiet) && chiTiet != null && !chiTiet.isEmpty()) {
+            List<String> statuses = chiTiet.stream().map(DatPhongChiTiet::getTrangThai)
+                    .filter(value -> value != null).map(DatPhong::chuanHoaTrangThai).toList();
+            if (!statuses.isEmpty()) {
+                if (statuses.stream().allMatch(DA_TRA_PHONG::equalsIgnoreCase)) return DA_TRA_PHONG;
+                if (statuses.stream().allMatch(DA_HUY::equalsIgnoreCase)) return DA_HUY;
+                if (statuses.stream().allMatch(KHONG_DEN::equalsIgnoreCase)) return KHONG_DEN;
+                if (statuses.stream().allMatch(KHONG_THANH_CONG::equalsIgnoreCase)) return KHONG_THANH_CONG;
+                if (statuses.stream().anyMatch(KHACH_DANG_O::equalsIgnoreCase)) return KHACH_DANG_O;
+                if (statuses.stream().anyMatch(DA_XAC_NHAN::equalsIgnoreCase)) return DA_XAC_NHAN;
+                if (statuses.stream().anyMatch(TAM_GIU::equalsIgnoreCase)) return TAM_GIU;
+            }
+        }
         if (trangThai != null) return trangThai;
         if (chiTiet != null && !chiTiet.isEmpty()) {
             return chiTiet.get(0).getTrangThai();
@@ -115,6 +131,20 @@ public class DatPhong {
                 ct.setTrangThai(trangThai);
             }
         }
+    }
+    /** Cập nhật trạng thái đơn mà không ghi đè trạng thái riêng của từng phòng. */
+    public void setTrangThaiDon(String trangThai) { this.trangThai = trangThai; }
+    private static String chuanHoaTrangThai(String value) {
+        return switch (value.trim().toUpperCase(Locale.ROOT)) {
+            case "TAM_GIU", "CHO_COC" -> TAM_GIU;
+            case "DA_XAC_NHAN", "HIEU_LUC" -> DA_XAC_NHAN;
+            case "KHACH_DANG_O", "DANG_LUU_TRU" -> KHACH_DANG_O;
+            case "DA_TRA_PHONG" -> DA_TRA_PHONG;
+            case "DA_HUY", "KHACH_HUY", "KHACH_SAN_HUY" -> DA_HUY;
+            case "KHONG_DEN", "TU_HUY" -> KHONG_DEN;
+            case "KHONG_THANH_CONG" -> KHONG_THANH_CONG;
+            default -> value.trim();
+        };
     }
     public LocalDateTime getThoiGianNhanPhong() { return thoiGianNhanPhong; }
     public void setThoiGianNhanPhong(LocalDateTime v) { this.thoiGianNhanPhong = v; }

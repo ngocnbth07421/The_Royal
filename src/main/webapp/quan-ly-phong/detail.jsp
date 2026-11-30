@@ -1,6 +1,7 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -90,6 +91,49 @@
             color: #557c56;
             font-size: 18px;
         }
+        .room-calendar { margin-top:24px; padding:20px; }
+        .room-calendar-toolbar { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+        .room-calendar-title { margin:0; color:#222831; font-size:18px; }
+        .room-calendar-actions,.room-calendar-views { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+        .room-calendar button { border:1px solid #d9e2dc; border-radius:7px; background:#fff; color:#34423a; padding:7px 11px; font:600 12px 'DM Sans',sans-serif; cursor:pointer; }
+        .room-calendar button:hover,.room-calendar button.active { background:#557c56; border-color:#557c56; color:#fff; }
+        .room-calendar-period { min-width:190px; text-align:center; color:#26352d; font-weight:700; font-size:14px; }
+        .room-calendar-clock { color:#64746b; font-size:12px; white-space:nowrap; }
+        .room-calendar-legend { display:flex; flex-wrap:wrap; gap:8px 16px; margin-bottom:14px; color:#526259; font-size:12px; }
+        .room-calendar-legend span { display:inline-flex; align-items:center; gap:6px; }
+        .room-calendar-dot { width:10px; height:10px; border-radius:3px; display:inline-block; }
+        .room-calendar-board { min-height:160px; }
+        .room-calendar-schedule-scroll { overflow:auto; max-height:680px; border-radius:14px; background:#fff; }
+        .room-calendar-schedule { --calendar-day-count:7; display:grid; grid-template-columns:68px repeat(var(--calendar-day-count),minmax(120px,1fr)); min-width:calc(68px + var(--calendar-day-count) * 120px); }
+        .room-calendar-corner,.room-calendar-day-heading { position:sticky; top:0; z-index:4; height:62px; box-sizing:border-box; background:#f8fafc; border-bottom:1px solid #d8e0e9; }
+        .room-calendar-corner { left:0; display:flex; align-items:flex-end; justify-content:center; padding-bottom:8px; color:#536273; font-size:11px; }
+        .room-calendar-day-heading { display:flex; flex-direction:column; align-items:center; justify-content:center; border-left:1px solid #d8e0e9; color:#1e293b; }
+        .room-calendar-day-heading span { font-size:11px; text-transform:uppercase; color:#64748b; }
+        .room-calendar-day-heading strong { margin-top:2px; font-size:20px; font-weight:500; }
+        .room-calendar-day-heading.is-today strong { display:grid; place-items:center; width:34px; height:34px; border-radius:50%; background:#2563eb; color:white; }
+        .room-calendar-hour-labels { position:sticky; left:0; z-index:2; background:#fff; height:1152px; }
+        .room-calendar-hour-label { height:48px; box-sizing:border-box; padding:3px 9px 0 0; text-align:right; color:#64748b; font-size:11px; }
+        .room-calendar-day-column { height:1152px; position:relative; border-left:1px solid #d8e0e9; background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 47px,#d8e0e9 47px,#d8e0e9 48px); }
+        .room-calendar-timeline-event { position:absolute; left:4px; right:4px; z-index:1; box-sizing:border-box; min-height:24px; padding:5px 7px; border-radius:7px; color:#fff; overflow:hidden; font-size:11px; line-height:1.3; font-weight:700; cursor:default; }
+        .room-calendar-timeline-event small { display:block; font-size:10px; font-weight:500; }
+        .room-calendar-now-line { position:absolute; z-index:3; left:0; right:0; height:2px; background:#ea4335; pointer-events:none; }
+        .room-calendar-now-line:before { content:""; position:absolute; left:-5px; top:-4px; width:10px; height:10px; background:#ea4335; border-radius:50%; }
+        .room-calendar-month { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); border-top:1px solid #e5ebe7; border-left:1px solid #e5ebe7; }
+        .room-calendar-weekday,.room-calendar-day { border-right:1px solid #e5ebe7; border-bottom:1px solid #e5ebe7; }
+        .room-calendar-weekday { padding:9px 6px; text-align:center; color:#718078; background:#f8faf9; font-size:11px; font-weight:700; }
+        .room-calendar-day { min-height:105px; padding:7px; overflow:hidden; }
+        .room-calendar-day.other-month { background:#fafbfa; color:#a5ada8; }
+        .room-calendar-day-number { font-size:12px; font-weight:700; margin-bottom:5px; }
+        .room-calendar-event { display:block; width:100%; box-sizing:border-box; margin:3px 0; padding:4px 6px; border:0!important; border-radius:4px!important; text-align:left; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:#fff!important; font:600 10px 'DM Sans',sans-serif!important; cursor:default!important; }
+        .room-calendar-more { color:#65746a; font-size:10px; padding:2px 4px; }
+        .room-calendar-year { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+        .room-calendar-year-month { border:1px solid #e5ebe7; border-radius:8px; padding:12px; background:#fff; }
+        .room-calendar-year-month h4 { margin:0 0 8px; font-size:13px; color:#26352d; }
+        .room-calendar-mini-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; text-align:center; font-size:10px; }
+        .room-calendar-mini-day { position:relative; padding:3px 0; color:#425166; }
+        .room-calendar-mini-day.has-event:after { content:""; position:absolute; width:4px; height:4px; border-radius:50%; background:#2563eb; bottom:0; left:calc(50% - 2px); }
+        .room-calendar-empty { padding:22px; text-align:center; color:#738078; border:1px dashed #d9e2dc; border-radius:8px; }
+        @media(max-width:700px) { .room-calendar { padding:14px; } .room-calendar-year { grid-template-columns:repeat(2,minmax(0,1fr)); } .room-calendar-period { min-width:0; } }
     </style>
 </head>
 
@@ -196,6 +240,48 @@
                     </div>
                 </div>
 
+                <div class="card room-calendar" id="roomBookingCalendar">
+                    <div class="room-calendar-toolbar">
+                        <div>
+                            <h3 class="room-calendar-title">Lịch đặt phòng · Phòng <c:out value="${phong.maPhong}"/></h3>
+                            <div style="margin-top:4px;color:#718078;font-size:12px">Lịch chỉ xem; di chuột lên một đơn để xem mã và thông tin cơ bản.</div>
+                        </div>
+                        <div class="room-calendar-actions">
+                            <button type="button" data-calendar-nav="prev" aria-label="Kỳ trước"><i class='bx bx-chevron-left'></i></button>
+                            <button type="button" data-calendar-nav="today">Hôm nay</button>
+                            <button type="button" data-calendar-nav="next" aria-label="Kỳ tiếp"><i class='bx bx-chevron-right'></i></button>
+                            <span class="room-calendar-period" id="roomCalendarPeriod"></span>
+                            <span class="room-calendar-clock" id="roomCalendarClock" aria-live="off"></span>
+                        </div>
+                        <div class="room-calendar-views" role="group" aria-label="Chế độ xem lịch">
+                            <button type="button" data-calendar-view="week" class="active">Tuần</button>
+                            <button type="button" data-calendar-view="day">Ngày</button>
+                            <button type="button" data-calendar-view="month">Tháng</button>
+                            <button type="button" data-calendar-view="year">Năm</button>
+                        </div>
+                    </div>
+                    <div class="room-calendar-legend" aria-label="Chú giải trạng thái">
+                        <span><i class="room-calendar-dot" style="background:#9333ea"></i>Tạm giữ</span>
+                        <span><i class="room-calendar-dot" style="background:#2563eb"></i>Đã xác nhận</span>
+                        <span><i class="room-calendar-dot" style="background:#0f766e"></i>Khách đang ở</span>
+                        <span><i class="room-calendar-dot" style="background:#64748b"></i>Đã trả phòng</span>
+                        <span><i class="room-calendar-dot" style="background:#dc2626"></i>Đã hủy / Không thành công</span>
+                        <span><i class="room-calendar-dot" style="background:#f97316"></i>Không đến</span>
+                    </div>
+                    <div class="room-calendar-board" id="roomCalendarBoard" aria-live="polite"></div>
+                    <div id="roomCalendarData" hidden>
+                        <c:forEach items="${lichDatPhong}" var="ct">
+                            <span class="room-calendar-source"
+                                  data-code="${fn:escapeXml(ct.datPhong.maDatPhong)}"
+                                  data-customer="${fn:escapeXml(ct.datPhong.khachHang.hoTen)}"
+                                  data-start="${ct.datPhong.thoiGianNhanPhong}"
+                                  data-end="${ct.datPhong.thoiGianTraPhong}"
+                                  data-status="${fn:escapeXml(ct.trangThai)}"
+                                  data-total="${ct.datPhong.tongTien}"></span>
+                        </c:forEach>
+                    </div>
+                </div>
+
                 <div class="card" style="margin-top:24px; padding:20px;">
                     <h3 style="margin-bottom:14px; color:#222831;">Lịch đặt phòng</h3>
                     <div style="overflow-x:auto"><table class="table" style="width:100%">
@@ -261,5 +347,6 @@
             <jsp:include page="/layout/footer.jsp" />
         </main>
     </div>
+    <script src="${pageContext.request.contextPath}/js/room-booking-calendar.js?v=20261130-2"></script>
 </body>
 </html>

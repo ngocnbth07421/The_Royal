@@ -6,6 +6,7 @@ target/
 .env
 .env.*
 !.env.example
+vnpay.properties
 
 ### IntelliJ IDEA ###
 .idea/workspace.xml

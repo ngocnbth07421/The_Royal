@@ -384,26 +384,33 @@
                         </table>
                     </div>
 
-                    <!-- PHÂN TRANG CHUẨN 10 DÒNG / TRANG -->
+                    <!-- PHÂN TRANG -->
                     <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; border-top: 1px solid #eef2ef; background: #ffffff; flex-wrap: wrap; gap: 10px;">
                         <span style="font-size: 12px; color: #6b7a70;">
-                            Đang xem trang <b>${currentPage}</b> / <b>${totalPages}</b> (10 nhân viên/trang)
+                            Đang xem trang <b>${currentPage}</b> / <b>${totalPages}</b> (${pageSize} nhân viên/trang)
                         </span>
                         <div style="display: flex; gap: 6px;">
+                            <label for="staffPageSize" style="font-size:12px;color:#6b7a70;align-self:center">Xem</label>
+                            <select id="staffPageSize" aria-label="Số nhân viên mỗi trang" onchange="location.href='${pageContext.request.contextPath}/quan-ly-nhan-vien/view?pageSize='+this.value">
+                                <option value="10" ${pageSize == 10 ? 'selected' : ''}>10</option>
+                                <option value="50" ${pageSize == 50 ? 'selected' : ''}>50</option>
+                                <option value="100" ${pageSize == 100 ? 'selected' : ''}>100</option>
+                            </select>
+                            <span style="font-size:12px;color:#6b7a70;align-self:center">mục</span>
                             <c:if test="${currentPage > 1}">
-                                <a href="${pageContext.request.contextPath}/quan-ly-nhan-vien/view?page=${currentPage - 1}" class="page-link-btn">
+                                <a href="${pageContext.request.contextPath}/quan-ly-nhan-vien/view?page=${currentPage - 1}&amp;pageSize=${pageSize}" class="page-link-btn">
                                     <i class='bx bx-chevron-left'></i> Trước
                                 </a>
                             </c:if>
 
                             <c:forEach begin="1" end="${totalPages}" var="i">
-                                <a href="${pageContext.request.contextPath}/quan-ly-nhan-vien/view?page=${i}" class="page-link-btn ${i == currentPage ? 'active' : ''}">
+                                <a href="${pageContext.request.contextPath}/quan-ly-nhan-vien/view?page=${i}&amp;pageSize=${pageSize}" class="page-link-btn ${i == currentPage ? 'active' : ''}">
                                     ${i}
                                 </a>
                             </c:forEach>
 
                             <c:if test="${currentPage < totalPages}">
-                                <a href="${pageContext.request.contextPath}/quan-ly-nhan-vien/view?page=${currentPage + 1}" class="page-link-btn">
+                                <a href="${pageContext.request.contextPath}/quan-ly-nhan-vien/view?page=${currentPage + 1}&amp;pageSize=${pageSize}" class="page-link-btn">
                                     Sau <i class='bx bx-chevron-right'></i>
                                 </a>
                             </c:if>

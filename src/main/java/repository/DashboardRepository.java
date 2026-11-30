@@ -1,15 +1,110 @@
 package repository;
 
 import org.hibernate.Session;
+import entity.ThanhToan;
 import util.HibernateConfig;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 /** Read-only aggregates for the administrator dashboard. */
 public class DashboardRepository {
+    public Map<String, Object> loadRevenueReport(String period, int year, int month) {
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            List<ThanhToan> payments = session.createQuery("""
+                            from ThanhToan tt join fetch tt.datPhong
+                            where tt.trangThai in ('Thành công', 'THANH_CONG')
+                            order by tt.thoiGianThanhToan asc, tt.id asc
+                            """, ThanhToan.class)
+                    .getResultList();
+            Map<String, Object[]> grouped = new TreeMap<>();
+            int yearMin = year;
+            int yearMax = year;
+            for (ThanhToan payment : payments) {
+                LocalDateTime paidAt = payment.getThoiGianThanhToan();
+                if (paidAt == null) continue;
+                LocalDate date = paidAt.toLocalDate();
+                yearMin = Math.min(yearMin, date.getYear());
+                yearMax = Math.max(yearMax, date.getYear());
+                String key;
+                String label;
+                switch (period) {
+                    case "day" -> {
+                        if (date.getYear() != year || date.getMonthValue() != month) continue;
+                        key = String.format("%04d-%02d-%02d", year, month, date.getDayOfMonth());
+                        label = String.format("%02d/%02d", date.getDayOfMonth(), month);
+                    }
+                    case "quarter" -> {
+                        if (date.getYear() != year) continue;
+                        int quarter = (date.getMonthValue() - 1) / 3 + 1;
+                        key = String.format("Q%d", quarter);
+                        label = key;
+                    }
+                    case "year" -> {
+                        key = String.valueOf(date.getYear());
+                        label = key;
+                    }
+                    default -> {
+                        if (date.getYear() != year) continue;
+                        key = String.format("%02d", date.getMonthValue());
+                        label = String.format("%02d/%d", date.getMonthValue(), year);
+                    }
+                }
+                Object[] values = grouped.get(key);
+                if (values == null) {
+                    values = new Object[]{label, BigDecimal.ZERO, 0L};
+                    grouped.put(key, values);
+                }
+                values[1] = ((BigDecimal) values[1]).add(payment.getTienThanhToan() == null ? BigDecimal.ZERO : payment.getTienThanhToan());
+                values[2] = (Long) values[2] + 1;
+            }
+
+            if ("day".equals(period)) {
+                int days = LocalDate.of(year, month, 1).lengthOfMonth();
+                for (int day = 1; day <= days; day++) {
+                    String key = String.format("%04d-%02d-%02d", year, month, day);
+                    grouped.putIfAbsent(key, new Object[]{String.format("%02d/%02d", day, month), BigDecimal.ZERO, 0L});
+                }
+            } else if ("month".equals(period)) {
+                for (int m = 1; m <= 12; m++) {
+                    String key = String.format("%02d", m);
+                    grouped.putIfAbsent(key, new Object[]{String.format("%02d/%d", m, year), BigDecimal.ZERO, 0L});
+                }
+            } else if ("quarter".equals(period)) {
+                for (int q = 1; q <= 4; q++) {
+                    String key = "Q" + q;
+                    grouped.putIfAbsent(key, new Object[]{key, BigDecimal.ZERO, 0L});
+                }
+            }
+
+            List<Map<String, Object>> rows = new ArrayList<>();
+            BigDecimal total = BigDecimal.ZERO;
+            long count = 0;
+            for (Object[] values : grouped.values()) {
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("label", values[0]);
+                row.put("value", values[1]);
+                row.put("count", values[2]);
+                rows.add(row);
+                total = total.add((BigDecimal) values[1]);
+                count += (Long) values[2];
+            }
+            Map<String, Object> report = new LinkedHashMap<>();
+            report.put("revenueRows", rows);
+            report.put("reportRevenueCollected", total);
+            report.put("reportPaymentCount", count);
+            report.put("reportYearMin", yearMin);
+            report.put("reportYearMax", yearMax);
+            return report;
+        }
+    }
+
     public Map<String, Object> loadStatistics() {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             Map<String, Object> stats = new LinkedHashMap<>();

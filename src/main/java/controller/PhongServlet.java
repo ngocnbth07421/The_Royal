@@ -77,28 +77,8 @@ public class PhongServlet extends HttpServlet {
     private void view(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         prepareMasterData(req);
 
-        // Hiển thị toàn bộ sơ đồ phòng thông thường trong một trang (tối đa 500);
-        // cơ sở dữ liệu lớn hơn vẫn được chia trang để tránh truy vấn không giới hạn.
-        int page = 1;
-        int pageSize = 500;
-        String pageParam = req.getParameter("page");
-        if (pageParam != null && !pageParam.isEmpty()) {
-            try {
-                page = Math.max(1, Integer.parseInt(pageParam));
-            } catch (NumberFormatException ignored) {}
-        }
-
-        long totalCount = phongRepository.count();
-        int totalPages = (int) Math.ceil((double) totalCount / pageSize);
-        if (totalPages == 0) totalPages = 1;
-        if (page > totalPages) page = totalPages;
-
-        List<Phong> listPhong = phongRepository.getPage(page, pageSize);
-
-        req.setAttribute("listPhong", listPhong);
-        req.setAttribute("currentPage", page);
-        req.setAttribute("totalPages", totalPages);
-        req.setAttribute("totalCount", totalCount);
+        // Return the full room set; the shared table pager controls 10/50/100 rows consistently.
+        req.setAttribute("listPhong", phongRepository.getAllForList());
 
         req.getRequestDispatcher("/quan-ly-phong/view.jsp").forward(req, resp);
     }

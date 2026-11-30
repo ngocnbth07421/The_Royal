@@ -46,6 +46,7 @@ public class HomeServlet extends HttpServlet {
         List<Tang> listTang = tangRepository.getAll();
         List<LoaiPhong> listLoaiPhong = loaiPhongRepository.getAll();
         List<Phong> allRooms = phongRepository.getAll();
+        Map<Long, String> bookingRoomStatuses = phongRepository.getBookingRoomStatuses();
         List<TienNghiPhong> allTienNghi = tienNghiPhongRepository.getAll();
 
         Map<Long, ToaNha> mapToaNha = new HashMap<>();
@@ -65,6 +66,13 @@ public class HomeServlet extends HttpServlet {
         long countMaintain = 0;
 
         for (Phong p : allRooms) {
+            String bookingStatus = bookingRoomStatuses.get(p.getId());
+            // Keep maintenance/cleaning flags managed by staff; derive ready/reserved/occupied
+            // from active booking rows so a newly saved booking immediately updates the map.
+            if (bookingStatus != null && !Phong.BAO_TRI.equalsIgnoreCase(p.getTrangThai())
+                    && !Phong.CAN_DON.equalsIgnoreCase(p.getTrangThai())) {
+                p.setTrangThai(bookingStatus);
+            }
             String tt = p.getTrangThai();
             if ("SAN_SANG".equalsIgnoreCase(tt) || "Sẵn sàng".equalsIgnoreCase(tt)) countReady++;
             else if ("GIU_CHO".equalsIgnoreCase(tt) || "Giữ chỗ".equalsIgnoreCase(tt)) countReserved++;

@@ -26,6 +26,18 @@
     </c:if>
 
 
+    <div class="d-flex justify-content-end gap-2 mb-3">
+        <a class="btn ${serviceTab ne 'usage' ? 'btn-primary' : 'btn-outline-primary'}"
+           href="${pageContext.request.contextPath}/quan-ly-dich-vu/view?tab=catalog">
+            <i class="fa-solid fa-list"></i> Danh mục dịch vụ
+        </a>
+        <a class="btn ${serviceTab eq 'usage' ? 'btn-success' : 'btn-outline-success'}"
+           href="${pageContext.request.contextPath}/quan-ly-dich-vu/view?tab=usage">
+            <i class="fa-solid fa-clipboard-list"></i> Sử dụng dịch vụ
+        </a>
+    </div>
+
+    <c:if test="${serviceTab ne 'usage'}">
     <!-- ================================================== -->
     <!-- PHAN 1: QUAN LY DICH VU -->
     <!-- ================================================== -->
@@ -350,6 +362,9 @@
     </div>
 
 
+    </c:if>
+
+    <c:if test="${serviceTab eq 'usage'}">
     <!-- ================================================== -->
     <!-- PHAN 2: SU DUNG DICH VU -->
     <!-- ================================================== -->
@@ -702,6 +717,7 @@
         </div>
 
     </div>
+    </c:if>
 
 </div>
 

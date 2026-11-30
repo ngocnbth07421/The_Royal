@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.Nationalized;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "thanh_toan")
@@ -28,6 +29,9 @@ public class ThanhToan {
     @Column(name = "tien_thanh_toan", nullable = false, precision = 14, scale = 0)
     private BigDecimal tienThanhToan;
 
+    @Column(name = "thoi_gian_thanh_toan", nullable = false)
+    private LocalDateTime thoiGianThanhToan;
+
     @Nationalized
     @Column(name = "trang_thai", nullable = false, length = 25)
     private String trangThai = "Chờ xử lý";
@@ -42,6 +46,13 @@ public class ThanhToan {
     public void setPhuongThucThanhToan(String phuongThucThanhToan) { this.phuongThucThanhToan = phuongThucThanhToan; }
     public BigDecimal getTienThanhToan() { return tienThanhToan; }
     public void setTienThanhToan(BigDecimal tienThanhToan) { this.tienThanhToan = tienThanhToan; }
+    public LocalDateTime getThoiGianThanhToan() { return thoiGianThanhToan; }
+    public void setThoiGianThanhToan(LocalDateTime thoiGianThanhToan) { this.thoiGianThanhToan = thoiGianThanhToan; }
     public String getTrangThai() { return trangThai; }
     public void setTrangThai(String trangThai) { this.trangThai = trangThai; }
+
+    @PrePersist
+    protected void ganThoiGianThanhToanNeuThieu() {
+        if (thoiGianThanhToan == null) thoiGianThanhToan = LocalDateTime.now();
+    }
 }

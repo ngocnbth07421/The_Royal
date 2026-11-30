@@ -67,7 +67,7 @@
         <c:otherwise>
             <div class="table-scroll">
                 <table>
-                    <thead><tr><th>Mã đặt</th><th>Khách hàng</th><th>Số điện thoại</th><th>Nhận phòng</th><th>Trả phòng</th><th class="num">Số đêm</th><th class="num">Tổng tiền</th><th>Trạng thái</th></tr></thead>
+                    <thead><tr><th>Mã đặt</th><th>Khách hàng</th><th>Số điện thoại</th><th>Nhận phòng</th><th>Trả phòng</th><th class="num">Số đêm</th><th class="num">Tổng tiền</th><th>Trạng thái</th><th>Hành động</th></tr></thead>
                     <tbody>
                     <c:forEach var="d" items="${dsDatPhong}">
                         <tr>
@@ -79,6 +79,7 @@
                             <td class="num">${d.soDem}</td>
                             <td class="num"><b><fmt:formatNumber value="${d.tongTien}" groupingUsed="true"/> ₫</b></td>
                             <td><c:set var="tt" value="${d.trangThai}"/><%@ include file="/layout/badge.jspf" %></td>
+                            <td><a class="btn btn-ghost" href="${ctx}/dat-phong?action=chiTiet&amp;id=${d.id}" title="Xem chi tiết đơn ${d.maDatPhong}" aria-label="Xem chi tiết đơn ${d.maDatPhong}"><i class='bx bx-show' aria-hidden="true"></i> Xem</a></td>
                         </tr>
                     </c:forEach>
                     </tbody>
