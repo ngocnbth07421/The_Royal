@@ -192,7 +192,47 @@
                     </span>
 
                 </div>
+                <form action="${pageContext.request.contextPath}/quan-ly-dich-vu/view"
+                      method="get"
+                      class="row g-2 mb-3">
 
+                    <input type="hidden" name="tab" value="catalog">
+
+                    <div class="col-md-5">
+                        <input type="text"
+                               name="tuKhoa"
+                               class="form-control"
+                               placeholder="Tìm mã dịch vụ, tên dịch vụ, danh mục..."
+                               value="${tuKhoa}">
+                    </div>
+
+                    <div class="col-md-3">
+                        <select name="trangThai" class="form-select">
+                            <option value="">-- Tất cả trạng thái --</option>
+                            <option value="Ngưng"
+                                ${trangThai == 'Ngưng' || trangThai == 'NGUNG' ? 'selected' : ''}>
+                                Ngưng
+                            </option>
+                            <option value="Hoạt động"
+                                ${trangThai == 'Hoạt động'  || trangThai == 'HOAT_DONG' ? 'selected' : ''}>
+                                Hoạt động
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary w-100">
+                            Tìm kiếm
+                        </button>
+                    </div>
+
+                    <div class="col-md-2">
+                        <a href="${pageContext.request.contextPath}/quan-ly-dich-vu/view?tab=catalog"
+                           class="btn btn-secondary w-100">
+                            Làm mới
+                        </a>
+                    </div>
+                </form>
                 <div class="table-responsive">
 
                     <table class="table table-bordered table-striped table-hover align-middle text-center">

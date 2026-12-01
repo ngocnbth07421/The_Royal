@@ -10,19 +10,8 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="219e690d-f5b9-434e-90a3-d8112b6539cd" name="Default Changelist" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/artifacts/unnamed.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/pom.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/controller/DichVuServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/DichVuServlet.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/controller/MaGiamGiaServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/MaGiamGiaServlet.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/controller/VnPayServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/VnPayServlet.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/entity/PhongYeuCau.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/entity/PhongYeuCau.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/entity/YeuCauDatPhong.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/entity/YeuCauDatPhong.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/repository/SuDungDichVuRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/SuDungDichVuRepository.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/util/RevenueExcelExporter.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/util/RevenueExcelExporter.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/util/VnPayConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/util/VnPayConfig.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/db.properties" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/db.properties" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/repository/DichVuRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/DichVuRepository.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-dich-vu/view.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-dich-vu/view.jsp" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -284,7 +273,7 @@
       <updated>1794376561905</updated>
       <workItem from="1795700469398" duration="443000" />
       <workItem from="1796093057537" duration="1082000" />
-      <workItem from="1796094164229" duration="9692000" />
+      <workItem from="1796094164229" duration="11029000" />
     </task>
     <servers />
   </component>
