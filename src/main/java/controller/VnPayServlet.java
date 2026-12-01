@@ -181,5 +181,33 @@ public class VnPayServlet extends HttpServlet {
                 .replace("\r", " ").replace("\n", " ");
     }
 
-    private record CallbackResult(boolean success, String message, Long paymentId, String responseCode) {}
+    private static class CallbackResult {
+        private final boolean success;
+        private final String message;
+        private final Long paymentId;
+        private final String responseCode;
+
+        public CallbackResult(boolean success, String message, Long paymentId, String responseCode) {
+            this.success = success;
+            this.message = message;
+            this.paymentId = paymentId;
+            this.responseCode = responseCode;
+        }
+
+        public boolean success() {
+            return success;
+        }
+
+        public String message() {
+            return message;
+        }
+
+        public Long paymentId() {
+            return paymentId;
+        }
+
+        public String responseCode() {
+            return responseCode;
+        }
+    }
 }

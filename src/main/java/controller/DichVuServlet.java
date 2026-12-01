@@ -41,17 +41,76 @@ public class DichVuServlet extends HttpServlet {
     // LOAD DU LIEU CUA CA 2 BANG
     // =========================
 
+
     private void loadData(HttpServletRequest req) {
         if (req.getAttribute("serviceTab") == null) {
             req.setAttribute("serviceTab", req.getParameter("tab"));
         }
+
         String tuKhoa = util.RequestUtil.chuoi(req, "tuKhoa");
         String trangThai = util.RequestUtil.chuoi(req, "trangThai");
+
         req.setAttribute("tuKhoa", tuKhoa);
         req.setAttribute("trangThai", trangThai);
+
+        // Danh sách dịch vụ
         req.setAttribute("listDichVu", dichVuRepository.search(tuKhoa, trangThai));
-        req.setAttribute("listSuDungDichVu", suDungDichVuRepository.getAll());
+
+        // Từ khóa tìm kiếm sử dụng dịch vụ
+        String tuKhoaSDDV = req.getParameter("tuKhoaSDDV");
+        if (tuKhoaSDDV == null) {
+            tuKhoaSDDV = "";
+        }
+
+        // Trang hiện tại
+        int currentPage = 1;
+        try {
+            currentPage = Integer.parseInt(req.getParameter("page"));
+        } catch (Exception ignored) {
+        }
+
+        // Chỉ cho phép chọn 10 hoặc 15 dòng
+        int pageSize = 10;
+        try {
+            int requestedSize = Integer.parseInt(req.getParameter("pageSize"));
+            if (requestedSize == 15) {
+                pageSize = 15;
+            }
+        } catch (Exception ignored) {
+        }
+
+        long totalRecords = suDungDichVuRepository.countUsage(tuKhoaSDDV);
+        int totalPages = (int) Math.ceil((double) totalRecords / pageSize);
+
+        if (totalPages < 1) {
+            totalPages = 1;
+        }
+
+        if (currentPage < 1) {
+            currentPage = 1;
+        }
+
+        if (currentPage > totalPages) {
+            currentPage = totalPages;
+        }
+
+        req.setAttribute("tuKhoaSDDV", tuKhoaSDDV);
+        req.setAttribute("currentUsagePage", currentPage);
+        req.setAttribute("usagePageSize", pageSize);
+        req.setAttribute("totalUsagePages", totalPages);
+        req.setAttribute("totalUsageRecords", totalRecords);
+
+        req.setAttribute(
+                "listSuDungDichVu",
+                suDungDichVuRepository.searchUsage(tuKhoaSDDV, currentPage, pageSize)
+        );
+
+        req.setAttribute(
+                "listBookingRoomOptions",
+                suDungDichVuRepository.getBookingRoomOptions()
+        );
     }
+
 
     private void showPage(HttpServletRequest req,
                           HttpServletResponse resp)

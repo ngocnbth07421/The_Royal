@@ -40,10 +40,20 @@ public final class RevenueExcelExporter {
         List<Map<String, Object>> rows = (List<Map<String, Object>>) report.get("revenueRows");
         if (rows != null) {
             for (Map<String, Object> row : rows) {
+                Object countObj = row.get("count");
+                Object valueObj = row.get("value");
+
+                Number count = countObj instanceof Number
+                        ? (Number) countObj : Integer.valueOf(0);
+
+                Number value = valueObj instanceof Number
+                        ? (Number) valueObj : BigDecimal.ZERO;
+
                 revenue.add(List.of(
                         String.valueOf(row.getOrDefault("label", "")),
-                        row.get("count") instanceof Number count ? count : 0,
-                        row.get("value") instanceof Number value ? value : BigDecimal.ZERO));
+                        count,
+                        value
+                ));
             }
         }
 

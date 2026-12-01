@@ -143,7 +143,10 @@ public class MaGiamGiaServlet extends HttpServlet {
 
     private boolean coQuyenQuanTri(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         var role = req.getSession().getAttribute("currentRole");
-        String code = role instanceof entity.VaiTro vaiTro ? vaiTro.getMaVaiTro() : "";
+        String code = "";
+        if (role instanceof entity.VaiTro) {
+            code = ((entity.VaiTro) role).getMaVaiTro();
+        }
         if ("ADMIN".equalsIgnoreCase(code) || "QUAN_LY".equalsIgnoreCase(code)) return true;
         resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Bạn không có quyền quản lý mã giảm giá.");
         return false;

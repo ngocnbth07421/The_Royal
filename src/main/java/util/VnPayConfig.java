@@ -1,3 +1,4 @@
+
 package util;
 
 import java.io.IOException;
@@ -7,13 +8,31 @@ import java.nio.file.Path;
 import java.util.Properties;
 
 /** Loads VNPAY credentials from process environment/system properties or an ignored local file. */
-public record VnPayConfig(String tmnCode, String hashSecret, String paymentUrl, String returnUrl) {
+public class VnPayConfig {
+    private final String tmnCode;
+    private final String hashSecret;
+    private final String paymentUrl;
+    private final String returnUrl;
+
+    public VnPayConfig(String tmnCode, String hashSecret, String paymentUrl, String returnUrl) {
+        this.tmnCode = tmnCode;
+        this.hashSecret = hashSecret;
+        this.paymentUrl = paymentUrl;
+        this.returnUrl = returnUrl;
+    }
+
+    public String tmnCode() { return tmnCode; }
+    public String hashSecret() { return hashSecret; }
+    public String paymentUrl() { return paymentUrl; }
+    public String returnUrl() { return returnUrl; }
+
     public static VnPayConfig load() {
         Properties local = new Properties();
         String fileName = first(System.getenv("VNPAY_CONFIG_FILE"), System.getProperty("VNPAY_CONFIG_FILE"));
         Path file = fileName == null || fileName.isBlank()
                 ? Path.of(System.getProperty("user.dir", "."), "vnpay.properties")
                 : Path.of(fileName);
+
         if (Files.isRegularFile(file)) {
             try (InputStream in = Files.newInputStream(file)) {
                 local.load(in);
@@ -31,7 +50,8 @@ public record VnPayConfig(String tmnCode, String hashSecret, String paymentUrl, 
         return new VnPayConfig(
                 value("VNPAY_TMN_CODE", local),
                 value("VNPAY_HASH_SECRET", local),
-                first(value("VNPAY_PAYMENT_URL", local), "https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html"),
+                first(value("VNPAY_PAYMENT_URL", local),
+                        "https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html"),
                 value("VNPAY_RETURN_URL", local));
     }
 
@@ -49,9 +69,13 @@ public record VnPayConfig(String tmnCode, String hashSecret, String paymentUrl, 
     }
 
     private static String first(String... values) {
-        for (String value : values) if (!blank(value)) return value.trim();
+        for (String value : values) {
+            if (!blank(value)) return value.trim();
+        }
         return null;
     }
 
-    private static boolean blank(String value) { return value == null || value.isBlank(); }
+    private static boolean blank(String value) {
+        return value == null || value.isBlank();
+    }
 }
