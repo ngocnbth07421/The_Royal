@@ -11,7 +11,6 @@
   <component name="ChangeListManager">
     <list default="true" id="219e690d-f5b9-434e-90a3-d8112b6539cd" name="Default Changelist" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/repository/DichVuRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/DichVuRepository.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-dich-vu/view.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-dich-vu/view.jsp" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -273,7 +272,7 @@
       <updated>1794376561905</updated>
       <workItem from="1795700469398" duration="443000" />
       <workItem from="1796093057537" duration="1082000" />
-      <workItem from="1796094164229" duration="11029000" />
+      <workItem from="1796094164229" duration="11412000" />
     </task>
     <servers />
   </component>
