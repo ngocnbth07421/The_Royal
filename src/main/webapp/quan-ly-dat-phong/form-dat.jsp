@@ -45,14 +45,15 @@
                         <c:set var="kNL" value="soNguoiLon_${p.id}"/>
                         <c:set var="kD6" value="soTreEmDuoi6_${p.id}"/>
                         <c:set var="kT6" value="soTreEmTu6Tuoi_${p.id}"/>
-                        <tr>
+                        <tr data-guest-counts="true" data-room-id="${p.id}" data-capacity="${p.loaiPhong.loaiGiuong.sucChua}">
                             <td><b><c:out value="${p.maPhong}"/></b><input type="hidden" name="idPhong" value="${p.id}"></td>
                             <td><c:out value="${p.loaiPhong.ten}"/></td>
                             <td class="num"><span class="tag-badge tag-capacity">${p.loaiPhong.loaiGiuong.sucChua} người</span></td>
-                            <td><input class="table-input" type="number" name="${kNL}" min="1" value="${empty param[kNL] ? 1 : param[kNL]}" aria-label="Người lớn phòng ${p.maPhong}"></td>
+                            <td><input class="table-input" type="number" name="${kNL}" min="1" max="${p.loaiPhong.loaiGiuong.sucChua}" value="${empty param[kNL] ? 1 : param[kNL]}" aria-label="Người lớn phòng ${p.maPhong}"></td>
                             <td><input class="table-input" type="number" name="${kD6}" min="0" max="2" value="${empty param[kD6] ? 0 : param[kD6]}" aria-label="Trẻ dưới 6 tuổi phòng ${p.maPhong}"></td>
-                            <td><input class="table-input" type="number" name="${kT6}" min="0" value="${empty param[kT6] ? 0 : param[kT6]}" aria-label="Trẻ từ 6 tuổi phòng ${p.maPhong}"></td>
+                            <td><input class="table-input" type="number" name="${kT6}" min="0" max="2" value="${empty param[kT6] ? 0 : param[kT6]}" aria-label="Trẻ từ 6 tuổi phòng ${p.maPhong}"></td>
                         </tr>
+                        <tr class="occupant-form-row"><td colspan="6"><div class="guest-occupants" data-room-id="${p.id}"></div></td></tr>
                     </c:forEach>
                     </tbody>
                 </table>
@@ -62,7 +63,7 @@
             <div class="policy-icon"><i class='bx bx-info-circle'></i></div>
             <div class="policy-text">
                 <b>Quy định sức chứa</b>
-                <p>Người lớn cộng trẻ từ 6 tuổi không được vượt sức chứa của phòng. Trẻ dưới 6 tuổi không tính vào sức chứa (tối đa 2 trẻ mỗi phòng).</p>
+                <p>Mỗi phòng tối đa 2 trẻ em; người lớn không vượt sức chứa tiêu chuẩn và có thể thêm tối đa 2 trẻ. Tổng khách khai báo gồm người lớn và tất cả trẻ em.</p>
             </div>
         </div>
     </div>
@@ -86,11 +87,13 @@
         </div>
     </div>
 
-    <div class="action-bar end">
+    <div class="action-bar end booking-submit-bar">
         <a class="btn btn-ghost" href="${ctx}/dat-phong?action=timPhong&nhanPhong=${nhanPhong}&traPhong=${traPhong}">Hủy</a>
         <button class="btn btn-success" type="submit"><i class='bx bx-check'></i> Xác nhận đặt phòng</button>
     </div>
 </form>
+
+<script src="${ctx}/js/booking-occupants.js?v=20261202-3"></script>
 
 <%@ include file="/layout/footer.jspf" %>
 

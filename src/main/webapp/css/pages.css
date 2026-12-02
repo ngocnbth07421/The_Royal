@@ -85,10 +85,14 @@
     padding: 22px 24px;
 }
 
-/* Keep the cancellation workflow visually separated from booking details. */
-.cancel-booking-panel {
-    border: 1px solid #d4ddd7;
-}
+/* Booking details stay within the content column; tables scroll inside their own panel. */
+.booking-detail-page { width: 100%; max-width: 100%; min-width: 0; overflow-x: clip; }
+.booking-detail-page .stack { min-width: 0; }
+.booking-detail-page .table-scroll { max-width: 100%; }
+.booking-cancel-actions { background: transparent; border: 0; box-shadow: none; padding: 0; }
+.payment-guidance { margin: 10px 0 0; color: var(--text-muted); font-size: 13px; }
+.payment-guidance.is-pending { color: #8a6100; }
+.payment-guidance.is-paid { color: #32765a; }
 
 .payment-panel {
     margin-top: 14px;

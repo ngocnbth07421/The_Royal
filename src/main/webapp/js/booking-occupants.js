@@ -62,7 +62,7 @@
         tick();
     });
 
-    document.querySelectorAll('.guest-counts').forEach(counts => {
+    document.querySelectorAll('.guest-counts,[data-guest-counts]').forEach(counts => {
         const roomId = counts.dataset.roomId;
         const container = document.querySelector(`.guest-occupants[data-room-id="${CSS.escape(roomId)}"]`);
         if (!container) return;
@@ -71,11 +71,26 @@
             counts.querySelector(`[name="soTreEmDuoi6_${CSS.escape(roomId)}"]`),
             counts.querySelector(`[name="soTreEmTu6Tuoi_${CSS.escape(roomId)}"]`)
         ];
+        const capacity = Math.max(1, parseInt(counts.dataset.capacity || '20', 10) || 20);
         const update = () => {
             const values = inputs.map((input, i) => input
-                ? Math.max(i === 0 ? 1 : 0, Math.min(20, parseInt(input.value || (i === 0 ? '1' : '0'), 10) || 0))
+                ? Math.max(i === 0 ? 1 : 0, Math.min(i === 0 ? capacity : 2, parseInt(input.value || (i === 0 ? '1' : '0'), 10) || 0))
                 : 0);
+            if (values[1] + values[2] > 2) {
+                const changed = document.activeElement === inputs[1] ? 1 : 2;
+                values[changed] = Math.max(0, 2 - values[changed === 1 ? 2 : 1]);
+            }
+            inputs.forEach((input, i) => { if (input) input.value = values[i]; });
+            const total = values[0] + values[1] + values[2];
+            const withinLimit = values[0] <= capacity && total <= capacity + 2;
+            const existingNote = container.querySelector('.occupancy-summary');
+            if (existingNote) existingNote.remove();
             render(container, values, roomId);
+            const summary = document.createElement('div');
+            summary.className = `occupancy-summary${withinLimit ? '' : ' is-invalid'}`;
+            summary.textContent = 'Tổng ' + total + ' khách · sức chứa ' + capacity + ' khách + tối đa 2 trẻ' + (withinLimit ? '' : ' — vui lòng giảm số khách.');
+            container.prepend(summary);
+            inputs.forEach(input => input?.setCustomValidity(withinLimit ? '' : `Tối đa ${capacity} người lớn và 2 trẻ bổ sung cho phòng này.`));
         };
         inputs.filter(Boolean).forEach(input => ['input', 'change'].forEach(event => input.addEventListener(event, update)));
         update();

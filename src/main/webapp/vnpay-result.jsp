@@ -17,11 +17,12 @@
     <c:if test="${not empty payment}">
         <dl class="facts payment-result-facts">
             <div><dt>Mã đơn</dt><dd><c:out value="${payment.datPhong.maDatPhong}"/></dd></div>
+            <div><dt>Mã thanh toán VNPay</dt><dd><strong>VNP-<c:out value="${payment.id}"/></strong></dd></div>
             <div><dt>Số tiền giao dịch</dt><dd><fmt:formatNumber value="${payment.tienThanhToan}" groupingUsed="true"/> ₫</dd></div>
             <div><dt>Trạng thái giao dịch</dt><dd><c:out value="${payment.trangThai}"/></dd></div>
         </dl>
         <div class="heading-actions">
-            <a class="btn btn-primary" href="${ctx}/dat-phong?action=chiTiet&amp;id=${payment.datPhong.id}">Quay lại đơn đặt phòng</a>
+            <a class="btn btn-primary" href="${ctx}/dat-phong?action=chiTiet&amp;id=${payment.datPhong.id}">Quay lại đơn đặt phòng / tiếp tục check-out</a>
         </div>
     </c:if>
     <c:if test="${empty payment}">

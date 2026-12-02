@@ -752,6 +752,7 @@
 
                     <form action="${pageContext.request.contextPath}/so-do-phong" method="get" id="filterForm">
                         <input type="hidden" name="building" value="${selectedBuildingCode}">
+                        <c:if test="${not empty filterError}"><div class="alert alert-danger" role="alert" style="grid-column:1/-1;margin:0 0 8px"><c:out value="${filterError}"/></div></c:if>
 
                         <div class="filter-grid">
                             <div class="filter-group">
@@ -1113,7 +1114,7 @@
         </div>
     </aside>
 
-    <script src="${pageContext.request.contextPath}/js/booking-occupants.js?v=20261202-1"></script>
+                    <script src="${pageContext.request.contextPath}/js/booking-occupants.js?v=20261202-3"></script>
     <!-- Script điều khiển Right Drawer & Tương tác -->
     <script>
         let drawerHoldTimer = null;

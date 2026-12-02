@@ -479,9 +479,10 @@ public class DatPhongRepository {
             int sucChua = p.getLoaiPhong().getLoaiGiuong().getSucChua();
             if (pyc.soTreEmDuoi6() + pyc.soTreEmTu6Tuoi() > 2)
                 throw new NghiepVuException("Mỗi phòng chỉ nhận tối đa 2 trẻ em dưới 12 tuổi.");
-            if (pyc.soNguoiLon() + pyc.soTreEmTu6Tuoi() > sucChua)
-                throw new NghiepVuException("Phòng " + p.getMaPhong() + " chỉ chứa tối đa " + sucChua
-                        + " người (người lớn + trẻ từ 6 tuổi).");
+            int tongKhach = pyc.soNguoiLon() + pyc.soTreEmDuoi6() + pyc.soTreEmTu6Tuoi();
+            if (pyc.soNguoiLon() > sucChua || tongKhach > sucChua + 2)
+                throw new NghiepVuException("Phòng " + p.getMaPhong() + " cho tối đa " + sucChua
+                        + " người lớn và thêm không quá 2 trẻ em (tổng tối đa " + (sucChua + 2) + " khách).");
             if (phongBiTrung(s, p.getId(), yc.ngayNhan(), yc.ngayTra()))
                 throw new NghiepVuException("Phòng " + p.getMaPhong() + " đã có người đặt trong khoảng thời gian này.");
 
@@ -529,7 +530,8 @@ public class DatPhongRepository {
         dp.setGiamGia(giamGia);
         dp.setPhiDichVu(phiDichVu);
         dp.setTongTien(tong);
-        dp.setTienCoc(tong.multiply(TY_LE_COC).setScale(0, RoundingMode.HALF_UP));
+        // Tiền cọc chỉ tính trên tiền phòng gốc; không cộng phụ thu và không trừ voucher.
+        dp.setTienCoc(tienPhong.multiply(TY_LE_COC).setScale(0, RoundingMode.HALF_UP));
 
         luuDatPhong(s, dp);
         Map<Long, DatPhongChiTiet> chiTietTheoPhong = new HashMap<>();
@@ -556,7 +558,8 @@ public class DatPhongRepository {
     public LichSuDatPhong huyDatPhong(Long idDatPhong, String loaiHuy, String ghiChu) {
         if (!DatPhong.KHACH_HUY.equals(loaiHuy) && !DatPhong.KHACH_SAN_HUY.equals(loaiHuy))
             throw new NghiepVuException("Loại hủy không hợp lệ.");
-        if (ghiChu != null && ghiChu.length() > 500) throw new NghiepVuException("Ghi chú tối đa 500 ký tự.");
+        if (ghiChu == null || ghiChu.isBlank()) throw new NghiepVuException("Vui lòng ghi rõ lý do hủy đơn đặt phòng.");
+        if (ghiChu.length() > 255) throw new NghiepVuException("Lý do hủy tối đa 255 ký tự.");
 
         Transaction tx = null;
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
@@ -647,10 +650,15 @@ public class DatPhongRepository {
             if (checkIn) {
                 if (!DatPhongChiTiet.DA_XAC_NHAN.equals(current))
                     throw new NghiepVuException("Chỉ check-in được đơn đã xác nhận thanh toán cọc.");
+                LocalDateTime now = LocalDateTime.now();
+                LocalDateTime createdAt = s.createQuery(
+                                "select min(l.thoiGianDatPhong) from LichSuDatPhong l where l.datPhong.id = :id", LocalDateTime.class)
+                        .setParameter("id", dp.getId()).uniqueResult();
+                if (createdAt != null && !now.isAfter(createdAt))
+                    throw new NghiepVuException("Thời gian check-in phải sau thời gian tạo đơn.");
                 // Nhân viên có thể cho khách nhận phòng sớm trong đúng ngày đến;
                 // chỉ chặn check-in nếu ngày nhận phòng vẫn còn ở tương lai.
                 if (dp.getThoiGianNhanPhong() != null) {
-                    LocalDateTime now = LocalDateTime.now();
                     if (now.isBefore(dp.getThoiGianNhanPhong().minusHours(1)))
                         throw new NghiepVuException("Check-in tiêu chuẩn lúc 14:00; chỉ nhận sớm tối đa từ 13:00.");
                     if (now.isAfter(dp.getThoiGianNhanPhong().plusHours(1)))
@@ -662,6 +670,9 @@ public class DatPhongRepository {
             } else {
                 if (!DatPhongChiTiet.KHACH_DANG_O.equals(current))
                     throw new NghiepVuException("Phòng này chưa check-in hoặc đã check-out.");
+                LocalDateTime now = LocalDateTime.now();
+                if (ct.getThoiGianCheckIn() == null || !now.isAfter(ct.getThoiGianCheckIn()))
+                    throw new NghiepVuException("Thời gian check-out phải sau thời gian check-in thực tế.");
                 Long invoices = s.createQuery("select count(h.id) from HoaDon h where h.datPhong.id = :id", Long.class)
                         .setParameter("id", dp.getId()).getSingleResult();
                 if (invoices == null || invoices == 0)
@@ -676,10 +687,13 @@ public class DatPhongRepository {
                                 """, BigDecimal.class).setParameter("id", dp.getId()).getSingleResult();
                 BigDecimal tongPhaiThu = (dp.getTongTien() == null ? BigDecimal.ZERO : dp.getTongTien())
                         .add(dichVu == null ? BigDecimal.ZERO : dichVu);
-                if (daThu == null || daThu.compareTo(tongPhaiThu) < 0)
-                    throw new NghiepVuException("Chưa thể checkout: cần lập hóa đơn và thu đủ số dư đơn trước.");
+                if (daThu == null || daThu.compareTo(tongPhaiThu) < 0) {
+                    BigDecimal conThieu = tongPhaiThu.subtract(daThu == null ? BigDecimal.ZERO : daThu).max(BigDecimal.ZERO);
+                    throw new NghiepVuException("Chưa thể check-out: cần lập hóa đơn và ghi nhận thanh toán đủ. Đơn còn thiếu "
+                            + String.format(java.util.Locale.forLanguageTag("vi-VN"), "%,.0f", conThieu) + " ₫.");
+                }
                 ct.setTrangThai(DatPhongChiTiet.DA_TRA_PHONG);
-                ct.setThoiGianCheckOut(LocalDateTime.now());
+                ct.setThoiGianCheckOut(now);
                 if (Phong.DANG_O.equals(ct.getPhong().getTrangThai())) {
                     ct.getPhong().setTrangThai(Phong.CAN_DON);
                     Long existingCleaningTask = s.createQuery("""

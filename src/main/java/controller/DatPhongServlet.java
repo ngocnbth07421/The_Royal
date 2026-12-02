@@ -112,11 +112,20 @@ public class DatPhongServlet extends HttpServlet {
             if (id == null) throw new NghiepVuException("Thiếu mã đơn đặt phòng.");
             DatPhong dp = service.layChiTiet(id);
             req.setAttribute("datPhong", dp);
+            java.time.format.DateTimeFormatter displayTime = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+            if (dp.getThoiGianNhanPhong() != null)
+                req.setAttribute("thoiGianNhanPhongHienThi", dp.getThoiGianNhanPhong().format(displayTime));
+            if (dp.getThoiGianTraPhong() != null)
+                req.setAttribute("thoiGianTraPhongHienThi", dp.getThoiGianTraPhong().format(displayTime));
             LichSuDatPhong history = service.layLichSuDatPhong(id);
             req.setAttribute("lichSuDatPhong", history);
-            if (history != null && history.getThoiGianDatPhong() != null)
+            if (history != null && history.getThoiGianDatPhong() != null) {
                 req.setAttribute("paymentDeadline", history.getThoiGianDatPhong().plusMinutes(30).toString());
+                req.setAttribute("thoiGianDatPhongHienThi", history.getThoiGianDatPhong()
+                        .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
+            }
             req.setAttribute("lichSuDichVu", new repository.SuDungDichVuRepository().getBookingServiceHistory(id));
+            req.setAttribute("dsGiaoDich", new repository.ThanhToanRepository().findByBookingId(id));
             BigDecimal daThanhToan = dp.getTienThanhToan() == null ? BigDecimal.ZERO : dp.getTienThanhToan();
             BigDecimal tienCocConThieu = (dp.getTienCoc() == null ? BigDecimal.ZERO : dp.getTienCoc())
                     .subtract(daThanhToan).max(BigDecimal.ZERO);

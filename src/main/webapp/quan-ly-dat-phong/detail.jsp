@@ -6,6 +6,7 @@
 <%@ include file="/layout/header.jspf" %>
 <fmt:setLocale value="vi_VN"/>
 
+<div class="booking-detail-page">
 <div class="page-heading">
     <div>
         <div class="eyebrow">CHI TIẾT ĐƠN ĐẶT PHÒNG</div>
@@ -22,12 +23,28 @@
         <dl class="facts">
             <div><dt>Khách hàng</dt><dd><c:out value="${datPhong.khachHang.hoTen}"/></dd></div>
             <div><dt>Số điện thoại</dt><dd><c:out value="${datPhong.khachHang.soDienThoai}"/></dd></div>
-            <div><dt>Thời gian đặt</dt><dd><c:out value="${lichSuDatPhong.thoiGianDatPhong}" default="—"/></dd></div>
-            <div><dt>Nhận phòng</dt><dd>${datPhong.thoiGianNhanPhong.toLocalDate()} lúc ${datPhong.thoiGianNhanPhong.toLocalTime()}</dd></div>
-            <div><dt>Trả phòng</dt><dd>${datPhong.thoiGianTraPhong.toLocalDate()} lúc ${datPhong.thoiGianTraPhong.toLocalTime()}</dd></div>
+            <div><dt>Thời gian đặt</dt><dd><c:out value="${thoiGianDatPhongHienThi}" default="—"/></dd></div>
+            <div><dt>Nhận phòng</dt><dd><c:out value="${thoiGianNhanPhongHienThi}"/></dd></div>
+            <div><dt>Trả phòng</dt><dd><c:out value="${thoiGianTraPhongHienThi}"/></dd></div>
             <div><dt>Số đêm</dt><dd>${datPhong.soDem}</dd></div>
         </dl>
     </div>
+
+    <c:if test="${not empty dsGiaoDich}">
+        <div>
+            <h3 class="section-title" style="margin-top:0">Giao dịch thanh toán</h3>
+            <div class="table-panel"><div class="table-scroll"><table>
+                <thead><tr><th>Mã thanh toán</th><th>Phương thức</th><th class="num">Số tiền</th><th>Thời gian</th><th>Trạng thái xác nhận</th></tr></thead>
+                <tbody><c:forEach var="gd" items="${dsGiaoDich}"><tr>
+                    <td><strong><c:choose><c:when test="${gd.phuongThucThanhToan eq 'VNPay'}">VNP-${gd.id}</c:when><c:otherwise>PAY-${gd.id}</c:otherwise></c:choose></strong></td>
+                    <td><c:out value="${gd.phuongThucThanhToan}"/></td>
+                    <td class="num"><fmt:formatNumber value="${gd.tienThanhToan}" groupingUsed="true"/> ₫</td>
+                    <td><c:out value="${gd.thoiGianThanhToan.toLocalDate()}"/> lúc <c:out value="${gd.thoiGianThanhToan.toLocalTime()}"/></td>
+                    <td><c:out value="${gd.trangThai}"/></td>
+                </tr></c:forEach></tbody>
+            </table></div></div>
+        </div>
+    </c:if>
 
     <div>
         <h3 class="section-title" style="margin-top:0">Phòng đã đặt</h3>
@@ -43,8 +60,8 @@
                             <td class="num">${ct.soNguoiLon}</td>
                             <td class="num">${ct.soTreEmDuoi6}</td>
                             <td class="num">${ct.soTreEmTu6Tuoi}</td>
-                            <td><c:out value="${ct.thoiGianCheckIn}" default="—"/></td>
-                            <td><c:out value="${ct.thoiGianCheckOut}" default="—"/></td>
+                            <td><c:choose><c:when test="${not empty ct.thoiGianCheckIn}"><c:out value="${ct.thoiGianCheckIn.toLocalDate()}"/> lúc <c:out value="${ct.thoiGianCheckIn.toLocalTime()}"/></c:when><c:otherwise>—</c:otherwise></c:choose></td>
+                            <td><c:choose><c:when test="${not empty ct.thoiGianCheckOut}"><c:out value="${ct.thoiGianCheckOut.toLocalDate()}"/> lúc <c:out value="${ct.thoiGianCheckOut.toLocalTime()}"/></c:when><c:otherwise>—</c:otherwise></c:choose></td>
                             <td>
                                 <c:choose>
                                     <c:when test="${ct.trangThai eq 'Chưa xác nhận' or ct.trangThai eq 'CHUA_XAC_NHAN'}"><span class="status status-warning"><span class="status-dot"></span>Chưa xác nhận</span></c:when>
@@ -118,6 +135,13 @@
         </div>
         <c:if test="${datPhong.trangThai eq 'Khách đang ở'}">
             <a class="btn btn-primary" href="${ctx}/hoa-don?id=${datPhong.id}"><i class='bx bx-receipt'></i> Lập / xem hóa đơn trước checkout</a>
+            <p class="payment-guidance">Check-out chỉ thực hiện được sau khi lập hóa đơn và thanh toán đủ số dư của đơn.</p>
+        </c:if>
+        <c:if test="${datPhong.trangThai eq 'Chưa xác nhận'}">
+            <p class="payment-guidance is-pending">Đơn đang chờ xác nhận. Cần thanh toán đủ tiền cọc trước hạn hiển thị để hệ thống xác nhận đơn và mở check-in.</p>
+        </c:if>
+        <c:if test="${datPhong.trangThai eq 'Đã xác nhận'}">
+            <p class="payment-guidance is-paid">Đơn đã xác nhận thanh toán cọc, có thể check-in theo thời gian nhận phòng.</p>
         </c:if>
         <c:if test="${coTheThanhToanCoc}">
             <c:if test="${datPhong.trangThai eq 'Chưa xác nhận'}"><p class="policy-banner">Đơn cần thanh toán trong 30 phút kể từ lúc tạo. Thời hạn: <strong data-payment-deadline="<c:out value='${paymentDeadline}'/>">đang tính…</strong></p></c:if>
@@ -138,7 +162,7 @@
             <div class="policy-text">
                 <b>Thông tin hủy đơn</b>
                 <p>Thời gian đặt: <strong>${lichSuHuy.thoiGianDatPhong}</strong>. Số tiền giao dịch: <strong><fmt:formatNumber value="${lichSuHuy.soTienGiaoDich}" groupingUsed="true"/> ₫</strong>.
-                    <c:if test="${not empty lichSuHuy.ghiChu}"> Ghi chú: <c:out value="${lichSuHuy.ghiChu}"/></c:if></p>
+                    <c:if test="${not empty lichSuHuy.ghiChu}"> Lý do hủy: <c:out value="${lichSuHuy.ghiChu}"/></c:if></p>
             </div>
         </div>
     </c:if>
@@ -163,15 +187,16 @@
                     </select>
                 </div>
                 <div class="form-group full">
-                    <label for="ghiChu">Ghi chú <span class="field-hint">(tối đa 255 ký tự)</span></label>
-                    <textarea id="ghiChu" name="ghiChu" maxlength="255"></textarea>
+                    <label for="ghiChu">Lý do hủy đơn <span class="field-hint">(bắt buộc, tối đa 255 ký tự)</span></label>
+                    <textarea id="ghiChu" name="ghiChu" maxlength="255" required placeholder="Nêu rõ lý do hủy đơn đặt phòng"></textarea>
                 </div>
             </div>
-            <div class="action-bar end" style="margin-top:18px">
+            <div class="action-bar end booking-cancel-actions" style="margin-top:18px">
                 <button class="btn btn-danger" type="submit"><i class='bx bx-x-circle'></i> Hủy đơn đặt phòng</button>
             </div>
         </form>
     </c:if>
+</div>
 </div>
 
 <script>

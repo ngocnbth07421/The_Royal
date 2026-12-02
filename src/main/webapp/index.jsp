@@ -246,7 +246,7 @@
                 <label class="form-label" for="taiKhoan">Email hoặc Số điện thoại</label>
                 <i class='bx bx-user'></i>
                 <input type="text" id="taiKhoan" name="taiKhoan" class="form-input"
-                       placeholder="Email, Số điện thoại hoặc Mã NV" required autofocus>
+                        required autofocus>
             </div>
 
             <div class="input-group">

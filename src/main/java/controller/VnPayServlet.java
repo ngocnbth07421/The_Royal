@@ -96,7 +96,7 @@ public class VnPayServlet extends HttpServlet {
         fields.put("vnp_Amount", payment.getTienThanhToan().multiply(BigDecimal.valueOf(100)).toBigIntegerExact().toString());
         fields.put("vnp_CurrCode", "VND");
         fields.put("vnp_TxnRef", payment.getId().toString());
-        fields.put("vnp_OrderInfo", "Thanh toan coc don " + payment.getDatPhong().getMaDatPhong());
+        fields.put("vnp_OrderInfo", "Thanh toan VNP-" + payment.getId() + " don " + payment.getDatPhong().getMaDatPhong());
         fields.put("vnp_OrderType", "other");
         fields.put("vnp_Locale", "vn");
         fields.put("vnp_ReturnUrl", config.returnUrl());

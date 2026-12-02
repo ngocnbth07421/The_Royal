@@ -51,7 +51,6 @@ public class HomeServlet extends HttpServlet {
         List<Tang> listTang = tangRepository.getAll();
         List<LoaiPhong> listLoaiPhong = loaiPhongRepository.getAll();
         List<Phong> allRooms = phongRepository.getAll();
-        Map<Long, String> bookingRoomStatuses = phongRepository.getBookingRoomStatuses();
         List<TienNghiPhong> allTienNghi = tienNghiPhongRepository.getAll();
 
         Map<Long, ToaNha> mapToaNha = new HashMap<>();
@@ -62,6 +61,44 @@ public class HomeServlet extends HttpServlet {
 
         Map<Long, LoaiPhong> mapLoaiPhong = new HashMap<>();
         for (LoaiPhong lp : listLoaiPhong) mapLoaiPhong.put(lp.getIdLoaiPhong(), lp);
+
+        // Đọc tham số trước khi tính trạng thái để ngày lọc cũng ảnh hưởng sơ đồ.
+        String selectedBuildingCode = req.getParameter("building");
+        if (selectedBuildingCode == null || selectedBuildingCode.isEmpty()) {
+            selectedBuildingCode = listToaNha.isEmpty() ? null : listToaNha.get(0).getMaToaNha();
+        }
+        String filterTangStr = req.getParameter("tang");
+        String filterLoaiPhongStr = req.getParameter("loaiPhong");
+        String filterTrangThai = req.getParameter("trangThai");
+        String filterView = req.getParameter("view");
+        String searchKeyword = req.getParameter("search");
+        String checkInDate = req.getParameter("checkInDate");
+        String checkOutDate = req.getParameter("checkOutDate");
+        LocalDate selectedCheckIn = null;
+        LocalDate selectedCheckOut = null;
+        String filterError = null;
+        if ((checkInDate != null && !checkInDate.isBlank()) || (checkOutDate != null && !checkOutDate.isBlank())) {
+            try {
+                if (checkInDate == null || checkInDate.isBlank() || checkOutDate == null || checkOutDate.isBlank()) {
+                    filterError = "Vui lòng chọn cả ngày nhận và ngày trả để lọc tình trạng phòng theo thời gian.";
+                } else {
+                    selectedCheckIn = LocalDate.parse(checkInDate);
+                    selectedCheckOut = LocalDate.parse(checkOutDate);
+                    if (!selectedCheckOut.isAfter(selectedCheckIn)) {
+                        filterError = "Ngày trả phải sau ngày nhận phòng.";
+                        selectedCheckIn = null;
+                        selectedCheckOut = null;
+                    }
+                }
+            } catch (DateTimeParseException e) {
+                filterError = "Ngày nhận hoặc ngày trả không hợp lệ.";
+                selectedCheckIn = null;
+                selectedCheckOut = null;
+            }
+        }
+        Map<Long, String> bookingRoomStatuses = selectedCheckIn != null
+                ? phongRepository.getBookingRoomStatuses(selectedCheckIn, selectedCheckOut)
+                : phongRepository.getBookingRoomStatuses();
 
         // Đếm trạng thái phòng
         long countReady = 0;
@@ -77,6 +114,12 @@ public class HomeServlet extends HttpServlet {
             if (bookingStatus != null && !Phong.BAO_TRI.equalsIgnoreCase(p.getTrangThai())
                     && !Phong.CAN_DON.equalsIgnoreCase(p.getTrangThai())) {
                 p.setTrangThai(bookingStatus);
+            } else if (bookingStatus == null && !Phong.BAO_TRI.equalsIgnoreCase(p.getTrangThai())
+                    && !Phong.CAN_DON.equalsIgnoreCase(p.getTrangThai())
+                    && ("GIU_CHO".equalsIgnoreCase(p.getTrangThai()) || "Giữ chỗ".equalsIgnoreCase(p.getTrangThai())
+                    || Phong.DANG_O.equalsIgnoreCase(p.getTrangThai()) || "Đang ở".equalsIgnoreCase(p.getTrangThai()))) {
+                // Avoid stale reservation/occupancy states from hiding an available room in filters.
+                p.setTrangThai(Phong.SAN_SANG);
             }
             String tt = p.getTrangThai();
             if ("SAN_SANG".equalsIgnoreCase(tt) || "Sẵn sàng".equalsIgnoreCase(tt)) countReady++;
@@ -87,19 +130,6 @@ public class HomeServlet extends HttpServlet {
         }
 
         // Đọc các tham số bộ lọc và tìm kiếm
-        String selectedBuildingCode = req.getParameter("building");
-        if (selectedBuildingCode == null || selectedBuildingCode.isEmpty()) {
-            selectedBuildingCode = listToaNha.isEmpty() ? null : listToaNha.get(0).getMaToaNha();
-        }
-
-        String filterTangStr = req.getParameter("tang");
-        String filterLoaiPhongStr = req.getParameter("loaiPhong");
-        String filterTrangThai = req.getParameter("trangThai");
-        String filterView = req.getParameter("view");
-        String searchKeyword = req.getParameter("search");
-        String checkInDate = req.getParameter("checkInDate");
-        String checkOutDate = req.getParameter("checkOutDate");
-
         // Tìm id tòa nhà đang chọn
         Long selectedBuildingId = null;
         for (ToaNha tn : listToaNha) {
@@ -227,6 +257,7 @@ public class HomeServlet extends HttpServlet {
         req.setAttribute("searchKeyword", searchKeyword);
         req.setAttribute("checkInDate", checkInDate);
         req.setAttribute("checkOutDate", checkOutDate);
+        req.setAttribute("filterError", filterError);
 
         req.setAttribute("pagedRooms", pagedRooms);
         req.setAttribute("matrixFloors", matrixFloors);

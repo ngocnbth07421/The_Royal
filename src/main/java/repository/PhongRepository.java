@@ -7,6 +7,7 @@ import util.HibernateConfig;
 
 import java.util.List;
 import entity.DatPhongChiTiet;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
@@ -82,26 +83,39 @@ public class PhongRepository {
 
     /** Trạng thái vận hành suy ra từ các đơn còn hiệu lực để sơ đồ phòng phản ánh booking mới ngay. */
     public Map<Long, String> getBookingRoomStatuses() {
+        return getBookingRoomStatuses(null, null);
+    }
+
+    /** Trả trạng thái phòng theo khoảng ngày được chọn trên sơ đồ. */
+    public Map<Long, String> getBookingRoomStatuses(LocalDate checkIn, LocalDate checkOut) {
         try (Session session = getSession()) {
-            List<Object[]> rows = session.createQuery("""
+            boolean byDateRange = checkIn != null && checkOut != null;
+            String hql = """
                     SELECT ct.phong.id, ct.trangThai, dp.thoiGianNhanPhong, dp.thoiGianTraPhong
                     FROM DatPhongChiTiet ct JOIN ct.datPhong dp
                     WHERE ct.trangThai IN :active
-                    ORDER BY dp.thoiGianNhanPhong DESC
-                    """, Object[].class)
-                    .setParameter("active", List.of(DatPhongChiTiet.TAM_GIU,
-                            DatPhongChiTiet.CHUA_XAC_NHAN, DatPhongChiTiet.DA_XAC_NHAN, DatPhongChiTiet.KHACH_DANG_O))
-                    .getResultList();
+                    """;
+            if (byDateRange) hql += " AND dp.thoiGianNhanPhong < :checkOut AND dp.thoiGianTraPhong > :checkIn";
+            hql += " ORDER BY dp.thoiGianNhanPhong DESC";
+            var query = session.createQuery(hql, Object[].class)
+                    .setParameter("active", List.of(DatPhongChiTiet.TAM_GIU, DatPhongChiTiet.CHUA_XAC_NHAN,
+                            DatPhongChiTiet.DA_XAC_NHAN, DatPhongChiTiet.KHACH_DANG_O,
+                            "TAM_GIU", "CHUA_XAC_NHAN", "DA_XAC_NHAN", "KHACH_DANG_O"));
+            if (byDateRange) query.setParameter("checkIn", checkIn.atTime(14, 0))
+                    .setParameter("checkOut", checkOut.atTime(12, 0));
+            List<Object[]> rows = query.getResultList();
             LocalDateTime now = LocalDateTime.now();
             Map<Long, String> result = new HashMap<>();
             for (Object[] row : rows) {
                 Long roomId = (Long) row[0];
                 String bookingStatus = (String) row[1];
-                LocalDateTime end = (LocalDateTime) row[3];
-                if (end == null || !end.isAfter(now)) continue;
-                String operational = DatPhongChiTiet.KHACH_DANG_O.equals(bookingStatus)
-                        && !now.isBefore((LocalDateTime) row[2]) ? Phong.DANG_O : "GIU_CHO";
-                // A current stay takes precedence over a later reservation for the same room.
+                String operational;
+                if (DatPhongChiTiet.KHACH_DANG_O.equals(bookingStatus) || "KHACH_DANG_O".equals(bookingStatus)) {
+                    operational = byDateRange || !now.isBefore((LocalDateTime) row[2]) ? Phong.DANG_O : "GIU_CHO";
+                } else {
+                    operational = "GIU_CHO";
+                }
+                // An occupied stay takes precedence over another reservation for the same room.
                 if (!Phong.DANG_O.equals(result.get(roomId)) || Phong.DANG_O.equals(operational))
                     result.put(roomId, operational);
             }

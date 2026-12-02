@@ -62,6 +62,16 @@ public class ThanhToanRepository {
         }
     }
 
+    public List<ThanhToan> findByBookingId(Long bookingId) {
+        try (Session session = getSession()) {
+            return session.createQuery("""
+                    select tt from ThanhToan tt
+                    where tt.datPhong.id = :bookingId
+                    order by tt.thoiGianThanhToan desc, tt.id desc
+                    """, ThanhToan.class).setParameter("bookingId", bookingId).list();
+        }
+    }
+
     public List<DatPhong> findAllDatPhong() {
         try (Session session = getSession()) {
             return session.createQuery(
@@ -218,8 +228,8 @@ public class ThanhToanRepository {
             LocalDateTime bookingCreated = session.createQuery(
                             "select min(l.thoiGianDatPhong) from LichSuDatPhong l where l.datPhong.id = :id", LocalDateTime.class)
                     .setParameter("id", tt.getDatPhong().getId()).uniqueResult();
-            if (thanhCong && ((initiatedAt != null && completedAt.isAfter(initiatedAt.plusMinutes(15)))
-                    || (bookingCreated != null && completedAt.isAfter(bookingCreated.plusMinutes(30)))
+            if (thanhCong && ((initiatedAt != null && !completedAt.isBefore(initiatedAt.plusMinutes(15)))
+                    || (bookingCreated != null && !completedAt.isBefore(bookingCreated.plusMinutes(30)))
                     || (booking != null && !DatPhong.CHUA_XAC_NHAN.equals(booking.getTrangThai())
                         && !DatPhong.DA_XAC_NHAN.equals(booking.getTrangThai())))) {
                 tt.setTrangThai("Thất bại");
