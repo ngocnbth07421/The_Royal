@@ -13,7 +13,7 @@
         <th>ID khách hàng</th>
         <th>Điểm</th>
         <th>Bình luận</th>
-        <th>Bị ẩn</th>
+        <th>Trạng thái</th>
         <th>Lý do ẩn</th>
         <th>Hành động</th>
     </tr></thead><tbody>
@@ -28,14 +28,23 @@
         </td>
         <td align="center">${dg.diemDanhGia} </td>
         <td>${dg.binhLuan}</td>
-        <td align="center">${dg.biAn ? 'Đang ẩn' : 'Hiển thị'}</td>
-        <td>${dg.lyDoAn}</td>
+        <td align="center">
+            <span class="badge ${dg.biAn ? 'bg-secondary' : 'bg-success'}">${dg.biAn ? 'Bị ẩn' : 'Hiển thị'}</span>
+        </td>
+        <td>${dg.biAn ? dg.lyDoAn : '—'}</td>
         <td>
-            <form method="post" action="${pageContext.request.contextPath}/quan-ly-danh-gia/hide" style="display:inline-flex;gap:6px;align-items:center">
+            <form method="post" action="${pageContext.request.contextPath}/quan-ly-danh-gia/hide" class="review-hide-form d-flex gap-2 align-items-center">
                 <input type="hidden" name="id" value="${dg.idDanhGia}">
                 <input type="hidden" name="hidden" value="${not dg.biAn}">
-                <c:if test="${not dg.biAn}"><input type="text" name="lyDoAn" placeholder="Lý do ẩn" maxlength="255" required></c:if>
-                <button class="btn btn-sm ${dg.biAn ? 'btn-success' : 'btn-warning'}" type="submit">${dg.biAn ? 'Hiện lại' : 'Ẩn'}</button>
+                <c:choose>
+                    <c:when test="${dg.biAn}">
+                        <button class="btn btn-sm btn-success" type="submit">Hiện lại</button>
+                    </c:when>
+                    <c:otherwise>
+                        <input class="form-control form-control-sm review-hide-reason d-none" type="text" name="lyDoAn" placeholder="Nhập lý do ẩn" maxlength="255" required>
+                        <button class="btn btn-sm btn-warning review-hide-button" type="button">Ẩn</button>
+                    </c:otherwise>
+                </c:choose>
             </form>
         </td>
     </tr>
@@ -46,4 +55,18 @@
 </tbody></table>
 </div></div></div>
 </div>
+<script>
+document.querySelectorAll('.review-hide-button').forEach(function (button) {
+    button.addEventListener('click', function () {
+        const form = button.closest('.review-hide-form');
+        const reason = form.querySelector('.review-hide-reason');
+        reason.classList.remove('d-none');
+        button.type = 'submit';
+        button.textContent = 'Xác nhận ẩn';
+        button.classList.remove('btn-warning');
+        button.classList.add('btn-danger');
+        reason.focus();
+    });
+});
+</script>
 <%@ include file="/layout/footer.jspf" %>

@@ -41,7 +41,7 @@ public class AuthServlet extends HttpServlet {
             if (session != null) {
                 session.invalidate();
             }
-            resp.sendRedirect(req.getContextPath() + "/index.jsp?msg=logged_out");
+            resp.sendRedirect(req.getContextPath() + "/khach-hang?msg=logged_out");
             return;
         }
         req.setCharacterEncoding("UTF-8");
@@ -148,7 +148,17 @@ resp.sendRedirect(req.getContextPath() + "/index.jsp");
         session.setAttribute("currentKhachHang", currentKh);
         session.setAttribute("currentRole", vaiTro);
 
-        resp.sendRedirect(req.getContextPath() + "/trang-chu");
+        if (currentKh != null) {
+            Object pendingBooking = session.getAttribute("pendingCustomerBooking");
+            if (pendingBooking instanceof String target && target.startsWith("/dat-phong?action=formDat&")) {
+                session.removeAttribute("pendingCustomerBooking");
+                resp.sendRedirect(req.getContextPath() + target);
+                return;
+            }
+            resp.sendRedirect(req.getContextPath() + "/khach-hang");
+        } else {
+            resp.sendRedirect(req.getContextPath() + "/trang-chu");
+        }
     }
 
     /**

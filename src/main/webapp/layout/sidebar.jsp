@@ -38,6 +38,11 @@
             <i class='bx bx-layer'></i> <span>Danh mục loại phòng</span>
         </a>
         <c:if test="${sessionScope.currentRole.maVaiTro == 'ADMIN' or sessionScope.currentRole.maVaiTro == 'QUAN_LY'}">
+            <a href="${pageContext.request.contextPath}/quan-ly-nhiem-vu-don-phong/view" class="nav-item ${activeMenu == 'nhiem-vu-don-phong' ? 'active' : ''}">
+                <i class='bx bx-brush'></i> <span>Quản lý dọn phòng</span>
+            </a>
+        </c:if>
+        <c:if test="${sessionScope.currentRole.maVaiTro == 'ADMIN' or sessionScope.currentRole.maVaiTro == 'QUAN_LY'}">
             <a href="${pageContext.request.contextPath}/quan-ly-nhan-vien/view" class="nav-item ${activeMenu == 'nhan-vien' ? 'active' : ''}">
                 <i class='bx bx-id-card'></i> <span>Quản lý nhân viên</span>
             </a>

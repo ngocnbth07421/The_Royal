@@ -8,8 +8,10 @@
 <main class="container-fluid py-3" style="max-width:1600px">
     <c:if test="${param.success eq 'add'}"><div class="alert alert-success">Đã tạo nhiệm vụ dọn phòng.</div></c:if>
     <c:if test="${param.success eq 'delete'}"><div class="alert alert-success">Đã xóa nhiệm vụ.</div></c:if>
+    <c:if test="${param.success eq 'updated'}"><div class="alert alert-success">Đã cập nhật trạng thái và đồng bộ trạng thái dịch vụ/phòng.</div></c:if>
     <c:if test="${param.error eq 'not_found'}"><div class="alert alert-warning">Không tìm thấy nhiệm vụ này.</div></c:if>
     <c:if test="${param.error eq 'save'}"><div class="alert alert-danger">Không lưu được dữ liệu. Hãy kiểm tra liên kết phòng, đặt phòng và nhân viên.</div></c:if>
+    <c:if test="${param.error eq 'status'}"><div class="alert alert-warning">Không cập nhật được nhiệm vụ. Có thể nhiệm vụ đã hoàn tất hoặc đã được giao cho nhân viên khác.</div></c:if>
     <c:if test="${not empty loi}"><div class="alert alert-danger"><c:out value="${loi}"/></div></c:if>
 
     <form class="panel mb-3" method="get" action="${pageContext.request.contextPath}/quan-ly-nhiem-vu-don-phong/view">
@@ -23,7 +25,7 @@
                 <select class="form-select" id="trangThai" name="trangThai">
                     <option value="">Tất cả trạng thái</option>
                     <option value="CHO_XU_LY" ${trangThai eq 'CHO_XU_LY' ? 'selected' : ''}>Chờ xử lý</option>
-                    <option value="DANG_THUC_HIEN" ${trangThai eq 'DANG_THUC_HIEN' ? 'selected' : ''}>Đang thực hiện</option>
+                    <option value="DANG_LAM" ${trangThai eq 'DANG_LAM' ? 'selected' : ''}>Đang làm</option>
                     <option value="HOAN_THANH" ${trangThai eq 'HOAN_THANH' ? 'selected' : ''}>Hoàn thành</option>
                 </select>
             </div>
@@ -36,8 +38,8 @@
 
     <section class="table-panel">
         <div class="panel-head px-3 pt-3">
-            <div><h3><i class="bx bx-brush"></i> Danh sách nhiệm vụ</h3><div class="panel-sub">Có ${listNhiemVu.size()} nhiệm vụ phù hợp</div></div>
-            <a class="btn btn-primary" href="${pageContext.request.contextPath}/quan-ly-nhiem-vu-don-phong/add"><i class="bx bx-plus"></i> Tạo nhiệm vụ</a>
+            <div><h3><i class="bx bx-brush"></i> Danh sách nhiệm vụ</h3><div class="panel-sub">Yêu cầu dọn trong lúc khách lưu trú được ưu tiên trước việc dọn sau check-out · ${listNhiemVu.size()} nhiệm vụ</div></div>
+            <c:if test="${canManageTasks}"><a class="btn btn-primary" href="${pageContext.request.contextPath}/quan-ly-nhiem-vu-don-phong/add"><i class="bx bx-plus"></i> Tạo nhiệm vụ</a></c:if>
         </div>
         <c:choose>
             <c:when test="${empty listNhiemVu}">
@@ -46,20 +48,20 @@
             <c:otherwise>
                 <div class="table-scroll">
                     <table>
-                        <thead><tr><th>Mã nhiệm vụ</th><th>Mã đặt phòng</th><th>Phòng</th><th>Thời gian lưu trú</th><th>Nhân viên phụ trách</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                        <thead><tr><th>Mã nhiệm vụ</th><th>Loại nhiệm vụ</th><th>Mã đặt phòng</th><th>Phòng</th><th>Thời gian lưu trú</th><th>Nhân viên phụ trách</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
                         <tbody>
                         <c:forEach var="task" items="${listNhiemVu}">
                             <tr>
                                 <td><strong>#<c:out value="${task.idNhiemVu}"/></strong></td>
+                                <td><span class="badge ${task.loaiNhiemVu eq 'YEU_CAU_DON_PHONG' ? 'bg-danger' : 'bg-info text-dark'}"><c:choose><c:when test="${task.loaiNhiemVu eq 'YEU_CAU_DON_PHONG'}">Yêu cầu dọn · Ưu tiên</c:when><c:otherwise>Dọn sau check-out</c:otherwise></c:choose></span><c:if test="${task.loaiNhiemVu eq 'YEU_CAU_DON_PHONG' and not empty task.suDungDichVu}"><div class="small text-muted mt-1"><c:out value="${task.suDungDichVu.dichVu.ten_dich_vu}"/></div></c:if></td>
                                 <td><c:out value="${task.datPhongChiTiet.datPhong.maDatPhong}"/></td>
                                 <td><strong><c:out value="${task.phong.maPhong}"/></strong></td>
                                 <td><c:out value="${task.datPhongChiTiet.ngayNhan}"/> – <c:out value="${task.datPhongChiTiet.ngayTra}"/></td>
                                 <td><c:choose><c:when test="${not empty task.nhanVien}"><c:out value="${task.nhanVien.hoTen}"/></c:when><c:otherwise><span class="text-muted">Chưa phân công</span></c:otherwise></c:choose></td>
-                                <td><span class="badge ${task.trangThai eq 'HOAN_THANH' ? 'bg-success' : (task.trangThai eq 'DANG_THUC_HIEN' ? 'bg-primary' : 'bg-warning text-dark')}"><c:choose><c:when test="${task.trangThai eq 'HOAN_THANH'}">Hoàn thành</c:when><c:when test="${task.trangThai eq 'DANG_THUC_HIEN'}">Đang thực hiện</c:when><c:otherwise>Chờ xử lý</c:otherwise></c:choose></span></td>
+                                <td><span class="badge ${task.trangThai eq 'HOAN_THANH' or task.trangThai eq 'Hoàn thành' ? 'bg-success' : (task.trangThai eq 'DANG_LAM' or task.trangThai eq 'DANG_THUC_HIEN' or task.trangThai eq 'Đang làm' ? 'bg-primary' : 'bg-warning text-dark')}"><c:choose><c:when test="${task.trangThai eq 'HOAN_THANH' or task.trangThai eq 'Hoàn thành'}">Hoàn thành</c:when><c:when test="${task.trangThai eq 'DANG_LAM' or task.trangThai eq 'DANG_THUC_HIEN' or task.trangThai eq 'Đang làm'}">Đang làm</c:when><c:otherwise>Chờ xử lý</c:otherwise></c:choose></span></td>
                                 <td><div class="d-flex gap-1">
                                     <a class="btn btn-small btn-ghost" title="Chi tiết" href="${pageContext.request.contextPath}/quan-ly-nhiem-vu-don-phong/detail?id=${task.idNhiemVu}"><i class="bx bx-show"></i></a>
-                                    <a class="btn btn-small btn-outline" title="Cập nhật" href="${pageContext.request.contextPath}/quan-ly-nhiem-vu-don-phong/view-update?id=${task.idNhiemVu}"><i class="bx bx-edit"></i></a>
-                                    <a class="btn btn-small btn-danger" title="Xóa" href="${pageContext.request.contextPath}/quan-ly-nhiem-vu-don-phong/delete?id=${task.idNhiemVu}"><i class="bx bx-trash"></i></a>
+                                    <c:choose><c:when test="${housekeepingMode and task.trangThai ne 'HOAN_THANH' and task.trangThai ne 'Hoàn thành'}"><form method="post" action="${pageContext.request.contextPath}/quan-ly-nhiem-vu-don-phong/status"><input type="hidden" name="id" value="${task.idNhiemVu}"><input type="hidden" name="trangThai" value="DANG_LAM"><button class="btn btn-small btn-outline" type="submit"><c:choose><c:when test="${task.trangThai eq 'DANG_LAM' or task.trangThai eq 'Đang làm'}">Nhận việc</c:when><c:otherwise>Bắt đầu</c:otherwise></c:choose></button></form><form method="post" action="${pageContext.request.contextPath}/quan-ly-nhiem-vu-don-phong/status" onsubmit="return confirm('Xác nhận đã dọn xong?')"><input type="hidden" name="id" value="${task.idNhiemVu}"><input type="hidden" name="trangThai" value="HOAN_THANH"><button class="btn btn-small btn-success" type="submit">Hoàn tất</button></form></c:when><c:when test="${canManageTasks}"><a class="btn btn-small btn-outline" title="Cập nhật" href="${pageContext.request.contextPath}/quan-ly-nhiem-vu-don-phong/view-update?id=${task.idNhiemVu}"><i class="bx bx-edit"></i></a><a class="btn btn-small btn-danger" title="Xóa" href="${pageContext.request.contextPath}/quan-ly-nhiem-vu-don-phong/delete?id=${task.idNhiemVu}"><i class="bx bx-trash"></i></a></c:when></c:choose>
                                 </div></td>
                             </tr>
                         </c:forEach>

@@ -219,10 +219,10 @@
                     <!-- Cột 2: Tiện nghi setup đi kèm -->
                     <div class="card">
                         <h3 style="font-size: 16px; font-weight: 700; color: #222831; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
-                            <i class='bx bx-spa' style="color: #557c56;"></i> Tiện Nghi Đi Kèm Setup Trong Phòng
+                            <i class='bx bx-spa' style="color: #557c56;"></i> Tiện Nghi & Dịch Vụ Miễn Phí Đi Kèm
                         </h3>
                         <p style="font-size: 13px; color: #6b7a70; margin-bottom: 16px;">
-                            Các trang thiết bị và dịch vụ tiện nghi được quản lý thiết lập cho phòng này:
+                            Các tiện nghi và dịch vụ miễn phí được quản lý thiết lập cho phòng này:
                         </p>
 
                         <div style="display: flex; flex-wrap: wrap; gap: 10px;">
@@ -294,25 +294,6 @@
                             <td><a class="btn btn-ghost" href="${pageContext.request.contextPath}/dat-phong?action=chiTiet&id=${ct.datPhong.id}">Chi tiết đơn</a></td>
                         </tr></c:forEach><c:if test="${empty lichDatPhong}"><tr><td colspan="6">Chưa có lịch đặt phòng.</td></tr></c:if></tbody>
                     </table></div>
-                </div>
-
-                <div class="card" style="margin-top:24px; padding:20px;">
-                    <h3 style="margin-bottom:14px; color:#222831;">Dịch vụ đã sử dụng tại phòng này</h3>
-                    <div style="overflow-x:auto"><table class="table" style="width:100%">
-                        <thead><tr><th>Mã đơn</th><th>Dịch vụ</th><th>Số lượng</th><th>Thành tiền</th><th>Thời gian sử dụng</th></tr></thead>
-                        <tbody><c:forEach items="${lichSuDichVuPhong}" var="sdv"><tr>
-                            <td><c:out value="${sdv.datPhongChiTiet.datPhong.maDatPhong}"/></td>
-                            <td><c:out value="${sdv.dichVu.ten_dich_vu}"/></td>
-                            <td><c:out value="${sdv.so_luong}"/></td>
-                            <td><fmt:formatNumber value="${sdv.thanh_tien}" groupingUsed="true"/> ₫</td>
-                            <td><c:out value="${sdv.thoi_gian_su_dung}"/></td>
-                        </tr></c:forEach><c:if test="${empty lichSuDichVuPhong}"><tr><td colspan="5">Phòng chưa có lượt sử dụng dịch vụ được ghi nhận.</td></tr></c:if></tbody>
-                    </table></div>
-                    <h4 style="margin:18px 0 12px; color:#222831;">Dịch vụ khách sạn đang cung cấp</h4>
-                    <div style="display:flex; flex-wrap:wrap; gap:10px">
-                        <c:forEach items="${listDichVuPhong}" var="dv"><span class="amenity-chip"><i class='bx bx-concierge-bell'></i><c:out value="${dv.ten_dich_vu}"/> · <fmt:formatNumber value="${dv.don_gia}" groupingUsed="true"/> ₫</span></c:forEach>
-                        <c:if test="${empty listDichVuPhong}"><span>Hiện chưa có dịch vụ hoạt động.</span></c:if>
-                    </div>
                 </div>
 
                 <div class="card" style="margin-top:24px; padding:20px;">

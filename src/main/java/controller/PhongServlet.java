@@ -109,8 +109,6 @@ public class PhongServlet extends HttpServlet {
         req.setAttribute("listTienNghi", listTienNghi);
         req.setAttribute("lichDatPhong", phongRepository.getBookingPeriods(id));
         req.setAttribute("listDanhGiaPhong", new DanhGiaRepository().getVisibleByRoom(id));
-        req.setAttribute("listDichVuPhong", new DichVuRepository().search(null, "Hoạt động"));
-        req.setAttribute("lichSuDichVuPhong", new SuDungDichVuRepository().getRoomServiceHistory(id));
 
         req.getRequestDispatcher("/quan-ly-phong/detail.jsp").forward(req, resp);
     }
@@ -138,9 +136,23 @@ public class PhongServlet extends HttpServlet {
     private void delete(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String idParam = req.getParameter("id");
         if (idParam != null && !idParam.isEmpty()) {
-            Long id = Long.valueOf(idParam);
-            tienNghiPhongRepository.deleteByPhong(id);
-            phongRepository.delete(id);
+            boolean daThuHoiTienNghi = false;
+            try {
+                Long id = Long.valueOf(idParam);
+                // Gỡ tiện nghi khỏi phòng để chúng tiếp tục nằm trong kho danh mục.
+                // Cố ý thực hiện độc lập: nếu đơn đặt phòng còn tham chiếu phòng,
+                // tiện nghi vẫn được thu hồi và dữ liệu đặt phòng không bị xóa.
+                tienNghiPhongRepository.deleteByPhong(id);
+                daThuHoiTienNghi = true;
+                phongRepository.delete(id);
+                resp.sendRedirect(req.getContextPath() + "/quan-ly-phong/view?success=delete");
+                return;
+            } catch (RuntimeException e) {
+                log("Không thể xóa phòng đang có dữ liệu liên quan", e);
+                String error = daThuHoiTienNghi ? "delete_related" : "delete_failed";
+                resp.sendRedirect(req.getContextPath() + "/quan-ly-phong/view?error=" + error);
+                return;
+            }
         }
         resp.sendRedirect(req.getContextPath() + "/quan-ly-phong/view");
     }

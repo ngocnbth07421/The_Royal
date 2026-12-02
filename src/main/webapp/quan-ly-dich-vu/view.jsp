@@ -119,11 +119,15 @@
                             Danh mục
                         </label>
 
-                        <input type="text"
-                               class="form-control"
-                               name="danh_muc"
-                               value="${dv.danh_muc}"
-                               placeholder="VD: Ăn uống">
+                        <select class="form-select" name="danh_muc" required>
+                            <option value="">-- Chọn danh mục --</option>
+                            <c:forEach var="category" items="${['Ẩm thực','Tiện ích','Thư giãn','Tham quan','Di chuyển','Khác']}">
+                                <option value="${category}" ${dv.danh_muc eq category ? 'selected' : ''}>${category}</option>
+                            </c:forEach>
+                            <c:if test="${not empty dv.danh_muc and dv.danh_muc ne 'Ẩm thực' and dv.danh_muc ne 'Tiện ích' and dv.danh_muc ne 'Thư giãn' and dv.danh_muc ne 'Tham quan' and dv.danh_muc ne 'Di chuyển' and dv.danh_muc ne 'Khác'}">
+                                <option value="${dv.danh_muc}" selected>${dv.danh_muc}</option>
+                            </c:if>
+                        </select>
 
                     </div>
 
@@ -137,12 +141,15 @@
                             Đơn vị tính
                         </label>
 
-                        <input type="text"
-                               class="form-control"
-                               name="don_vi_tinh"
-                               value="${dv.don_vi_tinh}"
-                               placeholder="VD: Lần, kg, suất"
-                               required>
+                        <select class="form-select" name="don_vi_tinh" required>
+                            <option value="">-- Chọn đơn vị --</option>
+                            <c:forEach var="unit" items="${['Lần','Suất','Kg','Vé','Đêm','Giờ','Chai','Set']}">
+                                <option value="${unit}" ${dv.don_vi_tinh eq unit ? 'selected' : ''}>${unit}</option>
+                            </c:forEach>
+                            <c:if test="${not empty dv.don_vi_tinh and dv.don_vi_tinh ne 'Lần' and dv.don_vi_tinh ne 'Suất' and dv.don_vi_tinh ne 'Kg' and dv.don_vi_tinh ne 'Vé' and dv.don_vi_tinh ne 'Đêm' and dv.don_vi_tinh ne 'Giờ' and dv.don_vi_tinh ne 'Chai' and dv.don_vi_tinh ne 'Set'}">
+                                <option value="${dv.don_vi_tinh}" selected>${dv.don_vi_tinh}</option>
+                            </c:if>
+                        </select>
 
                     </div>
 
@@ -152,12 +159,20 @@
                             Đơn giá (VNĐ)
                         </label>
 
+                        <select class="form-select mb-2" id="servicePricePreset">
+                            <option value="">${not empty dv ? 'Nhập đơn giá khác…' : '-- Chọn đơn giá --'}</option>
+                            <c:forEach var="price" begin="1" end="40">
+                                <option value="${price * 50000}"><fmt:formatNumber value="${price * 50000}" type="number"/> đ</option>
+                            </c:forEach>
+                        </select>
                         <input type="number"
                                min="0"
                                step="1"
                                class="form-control"
                                name="don_gia"
+                               id="servicePrice"
                                value="${dv.don_gia}"
+                               placeholder="Nhập số tiền tùy chỉnh"
                                required>
 
                     </div>
@@ -192,7 +207,7 @@
 
                     <c:if test="${not empty dv}">
 
-                        <a href="${pageContext.request.contextPath}/quan-ly-dich-vu/view"
+                        <a href="${pageContext.request.contextPath}/quan-ly-dich-vu/view?tab=catalog"
                            class="btn btn-secondary me-2">
 
                             <i class="fa-solid fa-xmark"></i>
@@ -318,14 +333,6 @@
 
                                 </a>
 
-                                <a href="${pageContext.request.contextPath}/quan-ly-dich-vu/detail?id=${item.id_dich_vu}"
-                                   class="btn btn-info btn-sm text-white"
-                                   title="Chi tiết">
-
-                                    <i class="fa-solid fa-eye"></i>
-
-                                </a>
-
                                 <a href="${pageContext.request.contextPath}/quan-ly-dich-vu/delete?id=${item.id_dich_vu}"
                                    class="btn btn-danger btn-sm"
                                    onclick="return confirm('Bạn có chắc muốn xóa dịch vụ này?')"
@@ -363,6 +370,22 @@
 
 
     </c:if>
+
+    <script>
+        (function () {
+            const preset = document.getElementById('servicePricePreset');
+            const price = document.getElementById('servicePrice');
+            if (!preset || !price) return;
+            preset.addEventListener('change', function () {
+                if (this.value) price.value = this.value;
+                else if (!price.value) price.focus();
+            });
+            if (price.value) {
+                const matching = Array.from(preset.options).find(option => option.value === price.value);
+                if (matching) preset.value = matching.value;
+            }
+        })();
+    </script>
 
     <c:if test="${serviceTab eq 'usage'}">
     <!-- ================================================== -->
@@ -420,13 +443,14 @@
                             ID đặt phòng
                         </label>
 
-                        <input type="number"
-                               min="1"
-                               class="form-control"
-                               name="id_dat_phong"
-                               value="${sddv.id_dat_phong}"
-                               placeholder="Nhập ID đặt phòng"
-                               required>
+                        <select class="form-select" name="id_dat_phong_chi_tiet" required>
+                            <option value="">-- Chọn mã đặt phòng / phòng --</option>
+                            <c:forEach var="bookingRoom" items="${listBookingRooms}">
+                                <option value="${bookingRoom.id}" ${sddv.id_dat_phong eq bookingRoom.id ? 'selected' : ''}>
+                                    ${bookingRoom.datPhong.maDatPhong} · ${bookingRoom.phong.maPhong} · ${bookingRoom.datPhong.khachHang.hoTen}
+                                </option>
+                            </c:forEach>
+                        </select>
 
                     </div>
 
@@ -447,6 +471,7 @@
                             <c:forEach var="dvItem" items="${listDichVu}">
 
                                 <option value="${dvItem.id_dich_vu}"
+                                    data-price="${dvItem.don_gia}"
                                     ${sddv.id_dich_vu == dvItem.id_dich_vu ? 'selected' : ''}>
 
                                         ${dvItem.ma_dich_vu}
@@ -468,11 +493,11 @@
                         </label>
 
                         <input type="number"
-                               min="0.01"
+                               min="1"
                                step="0.01"
                                class="form-control"
                                name="so_luong"
-                               value="${sddv.so_luong}"
+                               value="${not empty sddv ? sddv.so_luong : 1}"
                                required>
 
                     </div>
@@ -493,6 +518,8 @@
                                class="form-control"
                                name="thanh_tien"
                                value="${sddv.thanh_tien}"
+                               id="serviceSubtotal"
+                               readonly
                                required>
 
                     </div>
@@ -503,13 +530,15 @@
                             Tiền giảm giá (VNĐ)
                         </label>
 
-                        <input type="number"
-                               min="0"
-                               step="1"
-                               class="form-control"
-                               name="tien_giam_gia"
-                               value="${not empty sddv ? sddv.tien_giam_gia : 0}"
-                               required>
+                        <select class="form-select" name="id_ma_giam_gia" id="serviceCoupon">
+                            <option value="0" data-kind="none" data-value="0">Không áp dụng mã giảm giá</option>
+                            <c:forEach var="coupon" items="${listServiceCoupons}">
+                                <option value="${coupon.id}" data-kind="${coupon.loaiGiamGia}" data-value="${coupon.giaTri}">
+                                    ${coupon.maGiamGia} · ${coupon.loaiGiamGia} ${coupon.giaTri} · còn ${coupon.soLuotConDung} lượt
+                                </option>
+                            </c:forEach>
+                        </select>
+                        <input type="hidden" name="tien_giam_gia" id="serviceDiscount" value="0">
 
                     </div>
 
@@ -532,7 +561,7 @@
 
                     <c:if test="${not empty sddv}">
 
-                        <a href="${pageContext.request.contextPath}/quan-ly-dich-vu/view"
+                        <a href="${pageContext.request.contextPath}/quan-ly-dich-vu/view?tab=usage"
                            class="btn btn-secondary me-2">
 
                             <i class="fa-solid fa-xmark"></i>
@@ -588,6 +617,7 @@
                         <th>Thành tiền</th>
                         <th>Giảm giá</th>
                         <th>Thời gian sử dụng</th>
+                        <th>Trạng thái</th>
                         <th>Thao tác</th>
                     </tr>
 
@@ -661,6 +691,8 @@
                                     ${item.thoi_gian_su_dung}
                             </td>
 
+                            <td><span class="badge ${item.trang_thai eq 'DA_HOAN_THANH' ? 'bg-success' : 'bg-warning text-dark'}"><c:choose><c:when test="${item.trang_thai eq 'DA_HOAN_THANH'}">Đã sử dụng xong</c:when><c:otherwise>Đang chờ dọn phòng</c:otherwise></c:choose></span></td>
+
                             <td>
 
                                 <a href="${pageContext.request.contextPath}/quan-ly-dich-vu/sddv-view-update?id=${item.id_su_dung_dich_vu}"
@@ -668,14 +700,6 @@
                                    title="Sửa">
 
                                     <i class="fa-solid fa-pen"></i>
-
-                                </a>
-
-                                <a href="${pageContext.request.contextPath}/quan-ly-dich-vu/sddv-detail?id=${item.id_su_dung_dich_vu}"
-                                   class="btn btn-info btn-sm text-white"
-                                   title="Chi tiết">
-
-                                    <i class="fa-solid fa-eye"></i>
 
                                 </a>
 
@@ -698,7 +722,7 @@
 
                         <tr>
 
-                            <td colspan="9" class="text-muted">
+                            <td colspan="10" class="text-muted">
 
                                 Chưa có dữ liệu sử dụng dịch vụ.
 
@@ -718,6 +742,33 @@
 
     </div>
     </c:if>
+
+    <script>
+        (function () {
+            const service = document.querySelector('select[name="id_dich_vu"]');
+            const quantity = document.querySelector('input[name="so_luong"]');
+            const subtotal = document.getElementById('serviceSubtotal');
+            const coupon = document.getElementById('serviceCoupon');
+            const discount = document.getElementById('serviceDiscount');
+            if (!service || !quantity || !subtotal || !coupon || !discount) return;
+            function recalculate() {
+                const option = service.options[service.selectedIndex];
+                const unitPrice = Number(option && option.dataset.price || 0);
+                const amount = unitPrice * Math.max(1, Number(quantity.value || 1));
+                subtotal.value = amount;
+                const selectedCoupon = coupon.options[coupon.selectedIndex];
+                const kind = (selectedCoupon.dataset.kind || '').toLowerCase();
+                const value = Number(selectedCoupon.dataset.value || 0);
+                let amountOff = kind.includes('phan_tram') || kind.includes('phần trăm')
+                    ? Math.floor(amount * value / 100) : value;
+                discount.value = Math.min(amount, amountOff);
+            }
+            service.addEventListener('change', recalculate);
+            quantity.addEventListener('input', recalculate);
+            coupon.addEventListener('change', recalculate);
+            recalculate();
+        })();
+    </script>
 
 </div>
 

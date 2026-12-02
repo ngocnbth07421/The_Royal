@@ -44,6 +44,7 @@
                             <td class="num">${ct.soTreEmTu6Tuoi}</td>
                             <td>
                                 <c:choose>
+                                    <c:when test="${ct.trangThai eq 'Chưa xác nhận' or ct.trangThai eq 'CHUA_XAC_NHAN'}"><span class="status status-warning"><span class="status-dot"></span>Chưa xác nhận</span></c:when>
                                     <c:when test="${ct.trangThai eq 'Tạm giữ' or ct.trangThai eq 'CHO_COC' or ct.trangThai eq 'TAM_GIU'}"><span class="status status-warning"><span class="status-dot"></span>Tạm giữ</span></c:when>
                                     <c:when test="${ct.trangThai eq 'Đã xác nhận' or ct.trangThai eq 'HIEU_LUC' or ct.trangThai eq 'DA_XAC_NHAN'}"><span class="status status-success"><span class="status-dot"></span>Đã xác nhận</span></c:when>
                                     <c:when test="${ct.trangThai eq 'Khách đang ở' or ct.trangThai eq 'DANG_LUU_TRU' or ct.trangThai eq 'KHACH_DANG_O'}"><span class="status status-occupied"><span class="status-dot"></span>Khách đang ở</span></c:when>
@@ -56,7 +57,7 @@
                             </td>
                             <td>
                                 <c:choose>
-                                    <c:when test="${ct.trangThai eq 'Tạm giữ' or ct.trangThai eq 'CHO_COC' or ct.trangThai eq 'TAM_GIU' or ct.trangThai eq 'Đã xác nhận' or ct.trangThai eq 'HIEU_LUC' or ct.trangThai eq 'DA_XAC_NHAN'}">
+                                    <c:when test="${ct.trangThai eq 'Đã xác nhận' or ct.trangThai eq 'HIEU_LUC' or ct.trangThai eq 'DA_XAC_NHAN'}">
                                         <form method="post" action="${ctx}/dat-phong" onsubmit="return confirm('Xác nhận khách đã nhận phòng ${ct.phong.maPhong}?')">
                                             <input type="hidden" name="action" value="nhanPhong"><input type="hidden" name="id" value="${datPhong.id}"><input type="hidden" name="idChiTiet" value="${ct.id}">
                                             <button class="btn btn-success btn-small" type="submit"><i class='bx bx-log-in'></i> Check-in</button>

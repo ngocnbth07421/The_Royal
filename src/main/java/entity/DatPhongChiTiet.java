@@ -3,12 +3,14 @@ package entity;
 import jakarta.persistence.*;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "dat_phong_chi_tiet")
 public class DatPhongChiTiet {
     // 7 trạng thái chi tiết đặt phòng mới
     public static final String TAM_GIU          = "Tạm giữ";
+    public static final String CHUA_XAC_NHAN    = "Chưa xác nhận";
     public static final String DA_XAC_NHAN      = "Đã xác nhận";
     public static final String KHACH_DANG_O     = "Khách đang ở";
     public static final String DA_TRA_PHONG     = "Đã trả phòng";
@@ -41,10 +43,15 @@ public class DatPhongChiTiet {
     private Integer soTreEmTu6Tuoi = 0;
 
     @Column(name = "trang_thai", nullable = false, length = 30)
-    private String trangThai = TAM_GIU;
+    private String trangThai = CHUA_XAC_NHAN;
 
     @Column(name = "thoi_gian_luu_tru", nullable = false)
     private Integer thoiGianLuuTru = 1;
+
+    @Column(name = "thoi_gian_check_in")
+    private LocalDateTime thoiGianCheckIn;
+    @Column(name = "thoi_gian_check_out")
+    private LocalDateTime thoiGianCheckOut;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -62,6 +69,10 @@ public class DatPhongChiTiet {
     public void setTrangThai(String trangThai) { this.trangThai = trangThai; }
     public Integer getThoiGianLuuTru() { return thoiGianLuuTru; }
     public void setThoiGianLuuTru(Integer thoiGianLuuTru) { this.thoiGianLuuTru = thoiGianLuuTru; }
+    public LocalDateTime getThoiGianCheckIn() { return thoiGianCheckIn; }
+    public void setThoiGianCheckIn(LocalDateTime value) { this.thoiGianCheckIn = value; }
+    public LocalDateTime getThoiGianCheckOut() { return thoiGianCheckOut; }
+    public void setThoiGianCheckOut(LocalDateTime value) { this.thoiGianCheckOut = value; }
 
     // Cac getter nay giu giao dien cu hoat dong; ngay thuc te doc tu don dat phong.
     @Transient

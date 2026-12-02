@@ -12,6 +12,7 @@ import util.FlashMessage;
 
 import java.io.IOException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.*;
 
@@ -33,6 +34,10 @@ public class HomeServlet extends HttpServlet {
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
         resp.setCharacterEncoding("UTF-8");
+        // The room map must always reflect the latest room, amenity, and booking state.
+        resp.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+        resp.setHeader("Pragma", "no-cache");
+        resp.setDateHeader("Expires", 0);
 
         HttpSession session = req.getSession(false);
         if (session == null || session.getAttribute("currentUser") == null) {
@@ -246,9 +251,27 @@ public class HomeServlet extends HttpServlet {
 
         String uri = req.getRequestURI();
         if (uri.contains("dat-phong")) {
-            datPhongNhanh(req, resp);
+            if ("giuCho".equals(req.getParameter("action"))) taoGiuChoNhanh(req, resp);
+            else datPhongNhanh(req, resp);
         } else if (uri.contains("doi-trang-thai")) {
             doiTrangThaiPhong(req, resp);
+        }
+    }
+
+    private void taoGiuChoNhanh(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        resp.setCharacterEncoding("UTF-8");
+        resp.setContentType("application/json;charset=UTF-8");
+        try {
+            Long roomId = Long.valueOf(req.getParameter("idPhong"));
+            LocalDate checkIn = LocalDate.parse(req.getParameter("nhanPhong"));
+            LocalDate checkOut = LocalDate.parse(req.getParameter("traPhong"));
+            LocalDateTime expires = datPhongRepository.taoGiuChoPhong(req.getSession(false).getId(),
+                    List.of(roomId), checkIn, checkOut);
+            resp.getWriter().write("{\"ok\":true,\"expiresAt\":\"" + expires + "\"}");
+        } catch (RuntimeException e) {
+            resp.setStatus(HttpServletResponse.SC_CONFLICT);
+            String message = e.getMessage() == null ? "Không thể giữ phòng." : e.getMessage();
+            resp.getWriter().write("{\"ok\":false,\"message\":\"" + message.replace("\\", "\\\\").replace("\"", "\\\"").replace("\r", " ").replace("\n", " ") + "\"}");
         }
     }
 
@@ -275,11 +298,27 @@ public class HomeServlet extends HttpServlet {
             }
             if (khach == null) throw new NghiepVuException("Không lưu được hồ sơ khách hàng. Vui lòng thử lại.");
 
+            int adults = parseInt(req.getParameter("nguoiLon"), 1);
+            int children = parseInt(req.getParameter("treEm"), 0);
+            List<KhachLuuTruYeuCau> guests = new ArrayList<>();
+            for (int i = 0; i < adults + children; i++) {
+                String prefix = "khachLuuTru_" + idPhong + "_" + i + "_";
+                String guestName = req.getParameter(prefix + "hoTen");
+                String birthText = req.getParameter(prefix + "ngaySinh");
+                String nationality = req.getParameter(prefix + "quocTich");
+                String documentType = req.getParameter(prefix + "loaiGiayTo");
+                String documentNumber = req.getParameter(prefix + "soGiayTo");
+                if (guestName == null || guestName.isBlank() || birthText == null || birthText.isBlank()
+                        || nationality == null || nationality.isBlank() || documentType == null || documentType.isBlank())
+                    throw new NghiepVuException("Vui lòng kê khai thông tin từng người lưu trú trước khi tạo đơn.");
+                LocalDate birthDate = LocalDate.parse(birthText);
+                guests.add(new KhachLuuTruYeuCau(guestName.trim(), birthDate, nationality.trim(), documentType,
+                        documentNumber == null ? null : documentNumber.trim()));
+            }
             DatPhong booking = datPhongRepository.datPhong(new YeuCauDatPhong(
                     khach.getId(), null, nhan, tra,
-                    List.of(new PhongYeuCau(idPhong,
-                            parseInt(req.getParameter("nguoiLon"), 1),
-                            parseInt(req.getParameter("treEm"), 0), 0))));
+                    List.of(new PhongYeuCau(idPhong, adults, children, 0, guests)),
+                    req.getSession(false) == null ? null : req.getSession(false).getId()));
             FlashMessage.thanhCong(req, "Đã tạo đơn đặt phòng " + booking.getMaDatPhong() + " và lưu vào cơ sở dữ liệu.");
         } catch (NumberFormatException | DateTimeParseException e) {
             FlashMessage.loi(req, "Mã phòng, số điện thoại hoặc ngày đặt phòng không hợp lệ.");

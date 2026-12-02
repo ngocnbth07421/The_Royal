@@ -1037,6 +1037,7 @@
                 </h4>
 
                 <form action="${pageContext.request.contextPath}/so-do-phong/dat-phong" method="post">
+                    <input type="hidden" name="action" value="dat">
                     <input type="hidden" name="idPhong" id="drawerFormIdPhong">
                     <input type="hidden" name="building" value="${selectedBuildingCode}">
 
@@ -1044,6 +1045,7 @@
                         <div><label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Ngày nhận phòng</label><input type="date" name="nhanPhong" id="bookingCheckIn" class="form-input-sm" required></div>
                         <div><label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Ngày trả phòng</label><input type="date" name="traPhong" id="bookingCheckOut" class="form-input-sm" required></div>
                     </div>
+                    <div id="drawerHoldNotice" class="policy-banner" style="display:none;margin:0 0 12px;padding:10px;font-size:12px"></div>
 
                     <div style="margin-bottom: 10px;">
                         <label style="display: block; font-size: 12px; font-weight: 700; color: #2b3a33; margin-bottom: 4px;">Họ tên khách hàng <span style="color:red">*</span></label>
@@ -1074,6 +1076,8 @@
                             </select>
                         </div>
                     </div>
+
+                    <div id="drawerOccupants" class="guest-occupants" style="margin-bottom:14px"></div>
 
                     <div style="font-size: 11px; color: #6b7a70; background: #fafcfb; padding: 8px 10px; border-radius: 6px; margin-bottom: 14px; border: 1px dashed #d4ddd7;">
                         Đơn đặt phòng sẽ được lưu ở trạng thái chờ cọc. Giao dịch thanh toán được ghi nhận riêng khi thu tiền.
@@ -1109,11 +1113,47 @@
         </div>
     </aside>
 
+    <script src="${pageContext.request.contextPath}/js/booking-occupants.js?v=20261202-1"></script>
     <!-- Script điều khiển Right Drawer & Tương tác -->
     <script>
+        let drawerHoldTimer = null;
+        async function requestDrawerRoomHold() {
+            const form = document.querySelector('#bookingFormSection form');
+            const roomId = document.getElementById('drawerFormIdPhong').value;
+            const checkIn = document.getElementById('bookingCheckIn').value;
+            const checkOut = document.getElementById('bookingCheckOut').value;
+            const notice = document.getElementById('drawerHoldNotice');
+            if (!roomId || !checkIn || !checkOut || checkOut <= checkIn) return;
+            const body = new URLSearchParams({action:'giuCho', idPhong:roomId, nhanPhong:checkIn, traPhong:checkOut});
+            try {
+                const response = await fetch(form.action, {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'}, body:body.toString()});
+                const result = await response.json();
+                notice.style.display = 'block';
+                if (!response.ok || !result.ok) { notice.textContent = result.message || 'Không giữ được phòng. Vui lòng chọn phòng khác.'; return; }
+                const deadline = new Date(result.expiresAt).getTime();
+                const submit = form.querySelector('button[type="submit"]');
+                if (submit) submit.disabled = false;
+                clearTimeout(drawerHoldTimer);
+                const tick = () => {
+                    const left = Math.max(0, Math.floor((deadline - Date.now()) / 1000));
+                    notice.textContent = left ? `Phòng đang được giữ trong ${String(Math.floor(left / 60)).padStart(2,'0')}:${String(left % 60).padStart(2,'0')}.`
+                        : 'Đã hết 15 phút giữ phòng. Hãy chọn phòng lại.';
+                    if (submit) submit.disabled = left === 0;
+                    if (left) drawerHoldTimer = setTimeout(tick, 1000);
+                };
+                tick();
+            } catch (error) {
+                notice.style.display = 'block';
+                notice.textContent = 'Không thể giữ phòng do lỗi kết nối. Vui lòng thử lại.';
+            }
+        }
+        document.getElementById('bookingCheckIn').addEventListener('change', requestDrawerRoomHold);
+        document.getElementById('bookingCheckOut').addEventListener('change', requestDrawerRoomHold);
+
         function openRoomDrawer(room) {
             const {roomId:id, roomCode:code, roomType:type, roomDescription:description, roomView:view, roomPrice:price, roomStatus:status, roomFloor:floor, roomBuilding:building, roomAmenities:amenities} = room.dataset;
             document.getElementById('drawerFormIdPhong').value = id;
+            renderDrawerGuests(id);
             document.getElementById('drawerStatusIdPhong').value = id;
             document.getElementById('drawerRoomCode').innerHTML = "<i class='bx bx-hotel' style='color:#6d9886;'></i> Phòng " + code;
             document.getElementById('drawerLocation').innerText = "Tòa " + building + " — Tầng " + floor;
@@ -1145,6 +1185,7 @@
                 badgeEl.innerHTML = '<span class="badge" style="background:#e8f5e9; color:#2e7d32; padding:4px 10px; border-radius:12px; font-weight:700;">Sẵn sàng (Trống)</span>';
                 bookingSection.style.display = 'block';
                 otherSection.style.display = 'none';
+                requestDrawerRoomHold();
             } else if (status === 'GIU_CHO' || status === 'Giữ chỗ') {
                 badgeEl.innerHTML = '<span class="badge" style="background:#f3e5f5; color:#8e24aa; padding:4px 10px; border-radius:12px; font-weight:700;"><i class=\'bx bx-time-five\'></i> Giữ chỗ (Đã đặt trước)</span>';
                 bookingSection.style.display = 'none';
@@ -1205,6 +1246,18 @@
             document.getElementById('drawerBackdrop').classList.add('open');
         }
 
+        function renderDrawerGuests(roomId) {
+            const adults = parseInt(document.querySelector('#bookingFormSection [name="nguoiLon"]').value || '1', 10);
+            const children = parseInt(document.querySelector('#bookingFormSection [name="treEm"]').value || '0', 10);
+            window.renderBookingOccupants(document.getElementById('drawerOccupants'), [adults, children, 0], roomId);
+        }
+
+        document.querySelectorAll('#bookingFormSection select[name="nguoiLon"], #bookingFormSection select[name="treEm"]')
+            .forEach(input => input.addEventListener('change', () => {
+                const roomId = document.getElementById('drawerFormIdPhong').value;
+                if (roomId) renderDrawerGuests(roomId);
+            }));
+
         function closeRoomDrawer() {
             document.getElementById('roomDrawer').classList.remove('open');
             document.getElementById('drawerBackdrop').classList.remove('open');
@@ -1245,6 +1298,19 @@
             if (e.key === 'Escape') {
                 closeRoomDrawer();
             }
+        });
+
+        // Re-fetch persisted room changes when returning to this map from another tab/page.
+        let roomMapWasHidden = false;
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden) {
+                roomMapWasHidden = true;
+            } else if (roomMapWasHidden) {
+                window.location.reload();
+            }
+        });
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) window.location.reload();
         });
     </script>
 </body>

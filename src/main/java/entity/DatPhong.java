@@ -14,6 +14,7 @@ import java.util.Locale;
 public class DatPhong {
     // 7 trạng thái chi tiết đặt phòng (theo nghiệp vụ khách sạn mới)
     public static final String TAM_GIU           = "Tạm giữ";
+    public static final String CHUA_XAC_NHAN     = "Chưa xác nhận";
     public static final String DA_XAC_NHAN       = "Đã xác nhận";
     public static final String KHACH_DANG_O      = "Khách đang ở";
     public static final String DA_TRA_PHONG      = "Đã trả phòng";
@@ -22,7 +23,7 @@ public class DatPhong {
     public static final String KHONG_THANH_CONG  = "Không thành công";
 
     // Hằng số tương thích ngược với code cũ
-    public static final String CHO_COC           = "Tạm giữ";
+    public static final String CHO_COC           = CHUA_XAC_NHAN;
     public static final String DANG_LUU_TRU      = "Khách đang ở";
     public static final String KHACH_HUY         = "Đã hủy";
     public static final String KHACH_SAN_HUY     = "Đã hủy";
@@ -43,11 +44,7 @@ public class DatPhong {
     private String maDatPhong;
 
     @Column(name = "trang_thai", nullable = false, length = 30)
-    private String trangThai = TAM_GIU;
-
-    // Thoi diem tao khong con nam tren bang dat_phong trong schema hien tai.
-    @Transient
-    private LocalDateTime thoiGianTao = LocalDateTime.now();
+    private String trangThai = CHUA_XAC_NHAN;
 
     @Column(name = "thoi_gian_nhan_phong", nullable = false)
     private LocalDateTime thoiGianNhanPhong;
@@ -101,8 +98,6 @@ public class DatPhong {
 
     public String getMaDatPhong() { return maDatPhong; }
     public void setMaDatPhong(String maDatPhong) { this.maDatPhong = maDatPhong; }
-    public LocalDateTime getThoiGianTao() { return thoiGianTao; }
-    public void setThoiGianTao(LocalDateTime thoiGianTao) { this.thoiGianTao = thoiGianTao; }
     public String getTrangThai() {
         // Chi tiết từng phòng là nguồn chuẩn khi dữ liệu cũ ở bảng đơn bị lệch.
         if (Hibernate.isInitialized(chiTiet) && chiTiet != null && !chiTiet.isEmpty()) {
@@ -115,6 +110,7 @@ public class DatPhong {
                 if (statuses.stream().allMatch(KHONG_THANH_CONG::equalsIgnoreCase)) return KHONG_THANH_CONG;
                 if (statuses.stream().anyMatch(KHACH_DANG_O::equalsIgnoreCase)) return KHACH_DANG_O;
                 if (statuses.stream().anyMatch(DA_XAC_NHAN::equalsIgnoreCase)) return DA_XAC_NHAN;
+                if (statuses.stream().anyMatch(CHUA_XAC_NHAN::equalsIgnoreCase)) return CHUA_XAC_NHAN;
                 if (statuses.stream().anyMatch(TAM_GIU::equalsIgnoreCase)) return TAM_GIU;
             }
         }
@@ -136,7 +132,9 @@ public class DatPhong {
     public void setTrangThaiDon(String trangThai) { this.trangThai = trangThai; }
     private static String chuanHoaTrangThai(String value) {
         return switch (value.trim().toUpperCase(Locale.ROOT)) {
-            case "TAM_GIU", "CHO_COC" -> TAM_GIU;
+            case "TAM_GIU" -> TAM_GIU;
+            case "CHO_COC" -> CHUA_XAC_NHAN;
+            case "CHUA_XAC_NHAN" -> CHUA_XAC_NHAN;
             case "DA_XAC_NHAN", "HIEU_LUC" -> DA_XAC_NHAN;
             case "KHACH_DANG_O", "DANG_LUU_TRU" -> KHACH_DANG_O;
             case "DA_TRA_PHONG" -> DA_TRA_PHONG;

@@ -44,6 +44,16 @@ public class NhiemVuDonPhong {
     @Column(name = "trang_thai", length = 20, nullable = false)
     private String trangThai;
 
+    @Column(name = "loai_nhiem_vu", length = 30, nullable = false)
+    private String loaiNhiemVu = "SAU_TRA_PHONG";
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_su_dung_dich_vu")
+    private SuDungDichVu suDungDichVu;
+
+    @Column(name = "id_su_dung_dich_vu", insertable = false, updatable = false)
+    private Long idSuDungDichVu;
+
     public Long getIdNhiemVu() { return idNhiemVu; }
     public void setIdNhiemVu(Long idNhiemVu) { this.idNhiemVu = idNhiemVu; }
 
@@ -91,4 +101,10 @@ public class NhiemVuDonPhong {
 
     public String getTrangThai() { return trangThai; }
     public void setTrangThai(String trangThai) { this.trangThai = trangThai; }
+    public String getLoaiNhiemVu() { return loaiNhiemVu; }
+    public void setLoaiNhiemVu(String loaiNhiemVu) { this.loaiNhiemVu = loaiNhiemVu; }
+    public SuDungDichVu getSuDungDichVu() { return suDungDichVu; }
+    public void setSuDungDichVu(SuDungDichVu suDungDichVu) { this.suDungDichVu = suDungDichVu; }
+    public Long getIdSuDungDichVu() { return suDungDichVu != null ? suDungDichVu.getId_su_dung_dich_vu() : idSuDungDichVu; }
+    public void setIdSuDungDichVu(Long id) { this.idSuDungDichVu = id; }
 }

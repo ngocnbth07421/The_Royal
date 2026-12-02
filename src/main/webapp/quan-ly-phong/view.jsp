@@ -144,13 +144,27 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 32px;
+            min-width: 32px;
             height: 32px;
+            padding: 0 9px;
             border-radius: 6px;
             font-size: 15px;
             text-decoration: none;
             transition: all 0.2s;
         }
+        .action-btn-edit { width: auto; gap: 5px; font-size: 12px; font-weight: 600; }
+        .room-list-wrap { width: 100%; max-width: 100%; overflow: hidden; }
+        .room-list-table { width: 100%; min-width: 0 !important; table-layout: fixed; border-collapse: collapse; }
+        .room-list-table th, .room-list-table td { padding: 9px 8px !important; overflow-wrap: anywhere; white-space: normal; }
+        .room-list-table th:nth-child(1) { width: 4%; }
+        .room-list-table th:nth-child(2) { width: 8%; }
+        .room-list-table th:nth-child(3) { width: 18%; }
+        .room-list-table th:nth-child(4) { width: 24%; }
+        .room-list-table th:nth-child(5) { width: 10%; }
+        .room-list-table th:nth-child(6) { width: 14%; }
+        .room-list-table th:nth-child(7) { width: 9%; }
+        .room-list-table th:nth-child(8) { width: 13%; }
+        .room-list-table .action-btns { flex-wrap: wrap; justify-content: center; }
         .btn-view-detail { background: #f0f4f2; color: #557c56; }
         .btn-view-detail:hover { background: #557c56; color: #fff; }
         .btn-view-edit { background: #fff8e1; color: #f57f17; }
@@ -194,6 +208,15 @@
                 </c:if>
                 <c:if test="${param.success == 'update'}">
                     <div class="alert-msg alert-success"><i class='bx bx-check-circle'></i> Cập nhật thông tin phòng thành công!</div>
+                </c:if>
+                <c:if test="${param.success == 'delete'}">
+                    <div class="alert-msg alert-success"><i class='bx bx-check-circle'></i> Đã xóa phòng. Tiện nghi của phòng vẫn được giữ trong kho.</div>
+                </c:if>
+                <c:if test="${param.error == 'delete_related'}">
+                    <div class="alert-msg alert-danger"><i class='bx bx-error-circle'></i> Tiện nghi đã được thu hồi về kho, nhưng phòng còn dữ liệu đặt phòng liên quan nên chưa thể xóa. Dữ liệu đặt phòng được giữ nguyên; vui lòng liên hệ quản lý để xử lý.</div>
+                </c:if>
+                <c:if test="${param.error == 'delete_failed'}">
+                    <div class="alert-msg alert-danger"><i class='bx bx-error-circle'></i> Chưa thể thu hồi tiện nghi hoặc xóa phòng. Dữ liệu vẫn được giữ nguyên; vui lòng liên hệ quản lý để xử lý.</div>
                 </c:if>
                 <c:if test="${param.error == 'duplicate_maphong'}">
                     <div class="alert-msg alert-danger"><i class='bx bx-error-circle'></i> Mã phòng đã tồn tại trên hệ thống. Vui lòng chọn mã khác!</div>
@@ -279,8 +302,8 @@
                         </div>
                     </div>
 
-                    <div style="overflow-x: auto;">
-                        <table class="table" style="width: 100%; border-collapse: collapse;">
+                    <div class="room-list-wrap">
+                        <table class="table room-list-table">
                             <thead>
                             <tr style="background: #f8faf9; border-bottom: 1px solid #e5ebe7; text-align: left;">
                                 <th style="padding: 12px 16px; font-size: 12px; font-weight: 700; color: #49584e;">STT</th>
@@ -358,8 +381,8 @@
                                             <a href="${pageContext.request.contextPath}/quan-ly-phong/detail?id=${p.id}" class="action-btn btn-view-detail" title="Xem chi tiết & tiện nghi">
                                                 <i class='bx bx-show'></i>
                                             </a>
-                                            <a href="${pageContext.request.contextPath}/quan-ly-phong/view-update?id=${p.id}" class="action-btn btn-view-edit" title="Cập nhật phòng">
-                                                <i class='bx bx-edit-alt'></i>
+                                            <a href="${pageContext.request.contextPath}/quan-ly-phong/view-update?id=${p.id}" class="action-btn action-btn-edit btn-view-edit" title="Cập nhật thông tin phòng">
+                                                <i class='bx bx-edit-alt' aria-hidden="true"></i> Sửa
                                             </a>
                                             <a href="${pageContext.request.contextPath}/quan-ly-phong/delete?id=${p.id}" class="action-btn btn-view-del" title="Xóa phòng" onclick="return confirm('Bạn có chắc chắn muốn xóa phòng [${p.maPhong}] không?')">
                                                 <i class='bx bx-trash'></i>

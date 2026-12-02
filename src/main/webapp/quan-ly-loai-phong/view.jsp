@@ -69,7 +69,12 @@
                 <div class="row">
                     <div class="col-md-4 mb-3">
                         <label class="form-label fw-bold">Giá mỗi đêm (VNĐ) <span class="text-danger">*</span></label>
-                        <input type="number" min="1" step="1000" class="form-control" name="giaMoiDem" required>
+                        <select class="form-select" name="giaMoiDem" required>
+                            <option value="" selected disabled>-- Chọn giá (mỗi bước 500.000 đ) --</option>
+                            <c:forEach var="gia" begin="500000" end="20000000" step="500000">
+                                <option value="${gia}"><fmt:formatNumber value="${gia}" groupingUsed="true"/> đ</option>
+                            </c:forEach>
+                        </select>
                     </div>
                     <div class="col-md-8 mb-3">
                         <label class="form-label fw-bold">Mô tả</label>

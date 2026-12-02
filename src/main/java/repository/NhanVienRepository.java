@@ -101,7 +101,13 @@ public class NhanVienRepository {
             session.persist(nhanVien);
             tx.commit();
         } catch (RuntimeException e) {
-            if (tx != null && tx.isActive()) tx.rollback();
+            if (tx != null) {
+                try {
+                    if (tx.isActive()) tx.rollback();
+                } catch (RuntimeException rollbackError) {
+                    e.addSuppressed(rollbackError);
+                }
+            }
             throw e;
         }
     }

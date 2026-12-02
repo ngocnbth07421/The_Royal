@@ -10,7 +10,7 @@
     <div>
         <div class="eyebrow">VẬN HÀNH KHÁCH SẠN</div>
         <h1>Tạo đặt phòng mới</h1>
-        <p>Nhập số người ở từng phòng và chọn khách hàng để hoàn tất đặt phòng.</p>
+        <p>Nhập số người ở từng phòng và xác nhận thông tin đặt phòng.</p>
     </div>
     <div class="heading-actions">
         <a class="btn btn-ghost" href="${ctx}/dat-phong?action=timPhong&nhanPhong=${nhanPhong}&traPhong=${traPhong}"><i class='bx bx-arrow-back'></i> Chọn lại phòng</a>
@@ -21,6 +21,7 @@
     <input type="hidden" name="action" value="dat">
     <input type="hidden" name="nhanPhong" value="<c:out value='${nhanPhong}'/>">
     <input type="hidden" name="traPhong" value="<c:out value='${traPhong}'/>">
+    <div class="policy-banner" data-countdown="<c:out value='${holdExpiresAt}'/>" style="margin:16px 0"><div class="policy-icon"><i class='bx bx-time-five'></i></div><div class="policy-text">Phòng được giữ trong <b data-countdown-label>15:00</b> để hoàn tất đơn.</div></div>
 
     <div class="panel">
         <dl class="facts">
@@ -45,14 +46,15 @@
                         <c:set var="kNL" value="soNguoiLon_${p.id}"/>
                         <c:set var="kD6" value="soTreEmDuoi6_${p.id}"/>
                         <c:set var="kT6" value="soTreEmTu6Tuoi_${p.id}"/>
-                        <tr>
+                        <tr class="guest-counts" data-room-id="${p.id}">
                             <td><b><c:out value="${p.maPhong}"/></b><input type="hidden" name="idPhong" value="${p.id}"></td>
                             <td><c:out value="${p.loaiPhong.ten}"/></td>
                             <td class="num"><span class="tag-badge tag-capacity">${p.loaiPhong.loaiGiuong.sucChua} người</span></td>
-                            <td><input class="table-input" type="number" name="${kNL}" min="1" value="${empty param[kNL] ? 1 : param[kNL]}" aria-label="Người lớn phòng ${p.maPhong}"></td>
+                            <td><input class="table-input" type="number" name="${kNL}" min="1" max="20" value="${empty param[kNL] ? 1 : param[kNL]}" aria-label="Người lớn phòng ${p.maPhong}"></td>
                             <td><input class="table-input" type="number" name="${kD6}" min="0" max="2" value="${empty param[kD6] ? 0 : param[kD6]}" aria-label="Trẻ dưới 6 tuổi phòng ${p.maPhong}"></td>
-                            <td><input class="table-input" type="number" name="${kT6}" min="0" value="${empty param[kT6] ? 0 : param[kT6]}" aria-label="Trẻ từ 6 tuổi phòng ${p.maPhong}"></td>
+                            <td><input class="table-input" type="number" name="${kT6}" min="0" max="2" value="${empty param[kT6] ? 0 : param[kT6]}" aria-label="Trẻ từ 6 tuổi phòng ${p.maPhong}"></td>
                         </tr>
+                        <tr><td colspan="6"><div class="guest-occupants" data-room-id="${p.id}" style="padding:12px 4px"></div></td></tr>
                     </c:forEach>
                     </tbody>
                 </table>
@@ -70,7 +72,7 @@
     <div class="panel">
         <div class="panel-head"><h3>Khách hàng và mã giảm giá</h3></div>
         <div class="form-grid">
-            <div class="form-group">
+            <c:if test="${empty currentCustomer}"><div class="form-group">
                 <label for="idKhachHang">Khách hàng</label>
                 <select id="idKhachHang" name="idKhachHang" required>
                     <option value="">Chọn khách hàng</option>
@@ -78,7 +80,8 @@
                         <option value="${k.id}" ${param.idKhachHang eq k.id ? 'selected' : ''}><c:out value="${k.hoTen}"/> — <c:out value="${k.soDienThoai}"/></option>
                     </c:forEach>
                 </select>
-            </div>
+            </div></c:if>
+            <c:if test="${not empty currentCustomer}"><div class="form-group"><label>Khách hàng</label><p><b><c:out value="${currentCustomer.hoTen}"/></b> · <c:out value="${currentCustomer.soDienThoai}"/></p></div></c:if>
             <div class="form-group">
                 <label for="maGiamGia">Mã giảm giá <span class="field-hint">(nếu có)</span></label>
                 <input id="maGiamGia" type="text" name="maGiamGia" value="<c:out value='${param.maGiamGia}'/>">
@@ -92,5 +95,6 @@
     </div>
 </form>
 
+<script src="${ctx}/js/booking-occupants.js?v=20261202-2"></script>
 <%@ include file="/layout/footer.jspf" %>
 

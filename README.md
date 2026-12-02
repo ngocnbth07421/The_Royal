@@ -13,4 +13,8 @@
 
 Chỉ dùng cấu hình này để kiểm thử Sandbox. Không commit Secret Key; nếu key đã chia sẻ ra ngoài máy local, hãy thay key trước khi tiếp tục kiểm thử.
 
+## Đồng bộ dữ liệu Supabase
+
+SQL Server vẫn là database chính; có thể bật bản sao dữ liệu một chiều sang Supabase bằng ba biến môi trường của Tomcat. Hướng dẫn cấu hình và kiểm tra nằm trong [SUPABASE_SYNC.md](SUPABASE_SYNC.md).
+
 

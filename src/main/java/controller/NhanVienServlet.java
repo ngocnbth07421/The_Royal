@@ -224,6 +224,12 @@ public class NhanVienServlet extends HttpServlet {
             resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view?error=duplicate_manv");
             return;
         }
+        if (email == null || email.trim().isEmpty()) email = maNhanVien.toLowerCase() + "@theroyal.com";
+        else email = email.trim().toLowerCase();
+        if (nguoiDungRepository.findByEmail(email) != null) {
+            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view?error=email_exists");
+            return;
+        }
 
         // Chuẩn hóa trạng thái tiếng Việt
         if (trangThai == null || trangThai.trim().isEmpty() || "HOAT_DONG".equalsIgnoreCase(trangThai)) {
@@ -253,14 +259,6 @@ public class NhanVienServlet extends HttpServlet {
         nv.setKhauTru(parseBigDecimal(khauTruStr, BigDecimal.ZERO));
         nv.setTrangThai(trangThai);
 
-        nhanVienRepository.add(nv);
-
-        if (email == null || email.trim().isEmpty()) email = maNhanVien.toLowerCase() + "@theroyal.com";
-        else email = email.trim().toLowerCase();
-        if (nguoiDungRepository.findByEmail(email) != null) {
-            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view?error=email_exists");
-            return;
-        }
         if (matKhau == null || matKhau.trim().isEmpty()) matKhau = "123456";
         NguoiDung account = new NguoiDung();
         account.setEmail(email);

@@ -267,6 +267,7 @@
                 Chưa có tài khoản khách hàng?
                 <a href="javascript:void(0)" onclick="openModal('registerCustomerModal')" style="color: #557c56; font-weight: 700; text-decoration: none;">Đăng ký ngay</a>
             </div>
+            <div style="text-align:center;margin-top:12px;font-size:12px"><a href="${pageContext.request.contextPath}/khach-hang" style="color:#557c56;text-decoration:none;font-weight:700">← Về website khách sạn</a></div>
         </form>
 
     </div>

@@ -246,7 +246,7 @@ CREATE TABLE dat_phong (
                            tong_tien            NUMERIC(14,0) NOT NULL DEFAULT 0,
                            tien_coc             NUMERIC(14,0) NOT NULL DEFAULT 0,
                            tien_thanh_toan      NUMERIC(14,0) NOT NULL DEFAULT 0 CHECK (tien_thanh_toan >= 0),
-                           CHECK (trang_thai IN (N'Tạm giữ', N'Đã xác nhận', N'Khách đang ở', N'Đã trả phòng', N'Đã hủy', N'Không đến', N'Không thành công', 'TAM_GIU', 'DA_XAC_NHAN', 'KHACH_DANG_O', 'DA_TRA_PHONG', 'DA_HUY', 'KHONG_DEN', 'KHONG_THANH_CONG')),
+                           CHECK (trang_thai IN (N'Tạm giữ', N'Chưa xác nhận', N'Đã xác nhận', N'Khách đang ở', N'Đã trả phòng', N'Đã hủy', N'Không đến', N'Không thành công', 'TAM_GIU', 'CHUA_XAC_NHAN', 'DA_XAC_NHAN', 'KHACH_DANG_O', 'DA_TRA_PHONG', 'DA_HUY', 'KHONG_DEN', 'KHONG_THANH_CONG')),
                            CHECK (thoi_gian_tra_phong > thoi_gian_nhan_phong)
 );
 END;
@@ -262,13 +262,45 @@ CREATE TABLE dat_phong_chi_tiet (
                                     so_tre_em_duoi_6      INT      NOT NULL DEFAULT 0 CHECK (so_tre_em_duoi_6 BETWEEN 0 AND 2),
                                     so_tre_em_tu_6_tuoi   INT      NOT NULL DEFAULT 0 CHECK (so_tre_em_tu_6_tuoi >= 0),
                                     trang_thai            NVARCHAR(30) NOT NULL DEFAULT N'Tạm giữ'
-                                        CHECK (trang_thai IN (N'Tạm giữ', N'Đã xác nhận', N'Khách đang ở', N'Đã trả phòng',
+                                        CHECK (trang_thai IN (N'Tạm giữ', N'Chưa xác nhận', N'Đã xác nhận', N'Khách đang ở', N'Đã trả phòng',
                                                               N'Đã hủy', N'Không đến', N'Không thành công',
-                                                              'TAM_GIU', 'DA_XAC_NHAN', 'KHACH_DANG_O', 'DA_TRA_PHONG',
+                                                              'TAM_GIU', 'CHUA_XAC_NHAN', 'DA_XAC_NHAN', 'KHACH_DANG_O', 'DA_TRA_PHONG',
                                                               'DA_HUY', 'KHONG_DEN', 'KHONG_THANH_CONG')),
-                                    thoi_gian_luu_tru     INT      NOT NULL CHECK (thoi_gian_luu_tru >= 1)
+                                    thoi_gian_luu_tru     INT      NOT NULL CHECK (thoi_gian_luu_tru >= 1),
+                                    thoi_gian_check_in    DATETIME2 NULL,
+                                    thoi_gian_check_out   DATETIME2 NULL
 );
 END;
+
+-- Giữ phòng tạm thời trong lúc khách hoàn tất thông tin đặt phòng (15 phút).
+IF OBJECT_ID(N'dbo.giu_cho_phong', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.giu_cho_phong (
+        id_giu_cho BIGINT IDENTITY(1,1) PRIMARY KEY,
+        ma_phien NVARCHAR(100) NOT NULL,
+        id_phong BIGINT NOT NULL REFERENCES dbo.phong(id_phong),
+        thoi_gian_nhan DATETIME2 NOT NULL,
+        thoi_gian_tra DATETIME2 NOT NULL,
+        thoi_gian_het_han DATETIME2 NOT NULL,
+        CONSTRAINT UQ_giu_cho_phong_phien_phong UNIQUE (ma_phien, id_phong),
+        CONSTRAINT CK_giu_cho_phong_ngay CHECK (thoi_gian_tra > thoi_gian_nhan)
+    );
+END;
+
+IF COL_LENGTH('dbo.dat_phong_chi_tiet','thoi_gian_check_in') IS NULL
+    ALTER TABLE dbo.dat_phong_chi_tiet ADD thoi_gian_check_in DATETIME2 NULL;
+IF COL_LENGTH('dbo.dat_phong_chi_tiet','thoi_gian_check_out') IS NULL
+    ALTER TABLE dbo.dat_phong_chi_tiet ADD thoi_gian_check_out DATETIME2 NULL;
+-- Đồng bộ các cột mà Hibernate dùng khi tải đặt phòng, dịch vụ và thanh toán.
+IF COL_LENGTH('dbo.dat_phong_chi_tiet','thoi_gian_luu_tru') IS NULL
+    ALTER TABLE dbo.dat_phong_chi_tiet ADD thoi_gian_luu_tru INT NULL;
+UPDATE ct SET thoi_gian_luu_tru = COALESCE(NULLIF(dp.so_dem, 0), 1)
+FROM dbo.dat_phong_chi_tiet ct
+JOIN dbo.dat_phong dp ON dp.id_dat_phong = ct.id_dat_phong
+WHERE ct.thoi_gian_luu_tru IS NULL;
+IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID(N'dbo.dat_phong_chi_tiet')
+           AND name=N'thoi_gian_luu_tru' AND is_nullable=1)
+    ALTER TABLE dbo.dat_phong_chi_tiet ALTER COLUMN thoi_gian_luu_tru INT NOT NULL;
 
 IF OBJECT_ID(N'dbo.khach_luu_tru_chi_tiet', N'U') IS NULL
 BEGIN
@@ -295,6 +327,7 @@ CREATE TABLE nhiem_vu_don_phong (
                                     id_nhiem_vu           BIGINT IDENTITY(1,1) PRIMARY KEY,
                                     id_dat_phong_chi_tiet BIGINT NOT NULL REFERENCES dat_phong_chi_tiet(id_dat_phong_chi_tiet),
                                     id_nhan_vien          BIGINT REFERENCES nhan_vien(id_nhan_vien),
+                                    loai_nhiem_vu         NVARCHAR(30) NOT NULL DEFAULT 'SAU_TRA_PHONG',
                                     trang_thai            NVARCHAR(25) NOT NULL DEFAULT N'Chờ xử lý'
                                         CHECK (trang_thai IN (N'Chờ xử lý', N'Đang làm', N'Hoàn thành', 'CHO_XU_LY', 'DANG_LAM', 'HOAN_THANH'))
 );
@@ -342,6 +375,19 @@ CREATE TABLE su_dung_dich_vu (
 );
 END;
 
+-- Trạng thái sử dụng dịch vụ và liên kết nhiệm vụ dọn phòng.
+IF COL_LENGTH(N'dbo.su_dung_dich_vu', N'trang_thai') IS NULL
+    ALTER TABLE dbo.su_dung_dich_vu ADD trang_thai NVARCHAR(25) NOT NULL
+        CONSTRAINT DF_su_dung_dich_vu_trang_thai DEFAULT 'DA_HOAN_THANH';
+IF COL_LENGTH(N'dbo.nhiem_vu_don_phong', N'loai_nhiem_vu') IS NULL
+    ALTER TABLE dbo.nhiem_vu_don_phong ADD loai_nhiem_vu NVARCHAR(30) NOT NULL
+        CONSTRAINT DF_nhiem_vu_don_phong_loai DEFAULT 'SAU_TRA_PHONG';
+IF COL_LENGTH(N'dbo.nhiem_vu_don_phong', N'id_su_dung_dich_vu') IS NULL
+    ALTER TABLE dbo.nhiem_vu_don_phong ADD id_su_dung_dich_vu BIGINT NULL;
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name=N'FK_nhiem_vu_su_dung_dich_vu')
+    ALTER TABLE dbo.nhiem_vu_don_phong ADD CONSTRAINT FK_nhiem_vu_su_dung_dich_vu
+        FOREIGN KEY (id_su_dung_dich_vu) REFERENCES dbo.su_dung_dich_vu(id_su_dung_dich_vu);
+
 -- ---------------------------------------------------------------------
 -- NHOM HUY, THANH TOAN, DANH GIA
 -- ---------------------------------------------------------------------
@@ -370,6 +416,22 @@ CREATE TABLE thanh_toan (
     -- Neu phuong_thuc = 'THE' thi bat buoc phai co id_the_thanh_vien
                             CHECK (phuong_thuc_thanh_toan NOT IN (N'Thẻ', 'THE') OR id_the_thanh_vien IS NOT NULL)
 );
+END;
+
+IF OBJECT_ID(N'dbo.hoa_don', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.hoa_don (
+        id_hoa_don BIGINT IDENTITY(1,1) PRIMARY KEY,
+        id_dat_phong BIGINT NOT NULL UNIQUE REFERENCES dbo.dat_phong(id_dat_phong),
+        thoi_gian_lap DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+        tien_phong NUMERIC(14,0) NOT NULL DEFAULT 0,
+        giam_gia NUMERIC(14,0) NOT NULL DEFAULT 0,
+        phi_dich_vu NUMERIC(14,0) NOT NULL DEFAULT 0,
+        tong_tien NUMERIC(14,0) NOT NULL DEFAULT 0,
+        da_thanh_toan NUMERIC(14,0) NOT NULL DEFAULT 0,
+        con_phai_tra NUMERIC(14,0) NOT NULL DEFAULT 0,
+        ghi_chu NVARCHAR(255) NOT NULL DEFAULT N'Giá chưa bao gồm thuế VAT.'
+    );
 END;
 
 -- Luu thoi diem ghi nhan giao dich de tong hop doanh thu theo ngay/thang/quy/nam.
@@ -573,10 +635,31 @@ BEGIN
         CROSS APPLY (SELECT TOP(1) dpc.trang_thai FROM dbo.dat_phong_chi_tiet dpc
                      WHERE dpc.id_dat_phong=dp.id_dat_phong ORDER BY dpc.id_dat_phong_chi_tiet) s;
 END;
-IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE parent_object_id=OBJECT_ID('dbo.dat_phong') AND definition LIKE '%trang_thai%')
-    ALTER TABLE dbo.dat_phong WITH CHECK ADD CONSTRAINT CK_dat_phong_trang_thai CHECK
-        (trang_thai IN (N'Tạm giữ',N'Đã xác nhận',N'Khách đang ở',N'Đã trả phòng',N'Đã hủy',N'Không đến',N'Không thành công',
-                        'TAM_GIU','DA_XAC_NHAN','KHACH_DANG_O','DA_TRA_PHONG','DA_HUY','KHONG_DEN','KHONG_THANH_CONG'));
+DECLARE @statusCheckName sysname, @statusCheckTable sysname, @statusCheckSql nvarchar(max);
+DECLARE status_check_cursor CURSOR LOCAL FAST_FORWARD FOR
+    SELECT cc.name, OBJECT_SCHEMA_NAME(cc.parent_object_id)+'.'+OBJECT_NAME(cc.parent_object_id)
+    FROM sys.check_constraints cc
+    WHERE cc.parent_object_id IN (OBJECT_ID('dbo.dat_phong'), OBJECT_ID('dbo.dat_phong_chi_tiet'))
+      AND cc.definition LIKE '%trang_thai%';
+OPEN status_check_cursor;
+FETCH NEXT FROM status_check_cursor INTO @statusCheckName, @statusCheckTable;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    SET @statusCheckSql = N'ALTER TABLE '+@statusCheckTable+N' DROP CONSTRAINT '+QUOTENAME(@statusCheckName)+N';';
+    EXEC sys.sp_executesql @statusCheckSql;
+    FETCH NEXT FROM status_check_cursor INTO @statusCheckName, @statusCheckTable;
+END;
+CLOSE status_check_cursor;
+DEALLOCATE status_check_cursor;
+ALTER TABLE dbo.dat_phong WITH CHECK ADD CONSTRAINT CK_dat_phong_trang_thai CHECK
+    (trang_thai IN (N'Tạm giữ',N'Chưa xác nhận',N'Đã xác nhận',N'Khách đang ở',N'Đã trả phòng',N'Đã hủy',N'Không đến',N'Không thành công',
+                    'TAM_GIU','CHUA_XAC_NHAN','DA_XAC_NHAN','KHACH_DANG_O','DA_TRA_PHONG','DA_HUY','KHONG_DEN','KHONG_THANH_CONG'));
+ALTER TABLE dbo.dat_phong_chi_tiet WITH CHECK ADD CONSTRAINT CK_dat_phong_chi_tiet_trang_thai CHECK
+    (trang_thai IN (N'Tạm giữ',N'Chưa xác nhận',N'Đã xác nhận',N'Khách đang ở',N'Đã trả phòng',N'Đã hủy',N'Không đến',N'Không thành công',
+                    'TAM_GIU','CHUA_XAC_NHAN','DA_XAC_NHAN','KHACH_DANG_O','DA_TRA_PHONG','DA_HUY','KHONG_DEN','KHONG_THANH_CONG'));
+-- Các đơn cũ ở trạng thái Tạm giữ thực chất là đơn đã tạo, chuyển sang Chưa xác nhận.
+UPDATE dbo.dat_phong SET trang_thai=N'Chưa xác nhận' WHERE trang_thai IN (N'Tạm giữ','TAM_GIU','CHO_COC');
+UPDATE dbo.dat_phong_chi_tiet SET trang_thai=N'Chưa xác nhận' WHERE trang_thai IN (N'Tạm giữ','TAM_GIU','CHO_COC');
 
 IF COL_LENGTH('dbo.lich_su_dat_phong','so_tien_hoan') IS NOT NULL
    AND COL_LENGTH('dbo.lich_su_dat_phong','so_tien_giao_dich') IS NULL
@@ -584,11 +667,46 @@ IF COL_LENGTH('dbo.lich_su_dat_phong','so_tien_hoan') IS NOT NULL
 IF COL_LENGTH('dbo.lich_su_dat_phong','so_tien_giao_dich') IS NULL
     ALTER TABLE dbo.lich_su_dat_phong ADD so_tien_giao_dich NUMERIC(14,0) NOT NULL CONSTRAINT DF_lich_su_so_tien_giao_dich DEFAULT 0 CHECK (so_tien_giao_dich>=0);
 IF COL_LENGTH('dbo.lich_su_dat_phong','thoi_gian_dat_phong') IS NULL ALTER TABLE dbo.lich_su_dat_phong ADD thoi_gian_dat_phong DATETIME2 NULL;
-UPDATE ls SET thoi_gian_dat_phong=COALESCE(dp.thoi_gian_nhan_phong,GETDATE())
+DECLARE @lsDpCreatedAtConstraint sysname, @lsDpCreatedAtSql nvarchar(max);
+IF COL_LENGTH('dbo.dat_phong','thoi_gian_tao') IS NOT NULL
+    EXEC sys.sp_executesql N'
+        UPDATE ls SET thoi_gian_dat_phong = dp.thoi_gian_tao
+        FROM dbo.lich_su_dat_phong ls
+        JOIN dbo.dat_phong dp ON dp.id_dat_phong = ls.id_dat_phong
+        WHERE dp.thoi_gian_tao IS NOT NULL;';
+UPDATE ls SET thoi_gian_dat_phong=COALESCE(ls.thoi_gian_dat_phong,dp.thoi_gian_nhan_phong,GETDATE())
 FROM dbo.lich_su_dat_phong ls JOIN dbo.dat_phong dp ON dp.id_dat_phong=ls.id_dat_phong
 WHERE ls.thoi_gian_dat_phong IS NULL;
 ALTER TABLE dbo.lich_su_dat_phong ALTER COLUMN thoi_gian_dat_phong DATETIME2 NOT NULL;
 IF COL_LENGTH('dbo.lich_su_dat_phong','ghi_chu') IS NOT NULL ALTER TABLE dbo.lich_su_dat_phong ALTER COLUMN ghi_chu NVARCHAR(500) NULL;
+
+-- Backfill mot moc thoi gian vao lich su cho cac don cu chua co ban ghi.
+IF COL_LENGTH('dbo.dat_phong','thoi_gian_tao') IS NOT NULL
+    EXEC sys.sp_executesql N'
+        INSERT INTO dbo.lich_su_dat_phong(id_dat_phong, thoi_gian_dat_phong, so_tien_giao_dich, ghi_chu)
+        SELECT dp.id_dat_phong, COALESCE(dp.thoi_gian_tao, dp.thoi_gian_nhan_phong, SYSDATETIME()), 0, N''Đơn đặt phòng được tạo''
+        FROM dbo.dat_phong dp
+        WHERE NOT EXISTS (SELECT 1 FROM dbo.lich_su_dat_phong ls WHERE ls.id_dat_phong = dp.id_dat_phong);';
+ELSE
+    INSERT INTO dbo.lich_su_dat_phong(id_dat_phong, thoi_gian_dat_phong, so_tien_giao_dich, ghi_chu)
+    SELECT dp.id_dat_phong, COALESCE(dp.thoi_gian_nhan_phong, SYSDATETIME()), 0, N'Đơn đặt phòng được tạo'
+    FROM dbo.dat_phong dp
+    WHERE NOT EXISTS (SELECT 1 FROM dbo.lich_su_dat_phong ls WHERE ls.id_dat_phong = dp.id_dat_phong);
+
+IF COL_LENGTH('dbo.dat_phong','thoi_gian_tao') IS NOT NULL
+BEGIN
+    SELECT @lsDpCreatedAtConstraint = dc.name
+    FROM sys.default_constraints dc
+    JOIN sys.columns c ON c.default_object_id = dc.object_id
+    WHERE dc.parent_object_id = OBJECT_ID('dbo.dat_phong') AND c.name = 'thoi_gian_tao';
+    IF @lsDpCreatedAtConstraint IS NOT NULL
+    BEGIN
+        SET @lsDpCreatedAtSql = N'ALTER TABLE dbo.dat_phong DROP CONSTRAINT ' + QUOTENAME(@lsDpCreatedAtConstraint) + N';';
+        EXEC sys.sp_executesql @lsDpCreatedAtSql;
+        SET @lsDpCreatedAtConstraint = NULL;
+    END;
+    ALTER TABLE dbo.dat_phong DROP COLUMN thoi_gian_tao;
+END;
 
 -- Dat thoi gian luu tru theo so dem cua don dat phong va bo cac cot ngay cu.
 IF OBJECT_ID('dbo.dat_phong_chi_tiet','U') IS NOT NULL
@@ -615,21 +733,6 @@ BEGIN
         EXEC sys.sp_executesql N'ALTER TABLE dbo.dat_phong_chi_tiet DROP COLUMN ngay_nhan;';
     IF COL_LENGTH('dbo.dat_phong_chi_tiet','ngay_tra') IS NOT NULL
         EXEC sys.sp_executesql N'ALTER TABLE dbo.dat_phong_chi_tiet DROP COLUMN ngay_tra;';
-END;
-
--- Thoi diem tao don khong con luu trong dat_phong.
-IF COL_LENGTH('dbo.dat_phong','thoi_gian_tao') IS NOT NULL
-BEGIN
-    SELECT @constraint=dc.name FROM sys.default_constraints dc
-    JOIN sys.columns c ON c.default_object_id=dc.object_id
-    WHERE dc.parent_object_id=OBJECT_ID('dbo.dat_phong') AND c.name='thoi_gian_tao';
-    IF @constraint IS NOT NULL
-    BEGIN
-        SET @sql=N'ALTER TABLE dbo.dat_phong DROP CONSTRAINT '+QUOTENAME(@constraint)+N';';
-        EXEC sys.sp_executesql @sql;
-        SET @constraint=NULL;
-    END;
-    EXEC sys.sp_executesql N'ALTER TABLE dbo.dat_phong DROP COLUMN thoi_gian_tao;';
 END;
 
 IF COL_LENGTH('dbo.ma_giam_gia','id_hang_thanh_vien') IS NULL ALTER TABLE dbo.ma_giam_gia ADD id_hang_thanh_vien BIGINT NULL;
@@ -715,8 +818,8 @@ BEGIN
             AND d.id_dat_phong_chi_tiet <> i.id_dat_phong_chi_tiet
         JOIN dat_phong dp_i ON dp_i.id_dat_phong=i.id_dat_phong
         JOIN dat_phong dp_d ON dp_d.id_dat_phong=d.id_dat_phong
-            AND d.trang_thai IN (N'Tạm giữ', N'Đã xác nhận', N'Khách đang ở', 'TAM_GIU', 'DA_XAC_NHAN', 'KHACH_DANG_O')
-            AND i.trang_thai IN (N'Tạm giữ', N'Đã xác nhận', N'Khách đang ở', 'TAM_GIU', 'DA_XAC_NHAN', 'KHACH_DANG_O')
+            AND d.trang_thai IN (N'Tạm giữ', N'Chưa xác nhận', N'Đã xác nhận', N'Khách đang ở', 'TAM_GIU', 'CHUA_XAC_NHAN', 'DA_XAC_NHAN', 'KHACH_DANG_O')
+            AND i.trang_thai IN (N'Tạm giữ', N'Chưa xác nhận', N'Đã xác nhận', N'Khách đang ở', 'TAM_GIU', 'CHUA_XAC_NHAN', 'DA_XAC_NHAN', 'KHACH_DANG_O')
             AND dp_d.thoi_gian_nhan_phong < dp_i.thoi_gian_tra_phong
             AND dp_d.thoi_gian_tra_phong > dp_i.thoi_gian_nhan_phong
     )
@@ -743,6 +846,8 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name=N'ix_dat_phong_chi_tiet_dat'
     CREATE INDEX ix_dat_phong_chi_tiet_dat ON dat_phong_chi_tiet(id_dat_phong);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name=N'ix_dat_phong_chi_tiet_trang_thai' AND object_id=OBJECT_ID(N'dbo.dat_phong_chi_tiet'))
     CREATE INDEX ix_dat_phong_chi_tiet_trang_thai ON dat_phong_chi_tiet(trang_thai);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name=N'ix_giu_cho_phong_expiry' AND object_id=OBJECT_ID(N'dbo.giu_cho_phong'))
+    CREATE INDEX ix_giu_cho_phong_expiry ON dbo.giu_cho_phong(thoi_gian_het_han, id_phong);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name=N'ix_thanh_toan_dat_phong' AND object_id=OBJECT_ID(N'dbo.thanh_toan'))
     CREATE INDEX ix_thanh_toan_dat_phong ON thanh_toan(id_dat_phong);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name=N'ix_thanh_toan_thoi_gian_trang_thai' AND object_id=OBJECT_ID(N'dbo.thanh_toan'))
@@ -911,6 +1016,10 @@ INSERT INTO dich_vu(ma_dich_vu, ten_dich_vu, danh_muc, don_vi_tinh, don_gia, tra
                                                                                  ('DV_TOUR_DAO',   N'Tour du thuyền ngắm đảo',N'Tham quan',N'vé',   1200000, N'Hoạt động'),
                                                                                  ('DV_HO_BOI_VIP', N'Vé hồ bơi vô cực VIP',N'Thư giãn',   N'vé',    250000, N'Hoạt động');
 
+IF NOT EXISTS (SELECT 1 FROM dbo.dich_vu WHERE ma_dich_vu='DV_DON_PHONG')
+    INSERT INTO dbo.dich_vu(ma_dich_vu, ten_dich_vu, danh_muc, don_vi_tinh, don_gia, trang_thai)
+    VALUES ('DV_DON_PHONG', N'Dọn phòng theo yêu cầu', N'Buồng phòng', N'lượt', 0, N'Hoạt động');
+
 INSERT INTO danh_muc_chi(ten_danh_muc, loai_chi_phi, ghi_chu) VALUES
                                                          (N'Lương nhân viên',       N'Nhân sự',   N'Chi trả lương cơ bản, phụ cấp và các chế độ đãi ngộ cho nhân sự'),
                                                          (N'Tiền điện',             N'Vận hành',  N'Chi phí tiền điện sinh hoạt và vận hành toàn hệ thống khách sạn'),
@@ -1058,7 +1167,7 @@ VALUES
  '2026-09-15 14:00:00','2026-09-20 12:00:00',5,
  60000000,27000000,2250000,38395000,10000000,38395000),
 -- DP005: Khach 5, 2 dem, Deluxe Single, cho coc
-(5, NULL,'DP2026005', N'Tạm giữ',
+(5, NULL,'DP2026005', N'Chưa xác nhận',
  '2026-11-20 14:00:00','2026-11-22 12:00:00',2,
  2240000,0,0,2441600,500000,0),
 -- DP006: Khach 6, 2 dem, Standard Twin, LOYAL500K (-500k)
@@ -1097,7 +1206,7 @@ FROM (VALUES
           ('DP2026002','W1302',2,0,0, N'Khách đang ở',     '2026-11-10','2026-11-13'),
           ('DP2026003','C2501',2,1,0, N'Đã xác nhận',     '2026-11-15','2026-11-16'),
           ('DP2026004','C3001',2,0,0, N'Đã trả phòng',     '2026-09-15','2026-09-20'),
-          ('DP2026005','W1301',1,0,0, N'Tạm giữ',          '2026-11-20','2026-11-22'),
+          ('DP2026005','W1301',1,0,0, N'Chưa xác nhận',    '2026-11-20','2026-11-22'),
           ('DP2026006','C0204',2,0,0, N'Đã trả phòng',     '2026-10-20','2026-10-22'),
           ('DP2026007','W1401',3,0,0, N'Khách đang ở',     '2026-11-08','2026-11-12'),
           ('DP2026008','C0103',1,0,0, N'Đã hủy',           '2026-11-05','2026-11-06'),
@@ -1234,10 +1343,10 @@ FROM (VALUES
          LEFT JOIN the_thanh_vien ttv ON ttv.ma_qr       = d.ma_qr;
 
 -- ---------------------------------------------------------------------
--- LOP 6c: lich_su_dat_phong (3) — chi ghi khi huy
+-- LOP 6c: lich_su_dat_phong — thoi diem tao don va thong tin giao dich/huy
 -- ---------------------------------------------------------------------
 INSERT INTO lich_su_dat_phong(id_dat_phong, thoi_gian_dat_phong, so_tien_giao_dich, ghi_chu)
-SELECT dp.id_dat_phong, dp.thoi_gian_nhan_phong,
+SELECT dp.id_dat_phong, GETDATE(),
        CAST(d.giao_dich AS NUMERIC(14,0)), d.ghi_chu
 FROM (VALUES
           ('DP2026008',200000,N'Khách tự hủy trước 48h, hoàn toàn bộ tiền cọc vào thẻ'),
@@ -1251,7 +1360,8 @@ FROM (VALUES
           ('DP2026007',0,N'Khách đã đổi phòng sang W1405 và tiếp tục lưu trú'),
           ('DP2026010',0,N'Hoàn tất thanh toán và xuất hóa đơn')
      ) AS d(ma_dp, giao_dich, ghi_chu)
-         JOIN dat_phong dp ON dp.ma_dat_phong = d.ma_dp;
+         JOIN dat_phong dp ON dp.ma_dat_phong = d.ma_dp
+WHERE NOT EXISTS (SELECT 1 FROM lich_su_dat_phong ls WHERE ls.id_dat_phong = dp.id_dat_phong);
 
 -- ---------------------------------------------------------------------
 -- LOP 6d: danh_gia (10) — danh gia tu tat ca khach hang

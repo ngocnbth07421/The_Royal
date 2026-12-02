@@ -43,6 +43,9 @@ public class SuDungDichVu {
     @Column(name = "thoi_gian_su_dung")
     private LocalDateTime thoi_gian_su_dung;
 
+    @Column(name = "trang_thai", length = 25, nullable = false)
+    private String trang_thai = "DA_HOAN_THANH";
+
     public Long getId_dat_phong() {
         return datPhongChiTiet != null ? datPhongChiTiet.getId() : null;
     }

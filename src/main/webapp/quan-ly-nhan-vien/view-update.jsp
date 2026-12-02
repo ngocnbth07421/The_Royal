@@ -146,7 +146,13 @@
 
                             <div class="form-group">
                                 <label>Lương cơ bản (VNĐ) <span style="color:red">*</span></label>
-                                <input type="number" name="luongCoBan" class="form-control" value="${nhanVien.luongCoBan}" min="0" step="100000" required>
+                                <select class="form-control mb-2 salary-preset" aria-label="Chọn mức lương gợi ý">
+                                    <option value="">-- Chọn mức lương hoặc nhập bên dưới --</option>
+                                    <option value="5000000">5.000.000 đ</option><option value="8000000">8.000.000 đ</option>
+                                    <option value="10000000">10.000.000 đ</option><option value="12000000">12.000.000 đ</option>
+                                    <option value="15000000">15.000.000 đ</option><option value="20000000">20.000.000 đ</option>
+                                </select>
+                                <input type="number" name="luongCoBan" class="form-control salary-value" value="${nhanVien.luongCoBan}" min="0" step="1" required>
                             </div>
 
                             <div class="form-group">
@@ -181,6 +187,16 @@
                 </div>
             </section>
 
+            <script>
+            document.querySelectorAll('.salary-preset').forEach(function (preset) {
+                const salary = preset.closest('.form-group').querySelector('.salary-value');
+                const matching = Array.from(preset.options).find(option => option.value === salary.value);
+                if (matching) preset.value = matching.value;
+                preset.addEventListener('change', function () {
+                    if (this.value) salary.value = this.value;
+                });
+            });
+            </script>
             <!-- FOOTER DÙNG CHUNG -->
             <jsp:include page="/layout/footer.jsp" />
         </main>

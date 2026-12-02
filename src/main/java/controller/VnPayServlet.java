@@ -40,7 +40,10 @@ public class VnPayServlet extends HttpServlet {
             resp.sendError(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
-        if (req.getSession(false) == null || req.getSession(false).getAttribute("currentUser") == null) {
+        var session = req.getSession(false);
+        boolean staff = session != null && session.getAttribute("currentUser") instanceof entity.NhanVien;
+        boolean customer = session != null && session.getAttribute("currentKhachHang") instanceof entity.KhachHang;
+        if (!staff && !customer) {
             resp.sendRedirect(req.getContextPath() + "/index.jsp?msg=require_login");
             return;
         }
@@ -48,6 +51,9 @@ public class VnPayServlet extends HttpServlet {
         Long idDatPhong = RequestUtil.soLong(req, "idDatPhong");
         try {
             if (idDatPhong == null) throw new NghiepVuException("Thiếu mã đơn đặt phòng.");
+            if (customer && !new repository.DatPhongRepository().laDonCuaKhachHang(idDatPhong,
+                    ((entity.KhachHang) session.getAttribute("currentKhachHang")).getId()))
+                throw new NghiepVuException("Bạn chỉ có thể thanh toán đơn đặt phòng của mình.");
             VnPayConfig config = VnPayConfig.load();
             config.validate();
             Long paymentId = payments.taoGiaoDichChoVnPay(idDatPhong);

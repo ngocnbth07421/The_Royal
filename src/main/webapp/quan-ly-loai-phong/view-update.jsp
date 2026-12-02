@@ -1,5 +1,6 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <c:set var="tieuDe" value="Cập nhật loại phòng"/>
 <c:set var="menu" value="loai-phong"/>
 <c:set var="useBootstrap" value="true"/>
@@ -37,7 +38,15 @@
                 </div>
                 <div class="mb-3">
                     <label class="form-label fw-bold">Giá mỗi đêm (VNĐ) <span class="text-danger">*</span></label>
-                    <input type="number" min="1" step="1000" class="form-control" name="giaMoiDem" value="${loaiPhongSua.giaMoiDem}" required>
+                    <select class="form-select" name="giaMoiDem" required>
+                        <c:if test="${loaiPhongSua.giaMoiDem mod 500000 ne 0 or loaiPhongSua.giaMoiDem gt 20000000}">
+                            <option value="${loaiPhongSua.giaMoiDem}" selected>Giá hiện tại — <fmt:formatNumber value="${loaiPhongSua.giaMoiDem}" groupingUsed="true"/> đ</option>
+                        </c:if>
+                        <c:forEach var="gia" begin="500000" end="20000000" step="500000">
+                            <option value="${gia}" ${gia == loaiPhongSua.giaMoiDem ? 'selected' : ''}><fmt:formatNumber value="${gia}" groupingUsed="true"/> đ</option>
+                        </c:forEach>
+                    </select>
+                    <small class="text-muted">Chọn theo bước 500.000 đ.</small>
                 </div>
                 <div class="mb-3">
                     <label class="form-label fw-bold">Mô tả</label>

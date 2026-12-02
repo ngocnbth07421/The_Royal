@@ -2,6 +2,7 @@ package repository;
 
 import controller.NghiepVuException;
 import entity.DatPhong;
+import entity.DatPhongChiTiet;
 import entity.ThanhToan;
 import entity.TheThanhVien;
 import org.hibernate.Session;
@@ -86,17 +87,33 @@ public class ThanhToanRepository {
         DatPhong dp = session.find(DatPhong.class, idDatPhong);
         if (dp != null && tongDaThu != null) {
             dp.setTienThanhToan(tongDaThu);
-            if (DatPhong.TAM_GIU.equals(dp.getTrangThai())
+            if (DatPhong.CHUA_XAC_NHAN.equals(dp.getTrangThai())
                     && dp.getTienCoc() != null && tongDaThu.compareTo(dp.getTienCoc()) >= 0) {
-                dp.setTrangThai(DatPhong.DA_XAC_NHAN);
+                dp.setTrangThaiDon(DatPhong.DA_XAC_NHAN);
+                session.createQuery("""
+                                update DatPhongChiTiet c set c.trangThai = :confirmed
+                                where c.datPhong.id = :id and c.trangThai in ('Chưa xác nhận', 'CHUA_XAC_NHAN', 'Tạm giữ', 'TAM_GIU')
+                                """)
+                        .setParameter("confirmed", DatPhongChiTiet.DA_XAC_NHAN)
+                        .setParameter("id", idDatPhong).executeUpdate();
             }
             session.merge(dp);
         }
     }
 
+    private void kiemTraHanThanhToan(Session session, DatPhong booking) {
+        if (booking == null || !DatPhong.CHUA_XAC_NHAN.equals(booking.getTrangThai())) return;
+        LocalDateTime createdAt = session.createQuery(
+                        "select min(l.thoiGianDatPhong) from LichSuDatPhong l where l.datPhong.id = :id", LocalDateTime.class)
+                .setParameter("id", booking.getId()).uniqueResult();
+        if (createdAt != null && !createdAt.plusMinutes(30).isAfter(LocalDateTime.now()))
+            throw new NghiepVuException("Đơn đã quá hạn thanh toán 30 phút và không thể nhận thêm thanh toán.");
+    }
+
     /** Creates a pending deposit transaction before sending the customer to the gateway. */
     public Long taoGiaoDichChoVnPay(Long idDatPhong) {
         if (idDatPhong == null) throw new NghiepVuException("Thiếu mã đơn đặt phòng.");
+        new repository.DatPhongRepository().giaiPhongDatChoHetHan();
         Transaction tx = null;
         try (Session session = getSession()) {
             tx = session.beginTransaction();
@@ -106,6 +123,16 @@ public class ThanhToanRepository {
                     || DatPhong.KHONG_THANH_CONG.equals(dp.getTrangThai())) {
                 throw new NghiepVuException("Đơn này không còn đủ điều kiện thanh toán.");
             }
+            if (!DatPhong.CHUA_XAC_NHAN.equals(dp.getTrangThai()) && !DatPhong.DA_XAC_NHAN.equals(dp.getTrangThai()))
+                throw new NghiepVuException("Đơn chưa ở trạng thái chờ thanh toán.");
+
+            LocalDateTime now = LocalDateTime.now();
+            LocalDateTime bookingCreated = session.createQuery(
+                            "select min(l.thoiGianDatPhong) from LichSuDatPhong l where l.datPhong.id = :id", LocalDateTime.class)
+                    .setParameter("id", idDatPhong).uniqueResult();
+            if (DatPhong.CHUA_XAC_NHAN.equals(dp.getTrangThai()) && bookingCreated != null
+                    && !bookingCreated.plusMinutes(30).isAfter(now))
+                throw new NghiepVuException("Thời hạn thanh toán 30 phút của đơn đã hết.");
 
             BigDecimal daThu = session.createQuery("""
                             SELECT COALESCE(SUM(tt.tienThanhToan), 0) FROM ThanhToan tt
@@ -116,14 +143,13 @@ public class ThanhToanRepository {
             BigDecimal conThieu = tienCoc.subtract(daThu).max(BigDecimal.ZERO);
             if (conThieu.signum() <= 0) throw new NghiepVuException("Đơn đã thanh toán đủ tiền cọc.");
 
-            LocalDateTime now = LocalDateTime.now();
             Long dangCho = session.createQuery("""
                             SELECT COUNT(tt.id) FROM ThanhToan tt
                             WHERE tt.datPhong.id = :id AND tt.phuongThucThanhToan IN ('VNPay', 'VNPAY')
                               AND tt.trangThai IN ('Chờ xử lý', 'CHO_XU_LY')
                               AND tt.thoiGianThanhToan >= :cutoff
                             """, Long.class)
-                    .setParameter("id", idDatPhong).setParameter("cutoff", now.minusMinutes(16)).getSingleResult();
+                    .setParameter("id", idDatPhong).setParameter("cutoff", now.minusMinutes(15)).getSingleResult();
             if (dangCho > 0) throw new NghiepVuException("Đơn đang có giao dịch VNPay chờ xử lý. Vui lòng hoàn tất hoặc đợi giao dịch hết hạn rồi thử lại.");
 
             session.createQuery("""
@@ -132,7 +158,7 @@ public class ThanhToanRepository {
                               AND tt.trangThai IN ('Chờ xử lý', 'CHO_XU_LY')
                               AND tt.thoiGianThanhToan < :cutoff
                             """)
-                    .setParameter("id", idDatPhong).setParameter("cutoff", now.minusMinutes(16)).executeUpdate();
+                    .setParameter("id", idDatPhong).setParameter("cutoff", now.minusMinutes(15)).executeUpdate();
 
             ThanhToan tt = new ThanhToan();
             tt.setDatPhong(dp);
@@ -186,16 +212,49 @@ public class ThanhToanRepository {
                 return false;
             }
 
+            LocalDateTime initiatedAt = tt.getThoiGianThanhToan();
+            LocalDateTime completedAt = thoiGianThanhToan == null ? LocalDateTime.now() : thoiGianThanhToan;
+            DatPhong booking = session.find(DatPhong.class, tt.getDatPhong().getId(), jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+            LocalDateTime bookingCreated = session.createQuery(
+                            "select min(l.thoiGianDatPhong) from LichSuDatPhong l where l.datPhong.id = :id", LocalDateTime.class)
+                    .setParameter("id", tt.getDatPhong().getId()).uniqueResult();
+            if (thanhCong && ((initiatedAt != null && completedAt.isAfter(initiatedAt.plusMinutes(15)))
+                    || (bookingCreated != null && completedAt.isAfter(bookingCreated.plusMinutes(30)))
+                    || (booking != null && !DatPhong.CHUA_XAC_NHAN.equals(booking.getTrangThai())
+                        && !DatPhong.DA_XAC_NHAN.equals(booking.getTrangThai())))) {
+                tt.setTrangThai("Thất bại");
+                session.flush();
+                tx.commit();
+                return false;
+            }
+
             tt.setTrangThai(target);
-            if (thanhCong) tt.setThoiGianThanhToan(thoiGianThanhToan == null ? LocalDateTime.now() : thoiGianThanhToan);
+            if (thanhCong) tt.setThoiGianThanhToan(completedAt);
             Long bookingId = tt.getDatPhong().getId();
             session.flush();
-            if (thanhCong) dongBoTienThanhToanDatPhong(session, bookingId);
+            if (thanhCong) {
+                dongBoTienThanhToanDatPhong(session, bookingId);
+            }
             tx.commit();
             return true;
         } catch (RuntimeException e) {
             if (tx != null && tx.isActive()) tx.rollback();
             throw new RuntimeException("Không thể ghi nhận kết quả VNPay.", e);
+        }
+    }
+
+    /** Mark VNPay attempts failed after their 15-minute gateway window; the booking remains payable until its 30-minute deadline. */
+    public int hetHanGiaoDichVnPay() {
+        try (Session session = getSession()) {
+            Transaction tx = session.beginTransaction();
+            int changed = session.createQuery("""
+                    update ThanhToan tt set tt.trangThai = 'Thất bại'
+                    where tt.phuongThucThanhToan in ('VNPay', 'VNPAY')
+                      and tt.trangThai in ('Chờ xử lý', 'CHO_XU_LY')
+                      and tt.thoiGianThanhToan < :cutoff
+                    """).setParameter("cutoff", LocalDateTime.now().minusMinutes(15)).executeUpdate();
+            tx.commit();
+            return changed;
         }
     }
 
@@ -210,6 +269,8 @@ public class ThanhToanRepository {
             if (tt == null) {
                 throw new NghiepVuException("Không tìm thấy giao dịch thanh toán.");
             }
+            if ("Thành công".equalsIgnoreCase(trangThaiMoi) || "THANH_CONG".equalsIgnoreCase(trangThaiMoi))
+                kiemTraHanThanhToan(session, tt.getDatPhong());
             tt.setTrangThai(trangThaiMoi);
             if ("Thành công".equalsIgnoreCase(trangThaiMoi) || "THANH_CONG".equalsIgnoreCase(trangThaiMoi)) {
                 tt.setThoiGianThanhToan(LocalDateTime.now());
@@ -265,21 +326,55 @@ public class ThanhToanRepository {
         Transaction transaction = null;
         try (Session session = getSession()) {
             transaction = session.beginTransaction();
-            DatPhong dp = session.find(DatPhong.class, idDatPhong);
+            DatPhong dp = session.find(DatPhong.class, idDatPhong, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
             if (dp == null) throw new NghiepVuException("Không tìm thấy đơn đặt phòng.");
+            kiemTraHanThanhToan(session, dp);
+
+            BigDecimal daThu = session.createQuery("""
+                            select coalesce(sum(t.tienThanhToan), 0) from ThanhToan t
+                            where t.datPhong.id = :id and t.trangThai in ('Thành công', 'THANH_CONG')
+                            """, BigDecimal.class).setParameter("id", idDatPhong).getSingleResult();
+            BigDecimal dichVu = session.createQuery("""
+                            select coalesce(sum(sd.thanh_tien - sd.tien_giam_gia), 0)
+                            from SuDungDichVu sd where sd.datPhongChiTiet.datPhong.id = :id
+                            """, BigDecimal.class).setParameter("id", idDatPhong).getSingleResult();
+            BigDecimal daGomDichVu = dichVu == null ? BigDecimal.ZERO : dichVu;
+            BigDecimal tongPhaiThu = (dp.getTongTien() == null ? BigDecimal.ZERO : dp.getTongTien()).add(daGomDichVu);
+            BigDecimal conPhaiThu = tongPhaiThu.subtract(daThu == null ? BigDecimal.ZERO : daThu).max(BigDecimal.ZERO);
+            if (soTien.compareTo(conPhaiThu) > 0)
+                throw new NghiepVuException("Số tiền thanh toán vượt số dư còn phải thu: " + conPhaiThu.toPlainString() + " đ.");
+            if (DatPhong.KHACH_DANG_O.equals(dp.getTrangThai())) {
+                Long invoiceCount = session.createQuery("select count(h.id) from HoaDon h where h.datPhong.id = :id", Long.class)
+                        .setParameter("id", idDatPhong).getSingleResult();
+                if (invoiceCount == null || invoiceCount == 0)
+                    throw new NghiepVuException("Hãy lập hóa đơn trước khi thu tiền lúc checkout.");
+            }
 
             ThanhToan tt = new ThanhToan();
             tt.setDatPhong(dp);
+            String effectiveStatus = trangThai == null ? "Thành công" : trangThai;
+            if (laThe && !("Thành công".equals(effectiveStatus) || "THANH_CONG".equals(effectiveStatus)))
+                throw new NghiepVuException("Thanh toán bằng số dư thẻ phải được ghi nhận thành công ngay.");
             if (laThe && idTheThanhVien != null) {
                 TheThanhVien ttv = session.find(TheThanhVien.class, idTheThanhVien);
                 if (ttv == null) throw new NghiepVuException("Không tìm thấy thẻ thành viên.");
+                ttv = session.find(TheThanhVien.class, idTheThanhVien, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+                if (ttv == null || !TheThanhVien.HOAT_DONG.equals(ttv.getTrangThai()))
+                    throw new NghiepVuException("Thẻ thành viên không hoạt động.");
+                if (ttv.getKhachHang() == null || !ttv.getKhachHang().getId().equals(dp.getKhachHang().getId()))
+                    throw new NghiepVuException("Thẻ thành viên không thuộc khách hàng của đơn này.");
+                if (ttv.getSoDu() == null || ttv.getSoDu().compareTo(soTien) < 0)
+                    throw new NghiepVuException("Số dư thẻ thành viên không đủ.");
+                ttv.setSoDu(ttv.getSoDu().subtract(soTien));
                 tt.setTheThanhVien(ttv);
             } else {
                 tt.setTheThanhVien(null);
             }
             tt.setPhuongThucThanhToan(phuongThuc);
             tt.setTienThanhToan(soTien);
-            tt.setTrangThai(trangThai != null ? trangThai : "Thành công");
+            tt.setTrangThai(effectiveStatus);
+            if ("Thành công".equals(tt.getTrangThai()) || "THANH_CONG".equals(tt.getTrangThai()))
+                tt.setThoiGianThanhToan(LocalDateTime.now());
 
             session.persist(tt);
             session.flush();

@@ -8,6 +8,7 @@ import util.HibernateConfig;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.time.LocalDateTime;
 
 public class MaGiamGiaRepository {
     private Session getSession() {
@@ -16,6 +17,19 @@ public class MaGiamGiaRepository {
 
     public List<MaGiamGia> findAll() {
         return search(null, null);
+    }
+
+    public List<MaGiamGia> findCurrentlyUsable() {
+        LocalDateTime now = LocalDateTime.now();
+        try (Session session = getSession()) {
+            return session.createQuery("""
+                    SELECT m FROM MaGiamGia m JOIN FETCH m.hangThanhVien
+                    WHERE m.trangThai IN ('Hoạt động', 'HOAT_DONG')
+                      AND m.soLuotConDung > 0
+                      AND m.batDauLuc <= :now AND m.ketThucLuc >= :now
+                    ORDER BY m.id DESC
+                    """, MaGiamGia.class).setParameter("now", now).getResultList();
+        }
     }
 
     public List<MaGiamGia> search(String tuKhoa, String trangThai) {

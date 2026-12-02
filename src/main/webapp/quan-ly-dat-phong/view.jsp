@@ -32,7 +32,7 @@
             <label for="trangThai">Trạng thái</label>
             <select id="trangThai" name="trangThai">
                 <option value="">Tất cả</option>
-                <option value="CHO_COC" ${trangThai eq 'CHO_COC' ? 'selected' : ''}>Chờ cọc</option>
+                <option value="CHUA_XAC_NHAN" ${trangThai eq 'CHUA_XAC_NHAN' ? 'selected' : ''}>Chưa xác nhận</option>
                 <option value="DA_XAC_NHAN" ${trangThai eq 'DA_XAC_NHAN' ? 'selected' : ''}>Đã xác nhận</option>
                 <option value="DANG_LUU_TRU" ${trangThai eq 'DANG_LUU_TRU' ? 'selected' : ''}>Đang lưu trú</option>
                 <option value="DA_TRA_PHONG" ${trangThai eq 'DA_TRA_PHONG' ? 'selected' : ''}>Đã trả phòng</option>

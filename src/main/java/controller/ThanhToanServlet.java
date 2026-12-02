@@ -58,6 +58,8 @@ public class ThanhToanServlet extends HttpServlet {
         req.setAttribute("dsThanhToan", service.layDanhSach(tuKhoa, phuongThuc, trangThai));
         req.setAttribute("dsDatPhong", service.layDanhSachDatPhong());
         req.setAttribute("dsTheThanhVien", service.layDanhSachTheThanhVien());
+        req.setAttribute("idDatPhongChon", req.getParameter("idDatPhong"));
+        req.setAttribute("soTienGoiY", req.getParameter("soTien"));
         req.getRequestDispatcher(VIEW + "view.jsp").forward(req, resp);
     }
 

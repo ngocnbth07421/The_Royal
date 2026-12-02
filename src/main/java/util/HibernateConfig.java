@@ -76,6 +76,7 @@ public class HibernateConfig {
             conf.addAnnotatedClass(NhiemVuDonPhong.class);
             conf.addAnnotatedClass(Tang.class);
             conf.addAnnotatedClass(ThanhToan.class);
+            conf.addAnnotatedClass(HoaDon.class);
             conf.addAnnotatedClass(TheThanhVien.class);
             conf.addAnnotatedClass(TienNghiPhong.class);
             conf.addAnnotatedClass(ToaNha.class);

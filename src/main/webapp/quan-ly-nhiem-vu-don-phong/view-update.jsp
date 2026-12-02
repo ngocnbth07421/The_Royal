@@ -35,7 +35,7 @@
                     <label class="form-label fw-semibold" for="trangThai">Trạng thái <span class="text-danger">*</span></label>
                     <select class="form-select" id="trangThai" name="trangThai" required>
                         <option value="CHO_XU_LY" ${task.trangThai eq 'CHO_XU_LY' ? 'selected' : ''}>Chờ xử lý</option>
-                        <option value="DANG_THUC_HIEN" ${task.trangThai eq 'DANG_THUC_HIEN' ? 'selected' : ''}>Đang thực hiện</option>
+                        <option value="DANG_LAM" ${task.trangThai eq 'DANG_LAM' or task.trangThai eq 'DANG_THUC_HIEN' ? 'selected' : ''}>Đang làm</option>
                         <option value="HOAN_THANH" ${task.trangThai eq 'HOAN_THANH' ? 'selected' : ''}>Hoàn thành</option>
                     </select>
                 </div>

@@ -22,6 +22,7 @@
         <dl class="facts">
             <div><dt>Khách hàng</dt><dd><c:out value="${datPhong.khachHang.hoTen}"/></dd></div>
             <div><dt>Số điện thoại</dt><dd><c:out value="${datPhong.khachHang.soDienThoai}"/></dd></div>
+            <div><dt>Thời gian đặt</dt><dd><c:out value="${lichSuDatPhong.thoiGianDatPhong}" default="—"/></dd></div>
             <div><dt>Nhận phòng</dt><dd>${datPhong.thoiGianNhanPhong.toLocalDate()} lúc ${datPhong.thoiGianNhanPhong.toLocalTime()}</dd></div>
             <div><dt>Trả phòng</dt><dd>${datPhong.thoiGianTraPhong.toLocalDate()} lúc ${datPhong.thoiGianTraPhong.toLocalTime()}</dd></div>
             <div><dt>Số đêm</dt><dd>${datPhong.soDem}</dd></div>
@@ -33,7 +34,7 @@
         <div class="table-panel">
             <div class="table-scroll">
                 <table>
-                    <thead><tr><th>Phòng</th><th>Loại phòng</th><th class="num">Người lớn</th><th class="num">Trẻ dưới 6</th><th class="num">Trẻ từ 6</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                    <thead><tr><th>Phòng</th><th>Loại phòng</th><th class="num">Người lớn</th><th class="num">Trẻ dưới 6</th><th class="num">Trẻ từ 6</th><th>Check-in thực tế</th><th>Check-out thực tế</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
                     <tbody>
                     <c:forEach var="ct" items="${datPhong.chiTiet}">
                         <tr>
@@ -42,8 +43,11 @@
                             <td class="num">${ct.soNguoiLon}</td>
                             <td class="num">${ct.soTreEmDuoi6}</td>
                             <td class="num">${ct.soTreEmTu6Tuoi}</td>
+                            <td><c:out value="${ct.thoiGianCheckIn}" default="—"/></td>
+                            <td><c:out value="${ct.thoiGianCheckOut}" default="—"/></td>
                             <td>
                                 <c:choose>
+                                    <c:when test="${ct.trangThai eq 'Chưa xác nhận' or ct.trangThai eq 'CHUA_XAC_NHAN'}"><span class="status status-warning"><span class="status-dot"></span>Chưa xác nhận</span></c:when>
                                     <c:when test="${ct.trangThai eq 'Tạm giữ' or ct.trangThai eq 'CHO_COC' or ct.trangThai eq 'TAM_GIU'}"><span class="status status-warning"><span class="status-dot"></span>Tạm giữ</span></c:when>
                                     <c:when test="${ct.trangThai eq 'Đã xác nhận' or ct.trangThai eq 'HIEU_LUC' or ct.trangThai eq 'DA_XAC_NHAN'}"><span class="status status-success"><span class="status-dot"></span>Đã xác nhận</span></c:when>
                                     <c:when test="${ct.trangThai eq 'Khách đang ở' or ct.trangThai eq 'DANG_LUU_TRU' or ct.trangThai eq 'KHACH_DANG_O'}"><span class="status status-occupied"><span class="status-dot"></span>Khách đang ở</span></c:when>
@@ -56,7 +60,7 @@
                             </td>
                             <td>
                                 <c:choose>
-                                    <c:when test="${ct.trangThai eq 'Tạm giữ' or ct.trangThai eq 'CHO_COC' or ct.trangThai eq 'TAM_GIU' or ct.trangThai eq 'Đã xác nhận' or ct.trangThai eq 'HIEU_LUC' or ct.trangThai eq 'DA_XAC_NHAN'}">
+                                    <c:when test="${ct.trangThai eq 'Đã xác nhận' or ct.trangThai eq 'HIEU_LUC' or ct.trangThai eq 'DA_XAC_NHAN'}">
                                         <form method="post" action="${ctx}/dat-phong" onsubmit="return confirm('Xác nhận khách đã nhận phòng ${ct.phong.maPhong}?')">
                                             <input type="hidden" name="action" value="nhanPhong"><input type="hidden" name="id" value="${datPhong.id}"><input type="hidden" name="idChiTiet" value="${ct.id}">
                                             <button class="btn btn-success btn-small" type="submit"><i class='bx bx-log-in'></i> Check-in</button>
@@ -80,6 +84,29 @@
     </div>
 
     <div>
+        <h3 class="section-title" style="margin-top:0">Dịch vụ đã sử dụng trong đơn</h3>
+        <div class="table-panel">
+            <div class="table-scroll">
+                <table>
+                    <thead><tr><th>Phòng</th><th>Dịch vụ</th><th class="num">Số lượng</th><th class="num">Thành tiền</th><th>Thời gian sử dụng</th></tr></thead>
+                    <tbody>
+                    <c:forEach var="sdv" items="${lichSuDichVu}">
+                        <tr>
+                            <td><c:out value="${sdv.datPhongChiTiet.phong.maPhong}"/></td>
+                            <td><c:out value="${sdv.dichVu.ten_dich_vu}"/></td>
+                            <td class="num"><c:out value="${sdv.so_luong}"/></td>
+                            <td class="num"><fmt:formatNumber value="${sdv.thanh_tien}" groupingUsed="true"/> ₫</td>
+                            <td><c:out value="${sdv.thoi_gian_su_dung}"/></td>
+                        </tr>
+                    </c:forEach>
+                    <c:if test="${empty lichSuDichVu}"><tr><td colspan="5" class="field-hint">Đơn này chưa ghi nhận dịch vụ đã sử dụng.</td></tr></c:if>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div>
         <h3 class="section-title" style="margin-top:0">Chi phí</h3>
         <div class="pricing-calc-box">
             <div class="calc-row"><span>Tiền phòng</span><span><fmt:formatNumber value="${datPhong.tienPhong}" groupingUsed="true"/> ₫</span></div>
@@ -87,8 +114,13 @@
             <div class="calc-row"><span>Phí dịch vụ</span><span><fmt:formatNumber value="${datPhong.phiDichVu}" groupingUsed="true"/> ₫</span></div>
             <div class="calc-row total"><span>Tổng tiền</span><strong><fmt:formatNumber value="${datPhong.tongTien}" groupingUsed="true"/> ₫</strong></div>
             <div class="calc-row"><span>Tiền cọc</span><span><fmt:formatNumber value="${datPhong.tienCoc}" groupingUsed="true"/> ₫</span></div>
+            <p class="field-hint">Giá chưa bao gồm thuế VAT. Check-in tiêu chuẩn 14:00, check-out tiêu chuẩn 12:00.</p>
         </div>
+        <c:if test="${datPhong.trangThai eq 'Khách đang ở'}">
+            <a class="btn btn-primary" href="${ctx}/hoa-don?id=${datPhong.id}"><i class='bx bx-receipt'></i> Lập / xem hóa đơn trước checkout</a>
+        </c:if>
         <c:if test="${coTheThanhToanCoc}">
+            <c:if test="${datPhong.trangThai eq 'Chưa xác nhận'}"><p class="policy-banner">Đơn cần thanh toán trong 30 phút kể từ lúc tạo. Thời hạn: <strong data-payment-deadline="<c:out value='${paymentDeadline}'/>">đang tính…</strong></p></c:if>
             <form class="panel payment-panel" method="post" action="${ctx}/vnpay/create">
                 <input type="hidden" name="idDatPhong" value="${datPhong.id}">
                 <div class="panel-head">
@@ -141,6 +173,15 @@
         </form>
     </c:if>
 </div>
+
+<script>
+(() => { const timer = document.querySelector('[data-payment-deadline]'); if (!timer) return;
+ const deadline = new Date(timer.dataset.paymentDeadline).getTime();
+ const tick = () => { const remaining = Math.max(0, Math.floor((deadline - Date.now()) / 1000));
+   timer.textContent = remaining === 0 ? 'Đã hết hạn' : `${Math.floor(remaining / 60)} phút ${remaining % 60} giây`;
+   if (remaining > 0) setTimeout(tick, 1000);
+ }; tick(); })();
+</script>
 
 <%@ include file="/layout/footer.jspf" %>
 

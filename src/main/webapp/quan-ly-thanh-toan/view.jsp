@@ -66,7 +66,7 @@
                         <select class="form-select" name="idDatPhong" required>
                             <option value="">-- Chọn đơn đặt phòng --</option>
                             <c:forEach var="dp" items="${dsDatPhong}">
-                                <option value="${dp.id}">${dp.maDatPhong} - ${dp.trangThai}</option>
+                                <option value="${dp.id}" ${idDatPhongChon eq dp.id ? 'selected' : ''}>${dp.maDatPhong} - ${dp.trangThai}</option>
                             </c:forEach>
                         </select>
                     </div>
@@ -80,7 +80,7 @@
                     </div>
                     <div class="col-md-4 mb-3">
                         <label class="form-label fw-bold">Số tiền (VNĐ) <span class="text-danger">*</span></label>
-                        <input type="number" min="1" step="1" class="form-control" name="soTien" placeholder="Nhập số tiền" required>
+                        <input type="number" min="1" step="1" class="form-control" name="soTien" value="<c:out value='${soTienGoiY}'/>" placeholder="Nhập số tiền" required>
                     </div>
                 </div>
                 <div class="row">

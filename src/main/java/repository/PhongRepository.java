@@ -90,7 +90,7 @@ public class PhongRepository {
                     ORDER BY dp.thoiGianNhanPhong DESC
                     """, Object[].class)
                     .setParameter("active", List.of(DatPhongChiTiet.TAM_GIU,
-                            DatPhongChiTiet.DA_XAC_NHAN, DatPhongChiTiet.KHACH_DANG_O))
+                            DatPhongChiTiet.CHUA_XAC_NHAN, DatPhongChiTiet.DA_XAC_NHAN, DatPhongChiTiet.KHACH_DANG_O))
                     .getResultList();
             LocalDateTime now = LocalDateTime.now();
             Map<Long, String> result = new HashMap<>();
@@ -117,7 +117,15 @@ public class PhongRepository {
 
     public Phong getOne(Long id) {
         try (Session session = getSession()) {
-            return session.find(Phong.class, id);
+            List<Phong> rows = session.createQuery("""
+                    SELECT p FROM Phong p
+                      LEFT JOIN FETCH p.tang
+                      LEFT JOIN FETCH p.loaiPhong
+                    WHERE p.id = :id
+                    """, Phong.class)
+                    .setParameter("id", id)
+                    .getResultList();
+            return rows.isEmpty() ? null : rows.get(0);
         }
     }
 
