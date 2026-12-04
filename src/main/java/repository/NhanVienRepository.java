@@ -18,7 +18,7 @@ public class NhanVienRepository {
     public List<NhanVien> getAll() {
         try (Session session = getSession()) {
             return session.createQuery(
-                    "SELECT DISTINCT nv FROM NhanVien nv LEFT JOIN FETCH nv.nguoiDung LEFT JOIN FETCH nv.vaiTro ORDER BY nv.idNhanVien ASC",
+                    "SELECT DISTINCT nv FROM NhanVien nv LEFT JOIN FETCH nv.nguoiDung LEFT JOIN FETCH nv.vaiTro ORDER BY nv.idNhanVien DESC",
                     NhanVien.class).list();
         }
     }
@@ -26,7 +26,7 @@ public class NhanVienRepository {
     public List<NhanVien> getPage(int page, int pageSize) {
         try (Session session = getSession()) {
             Query<NhanVien> query = session.createQuery(
-                    "SELECT DISTINCT nv FROM NhanVien nv LEFT JOIN FETCH nv.nguoiDung LEFT JOIN FETCH nv.vaiTro ORDER BY nv.idNhanVien ASC",
+                    "SELECT DISTINCT nv FROM NhanVien nv LEFT JOIN FETCH nv.nguoiDung LEFT JOIN FETCH nv.vaiTro ORDER BY nv.idNhanVien DESC",
                     NhanVien.class);
             query.setFirstResult((page - 1) * pageSize);
             query.setMaxResults(pageSize);
@@ -42,7 +42,11 @@ public class NhanVienRepository {
 
     public NhanVien getOne(Long id) {
         try (Session session = getSession()) {
-            return session.find(NhanVien.class, id);
+            return session.createQuery(
+                            "SELECT nv FROM NhanVien nv LEFT JOIN FETCH nv.nguoiDung LEFT JOIN FETCH nv.vaiTro WHERE nv.idNhanVien = :id",
+                            NhanVien.class)
+                    .setParameter("id", id)
+                    .uniqueResult();
         }
     }
 

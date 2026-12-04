@@ -19,6 +19,8 @@ import java.util.*;
 @WebServlet(name = "controller.HomeServlet", value = {
         "/so-do-phong",
         "/so-do-phong/dat-phong",
+        "/so-do-phong/giu-cho",
+        "/so-do-phong/kiem-tra-khach-hang",
         "/so-do-phong/doi-trang-thai"
 })
 public class HomeServlet extends HttpServlet {
@@ -42,6 +44,14 @@ public class HomeServlet extends HttpServlet {
         HttpSession session = req.getSession(false);
         if (session == null || session.getAttribute("currentUser") == null) {
             resp.sendRedirect(req.getContextPath() + "/index.jsp?msg=require_login");
+            return;
+        }
+        if (req.getRequestURI().endsWith("/so-do-phong/kiem-tra-khach-hang")) {
+            if (!coQuyenDatPhongNhanh(session)) {
+                resp.sendError(HttpServletResponse.SC_FORBIDDEN);
+                return;
+            }
+            kiemTraKhachHangTheoSoDienThoai(req, resp);
             return;
         }
         FlashMessage.nap(req);
@@ -154,49 +164,8 @@ public class HomeServlet extends HttpServlet {
                 continue;
             }
 
-            // Lọc tầng
-            if (filterTangStr != null && !filterTangStr.isEmpty() && !filterTangStr.equals("ALL")) {
-                try {
-                    int ft = Integer.parseInt(filterTangStr);
-                    if (t.getSoTang() != ft) continue;
-                } catch (NumberFormatException ignored) {}
-            }
-
-            // Lọc loại phòng
-            if (filterLoaiPhongStr != null && !filterLoaiPhongStr.isEmpty() && !filterLoaiPhongStr.equals("ALL")) {
-                try {
-                    Long flp = Long.valueOf(filterLoaiPhongStr);
-                    if (!flp.equals(p.getIdLoaiPhong())) continue;
-                } catch (NumberFormatException ignored) {}
-            }
-
-            // Lọc trạng thái
-            if (filterTrangThai != null && !filterTrangThai.isEmpty() && !filterTrangThai.equals("ALL")) {
-                String tt = p.getTrangThai();
-                boolean match = false;
-                if ("SAN_SANG".equalsIgnoreCase(filterTrangThai) && ("SAN_SANG".equalsIgnoreCase(tt) || "Sẵn sàng".equalsIgnoreCase(tt))) match = true;
-                else if ("GIU_CHO".equalsIgnoreCase(filterTrangThai) && ("GIU_CHO".equalsIgnoreCase(tt) || "Giữ chỗ".equalsIgnoreCase(tt))) match = true;
-                else if ("DANG_O".equalsIgnoreCase(filterTrangThai) && ("DANG_O".equalsIgnoreCase(tt) || "Đang ở".equalsIgnoreCase(tt))) match = true;
-                else if ("CAN_DON".equalsIgnoreCase(filterTrangThai) && ("CAN_DON".equalsIgnoreCase(tt) || "Cần dọn".equalsIgnoreCase(tt))) match = true;
-                else if ("BAO_TRI".equalsIgnoreCase(filterTrangThai) && ("BAO_TRI".equalsIgnoreCase(tt) || "Bảo trì".equalsIgnoreCase(tt))) match = true;
-                else if (filterTrangThai.equalsIgnoreCase(tt)) match = true;
-                if (!match) continue;
-            }
-
-            // Lọc view
-            if (filterView != null && !filterView.isEmpty() && !filterView.equals("ALL")) {
-                if (p.getGhiChu() == null || !p.getGhiChu().toLowerCase().contains(filterView.toLowerCase())) {
-                    continue;
-                }
-            }
-
-            // Tìm kiếm mã phòng
-            if (searchKeyword != null && !searchKeyword.trim().isEmpty()) {
-                if (!p.getMaPhong().toLowerCase().contains(searchKeyword.trim().toLowerCase())) {
-                    continue;
-                }
-            }
-
+            // Bộ lọc tầng/loại/view/trạng thái/từ khóa được áp dụng trên DOM
+            // để sơ đồ giữ nguyên trang và có thể mở rộng kết quả ngay lập tức.
             filteredRooms.add(p);
         }
 
@@ -265,6 +234,7 @@ public class HomeServlet extends HttpServlet {
         req.setAttribute("pageSize", pageSize);
         req.setAttribute("totalPages", totalPages);
         req.setAttribute("totalFiltered", totalFiltered);
+        req.setAttribute("canQuickBook", coQuyenDatPhongNhanh(session));
 
         req.getRequestDispatcher("/trang-chu/home.jsp").forward(req, resp);
     }
@@ -281,12 +251,63 @@ public class HomeServlet extends HttpServlet {
         }
 
         String uri = req.getRequestURI();
+        if (uri.endsWith("/so-do-phong/giu-cho")) {
+            resp.setCharacterEncoding("UTF-8");
+            resp.setContentType("application/json;charset=UTF-8");
+            if (!coQuyenDatPhongNhanh(session)) {
+                resp.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                ghiJsonLoi(resp, "Chỉ Admin, Quản lý và Lễ tân được giữ phòng trên sơ đồ.");
+            } else if ("giuCho".equals(req.getParameter("action"))) {
+                taoGiuChoNhanh(req, resp);
+            } else if ("huyGiu".equals(req.getParameter("action"))) {
+                huyGiuChoNhanh(req, resp);
+            } else {
+                resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                ghiJsonLoi(resp, "Yêu cầu giữ phòng không hợp lệ. Tải lại trang rồi thử lại.");
+            }
+            return;
+        }
         if (uri.contains("dat-phong")) {
-            if ("giuCho".equals(req.getParameter("action"))) taoGiuChoNhanh(req, resp);
+            if (!coQuyenDatPhongNhanh(session)) {
+                if ("giuCho".equals(req.getParameter("action"))) {
+                    resp.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                    resp.setContentType("application/json;charset=UTF-8");
+                    resp.getWriter().write("{\"ok\":false,\"message\":\"Chỉ Admin, Quản lý và Lễ tân được giữ phòng trên sơ đồ.\"}");
+                } else {
+                    FlashMessage.loi(req, "Chỉ Admin, Quản lý và Lễ tân được tạo đặt phòng từ sơ đồ.");
+                    redirectToMap(resp, req, req.getParameter("building"));
+                }
+                return;
+            }
+            String action = req.getParameter("action");
+            if ("giuCho".equals(action)) taoGiuChoNhanh(req, resp);
+            else if ("huyGiu".equals(action)) huyGiuChoNhanh(req, resp);
             else datPhongNhanh(req, resp);
         } else if (uri.contains("doi-trang-thai")) {
             doiTrangThaiPhong(req, resp);
         }
+    }
+
+    private boolean coQuyenDatPhongNhanh(HttpSession session) {
+        Object roleValue = session == null ? null : session.getAttribute("currentRole");
+        if (roleValue instanceof VaiTro role && laVaiTroDatPhongNhanh(role)) return true;
+
+        // Recover role from the authenticated user for sessions created before the
+        // currentRole session attribute was populated or refreshed.
+        Object userValue = session == null ? null : session.getAttribute("currentNguoiDung");
+        if (userValue instanceof NguoiDung user && laVaiTroDatPhongNhanh(user.getVaiTro())) return true;
+
+        Object employeeValue = session == null ? null : session.getAttribute("currentUser");
+        return employeeValue instanceof NhanVien employee && laVaiTroDatPhongNhanh(employee.getVaiTro());
+    }
+
+    private boolean laVaiTroDatPhongNhanh(VaiTro role) {
+        if (role == null) return false;
+        String code = role.getMaVaiTro();
+        String name = role.getTenVaiTro();
+        Set<String> allowed = Set.of("ADMIN", "QUAN_LY", "LE_TAN");
+        return (code != null && allowed.contains(code.trim().toUpperCase(Locale.ROOT)))
+                || (name != null && allowed.contains(name.trim().toUpperCase(Locale.ROOT)));
     }
 
     private void taoGiuChoNhanh(HttpServletRequest req, HttpServletResponse resp) throws IOException {
@@ -299,10 +320,33 @@ public class HomeServlet extends HttpServlet {
             LocalDateTime expires = datPhongRepository.taoGiuChoPhong(req.getSession(false).getId(),
                     List.of(roomId), checkIn, checkOut);
             resp.getWriter().write("{\"ok\":true,\"expiresAt\":\"" + expires + "\"}");
-        } catch (RuntimeException e) {
+        } catch (NghiepVuException e) {
             resp.setStatus(HttpServletResponse.SC_CONFLICT);
-            String message = e.getMessage() == null ? "Không thể giữ phòng." : e.getMessage();
-            resp.getWriter().write("{\"ok\":false,\"message\":\"" + message.replace("\\", "\\\\").replace("\"", "\\\"").replace("\r", " ").replace("\n", " ") + "\"}");
+            ghiJsonLoi(resp, e.getMessage() == null ? "Không thể giữ phòng." : e.getMessage());
+        } catch (RuntimeException e) {
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            ghiJsonLoi(resp, "Máy chủ chưa giữ được phòng. Vui lòng tải lại trang hoặc liên hệ quản lý.");
+            log("Lỗi máy chủ khi tạo phiên giữ phòng", e);
+        }
+    }
+
+    private void ghiJsonLoi(HttpServletResponse resp, String message) throws IOException {
+        String safe = message.replace("\\", "\\\\").replace("\"", "\\\"").replace("\r", " ").replace("\n", " ");
+        resp.getWriter().write("{\"ok\":false,\"message\":\"" + safe + "\"}");
+    }
+
+    private void huyGiuChoNhanh(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        resp.setCharacterEncoding("UTF-8");
+        resp.setContentType("application/json;charset=UTF-8");
+        try {
+            String roomText = req.getParameter("idPhong");
+            Long roomId = roomText == null || roomText.isBlank() ? null : Long.valueOf(roomText);
+            datPhongRepository.huyGiuChoPhong(req.getSession(false).getId(), roomId);
+            resp.getWriter().write("{\"ok\":true}");
+        } catch (RuntimeException e) {
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            resp.getWriter().write("{\"ok\":false,\"message\":\"Không giải phóng được phòng. Hãy tải lại trang.\"}");
+            log("Không thể giải phóng phiên giữ phòng trên sơ đồ", e);
         }
     }
 
@@ -321,9 +365,13 @@ public class HomeServlet extends HttpServlet {
             LocalDate tra = LocalDate.parse(req.getParameter("traPhong"));
             KhachHang khach = khachHangRepository.findBySoDienThoai(soDienThoai.trim());
             if (khach == null) {
+                String email = req.getParameter("emailKhach");
+                if (email == null || email.isBlank())
+                    throw new NghiepVuException("Khách chưa có hồ sơ. Vui lòng nhập email để tạo khách hàng mới.");
                 khach = new KhachHang();
                 khach.setHoTen(hoTen.trim());
                 khach.setSoDienThoai(soDienThoai.trim());
+                khach.setEmail(email.trim());
                 khachHangRepository.add(khach);
                 khach = khachHangRepository.findBySoDienThoai(soDienThoai.trim());
             }
@@ -331,8 +379,9 @@ public class HomeServlet extends HttpServlet {
 
             int adults = parseInt(req.getParameter("nguoiLon"), 1);
             int children = parseInt(req.getParameter("treEm"), 0);
+            int children6To11 = parseInt(req.getParameter("treEm6_11"), 0);
             List<KhachLuuTruYeuCau> guests = new ArrayList<>();
-            for (int i = 0; i < adults + children; i++) {
+            for (int i = 0; i < adults + children + children6To11; i++) {
                 String prefix = "khachLuuTru_" + idPhong + "_" + i + "_";
                 String guestName = req.getParameter(prefix + "hoTen");
                 String birthText = req.getParameter(prefix + "ngaySinh");
@@ -348,7 +397,7 @@ public class HomeServlet extends HttpServlet {
             }
             DatPhong booking = datPhongRepository.datPhong(new YeuCauDatPhong(
                     khach.getId(), null, nhan, tra,
-                    List.of(new PhongYeuCau(idPhong, adults, children, 0, guests)),
+                    List.of(new PhongYeuCau(idPhong, adults, children, children6To11, guests)),
                     req.getSession(false) == null ? null : req.getSession(false).getId()));
             FlashMessage.thanhCong(req, "Đã tạo đơn đặt phòng " + booking.getMaDatPhong() + " và lưu vào cơ sở dữ liệu.");
         } catch (NumberFormatException | DateTimeParseException e) {
@@ -360,6 +409,16 @@ public class HomeServlet extends HttpServlet {
             log("Không thể tạo đặt phòng từ sơ đồ phòng", e);
         }
         redirectToMap(resp, req, building);
+    }
+
+    private void kiemTraKhachHangTheoSoDienThoai(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        resp.setCharacterEncoding("UTF-8");
+        resp.setContentType("application/json;charset=UTF-8");
+        resp.setHeader("Cache-Control", "no-store");
+        String phone = req.getParameter("soDienThoai");
+        boolean exists = phone != null && !phone.isBlank()
+                && khachHangRepository.findBySoDienThoai(phone.trim()) != null;
+        resp.getWriter().write("{\"exists\":" + exists + "}");
     }
 
     private int parseInt(String value, int fallback) {

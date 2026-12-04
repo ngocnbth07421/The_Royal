@@ -86,9 +86,25 @@
 }
 
 /* Booking details stay within the content column; tables scroll inside their own panel. */
-.booking-detail-page { width: 100%; max-width: 100%; min-width: 0; overflow-x: clip; }
-.booking-detail-page .stack { min-width: 0; }
-.booking-detail-page .table-scroll { max-width: 100%; }
+.booking-detail-page { width: 100%; max-width: 100%; min-width: 0; overflow-x: clip; box-sizing: border-box; }
+.booking-detail-page .stack,
+.booking-detail-page .stack > *,
+.booking-detail-page .table-panel,
+.booking-detail-page .table-scroll { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+.booking-detail-page .table-scroll { overflow-x: auto; }
+.booking-detail-page table { width: 100%; min-width: 0; table-layout: fixed; white-space: normal; }
+.booking-detail-page th,
+.booking-detail-page td { white-space: normal; overflow-wrap: anywhere; vertical-align: middle; padding-left: 10px; padding-right: 10px; }
+.booking-detail-page .pricing-calc-box { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+.booking-detail-page .calc-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(100px, auto); align-items: start; gap: 14px; }
+.booking-detail-page .calc-row > :last-child { min-width: 0; max-width: 100%; text-align: right; overflow-wrap: anywhere; }
+.booking-detail-page .table-scroll::-webkit-scrollbar { height: 8px; }
+.booking-detail-page .table-scroll::-webkit-scrollbar-thumb { background: #cbd5cf; border-radius: 8px; }
+.booking-detail-page .inline-room-change { display: grid; gap: 6px; margin-top: 8px; min-width: 180px; }
+.booking-detail-page .inline-room-change select,
+.booking-detail-page .inline-room-change input { width: 100%; min-width: 0; padding: 7px 9px; border: 1px solid #d6dfd9; border-radius: 8px; background: #fff; font: inherit; }
+.booking-detail-page .stay-extension-panel label { display: grid; gap: 6px; font-weight: 600; }
+.booking-detail-page .stay-extension-panel input[type="date"] { min-width: 190px; }
 .booking-cancel-actions { background: transparent; border: 0; box-shadow: none; padding: 0; }
 .payment-guidance { margin: 10px 0 0; color: var(--text-muted); font-size: 13px; }
 .payment-guidance.is-pending { color: #8a6100; }
@@ -107,6 +123,10 @@
 .payment-result-facts { margin: 24px 0; text-align: left; }
 
 .table-panel td form { margin: 0; }
+
+@media (max-width: 1100px) {
+    .booking-detail-page .table-scroll table { min-width: 900px; }
+}
 
 .panel-head {
     display: flex;

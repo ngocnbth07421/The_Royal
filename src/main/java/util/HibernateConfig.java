@@ -28,7 +28,7 @@ public class HibernateConfig {
             String port = dbProps.getProperty("db.port", "1433").trim();
             String dbName = dbProps.getProperty("db.dbname", "THE_ROYAL").trim();
             String username = dbProps.getProperty("db.username", "sa").trim();
-            String password = dbProps.getProperty("db.password", System.getenv("DB_PASSWORD"));
+            String password = dbProps.getProperty("db.password", System.getenv("81129"));
             password = password == null ? "" : password.trim();
             if (password.isEmpty()) {
                 throw new IllegalStateException("Cần cấu hình db.password trong db.properties hoặc biến môi trường DB_PASSWORD.");
@@ -89,6 +89,8 @@ public class HibernateConfig {
             conf.addAnnotatedClass(BangLuong.class);
             conf.addAnnotatedClass(DanhMucChi.class);
             conf.addAnnotatedClass(BangThuChi.class);
+            conf.addAnnotatedClass(TaiKhoanTaiChinh.class);
+            conf.addAnnotatedClass(GiaoDichQuy.class);
 
             conf.setProperties(properties);
 

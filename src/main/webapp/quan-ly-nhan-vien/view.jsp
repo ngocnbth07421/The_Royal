@@ -363,7 +363,7 @@
                                     </td>
                                     <td style="padding: 12px 16px; font-size: 12px;">
                                         <c:choose>
-                                            <c:when test="${nv.trangThai == 'HOAT_DONG'}">
+                                            <c:when test="${nv.trangThai == 'HOAT_DONG' || nv.trangThai == 'Hoạt động'}">
                                                 <span class="badge badge-active">Hoạt động</span>
                                             </c:when>
                                             <c:otherwise>

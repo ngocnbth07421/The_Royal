@@ -31,9 +31,19 @@ td input[type=checkbox], .check input[type=checkbox] { width:16px; height:16px; 
 .action-bar.end { justify-content:flex-end; }
 .booking-submit-bar { background:transparent; border:0; box-shadow:none; padding:0; margin-top:0; }
 .occupant-form-row td { padding-top:0; border-top:0; background:#fff; }
+.occupants-heading { display:flex; flex-direction:column; gap:4px; margin:10px 0; padding:12px 14px; border:1px solid #dce7e0; border-radius:10px; background:#f5f8f6; color:#26343a; }
+.occupants-heading strong { font-size:14px; }
+.occupants-heading small { color:#738078; font-size:12px; }
+.occupants-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr)); gap:12px; }
+.occupant-card { min-width:0; margin:0; padding:14px; border:1px solid #dce7e0; border-radius:12px; background:#fbfdfb; }
+.occupant-card legend { padding:0 7px; color:#537f6e; font-weight:700; font-size:12px; }
+.occupant-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.occupant-field { display:flex; min-width:0; flex-direction:column; gap:5px; color:#56645d; font-size:11px; font-weight:600; }
+.occupant-field input,.occupant-field select { width:100%; min-width:0; min-height:38px; padding:8px 10px; border:1px solid #d6dfda; border-radius:8px; background:#fff; color:#24312c; font:inherit; font-weight:400; }
+.occupant-field:first-child { grid-column:1/-1; }
 .occupancy-summary { grid-column:1/-1; padding:8px 11px; border:1px solid #dce7e0; border-radius:8px; background:#f3f8f4; color:#537f6e; font-size:12px; font-weight:700; }
 .occupancy-summary.is-invalid { border-color:#efc6bf; background:#fff3f1; color:#a33d32; }
 .pricing-calc-box { max-width:none; margin-top:0; }
 .tag-badge { margin:0; }
 td .tag-badge + .tag-badge { margin-left:4px; }
-@media (max-width:768px) { .filter-bar .field { flex:1 1 100%; } }
+@media (max-width:768px) { .filter-bar .field { flex:1 1 100%; }.occupant-fields { grid-template-columns:1fr; }.occupant-field:first-child { grid-column:auto; } }

@@ -13,7 +13,7 @@ public class VaiTroRepository {
 
     public List<VaiTro> getAll() {
         try (Session session = getSession()) {
-            return session.createQuery("FROM VaiTro", VaiTro.class).list();
+            return session.createQuery("FROM VaiTro ORDER BY idVaiTro DESC", VaiTro.class).list();
         }
     }
 

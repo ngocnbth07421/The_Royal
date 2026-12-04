@@ -27,7 +27,7 @@ public class LoaiPhongRepository {
             if (tuKhoa != null && !tuKhoa.isBlank()) {
                 hql.append(" AND (LOWER(lp.ten) LIKE :kw OR LOWER(hp.moTa) LIKE :kw OR LOWER(lg.ten) LIKE :kw)");
             }
-            hql.append(" ORDER BY lp.giaMoiDem ASC");
+            hql.append(" ORDER BY lp.id DESC");
             var q = session.createQuery(hql.toString(), LoaiPhong.class);
             if (tuKhoa != null && !tuKhoa.isBlank()) {
                 q.setParameter("kw", "%" + tuKhoa.trim().toLowerCase() + "%");
@@ -66,7 +66,42 @@ public class LoaiPhongRepository {
 
     public List<LoaiGiuong> findAllLoaiGiuong() {
         try (Session session = getSession()) {
-            return session.createQuery("FROM LoaiGiuong ORDER BY id", LoaiGiuong.class).list();
+            Transaction transaction = session.beginTransaction();
+            try {
+                session.createNativeQuery("""
+                        UPDATE dbo.loai_giuong
+                        SET ma_loai_giuong = 'QUAD_MIX', ten = N'1 Giường Đôi & 2 Giường Đơn', suc_chua = 4
+                        WHERE ma_loai_giuong = 'FAMILY'
+                          AND NOT EXISTS (
+                              SELECT 1 FROM dbo.loai_giuong WHERE ma_loai_giuong = 'QUAD_MIX'
+                          )
+                        """).executeUpdate();
+                session.createNativeQuery("""
+                        MERGE dbo.loai_giuong AS target
+                        USING (VALUES
+                            ('SINGLE',      N'1 Giường Đơn',                   1),
+                            ('TWIN',        N'2 Giường Đơn',                   2),
+                            ('DOUBLE',      N'1 Giường Đôi',                   2),
+                            ('TRIPLE',      N'3 Giường Đơn',                   3),
+                            ('TRIPLE_MIX',  N'1 Giường Đôi & 1 Giường Đơn',   3),
+                            ('QUAD_DOUBLE', N'2 Giường Đôi',                   4),
+                            ('QUAD_MIX',    N'1 Giường Đôi & 2 Giường Đơn',   4)
+                        ) AS source(ma_loai_giuong, ten, suc_chua)
+                        ON target.ma_loai_giuong = source.ma_loai_giuong
+                        WHEN MATCHED THEN UPDATE SET target.ten = source.ten, target.suc_chua = source.suc_chua
+                        WHEN NOT MATCHED THEN INSERT (ma_loai_giuong, ten, suc_chua)
+                            VALUES (source.ma_loai_giuong, source.ten, source.suc_chua);
+                        """).executeUpdate();
+                transaction.commit();
+            } catch (RuntimeException e) {
+                try {
+                    if (transaction.isActive()) transaction.rollback();
+                } catch (RuntimeException rollbackError) {
+                    e.addSuppressed(rollbackError);
+                }
+                throw e;
+            }
+            return session.createQuery("FROM LoaiGiuong WHERE maLoaiGiuong IN ('SINGLE', 'TWIN', 'DOUBLE', 'TRIPLE', 'TRIPLE_MIX', 'QUAD_DOUBLE', 'QUAD_MIX') ORDER BY id", LoaiGiuong.class).list();
         }
     }
 

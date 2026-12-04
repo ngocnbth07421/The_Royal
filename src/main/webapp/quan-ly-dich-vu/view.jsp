@@ -303,7 +303,7 @@
 
                                 <c:choose>
 
-                                    <c:when test="${item.trang_thai == 'HOAT_DONG'}">
+                                    <c:when test="${item.trang_thai == 'HOAT_DONG' || item.trang_thai == 'Hoạt động'}">
 
                                         <span class="badge bg-success">
                                             Hoạt động

@@ -156,7 +156,14 @@ public class DatPhong {
     public void setGiamGia(BigDecimal v) { this.giamGia = v; }
     public BigDecimal getPhiDichVu() { return phiDichVu; }
     public void setPhiDichVu(BigDecimal v) { this.phiDichVu = v; }
-    public BigDecimal getTongTien() { return tongTien; }
+    /** Total booking amount before later stay-service usage, always excluding VAT. */
+    public BigDecimal getTongTien() {
+        BigDecimal room = tienPhong == null ? BigDecimal.ZERO : tienPhong;
+        BigDecimal discount = giamGia == null ? BigDecimal.ZERO : giamGia;
+        BigDecimal fees = phiDichVu == null ? BigDecimal.ZERO : phiDichVu;
+        return room.subtract(discount).add(fees).max(BigDecimal.ZERO)
+                .setScale(0, java.math.RoundingMode.HALF_UP);
+    }
     public void setTongTien(BigDecimal v) { this.tongTien = v; }
     public BigDecimal getTienCoc() { return tienCoc; }
     public void setTienCoc(BigDecimal v) { this.tienCoc = v; }

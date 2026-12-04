@@ -1,4 +1,4 @@
-﻿<%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <c:set var="tieuDe" value="Đặt phòng"/>
@@ -30,7 +30,7 @@
         </dl>
         <div class="pricing-calc-box" style="margin-top:16px">
             <div class="calc-row"><span>Tiền phòng tạm tính (${soDem} đêm)</span><span><fmt:formatNumber value="${tienPhongTamTinh}" groupingUsed="true"/> ₫</span></div>
-            <div class="calc-row"><span>Giảm giá và VAT</span><span>Tính khi xác nhận đặt phòng</span></div>
+            <div class="calc-row"><span>Giảm giá</span><span>Tính khi xác nhận đặt phòng; hóa đơn không cộng VAT 10%</span></div>
         </div>
     </div>
 
@@ -39,19 +39,19 @@
         <div class="table-panel">
             <div class="table-scroll">
                 <table>
-                    <thead><tr><th>Phòng</th><th>Loại phòng</th><th class="num">Sức chứa</th><th>Người lớn</th><th>Trẻ dưới 6 tuổi</th><th>Trẻ từ 6 tuổi</th></tr></thead>
+                    <thead><tr><th>Phòng</th><th>Loại phòng</th><th class="num">Sức chứa</th><th>Người lớn (từ 12 tuổi)</th><th>Trẻ dưới 6 tuổi</th><th>Trẻ 6–11 tuổi</th></tr></thead>
                     <tbody>
                     <c:forEach var="p" items="${dsPhongChon}">
                         <c:set var="kNL" value="soNguoiLon_${p.id}"/>
                         <c:set var="kD6" value="soTreEmDuoi6_${p.id}"/>
                         <c:set var="kT6" value="soTreEmTu6Tuoi_${p.id}"/>
-                        <tr data-guest-counts="true" data-room-id="${p.id}" data-capacity="${p.loaiPhong.loaiGiuong.sucChua}">
+                        <tr data-guest-counts="true" data-room-id="${p.id}" data-capacity="${p.loaiPhong.loaiGiuong.sucChuaNguoiLon}">
                             <td><b><c:out value="${p.maPhong}"/></b><input type="hidden" name="idPhong" value="${p.id}"></td>
                             <td><c:out value="${p.loaiPhong.ten}"/></td>
-                            <td class="num"><span class="tag-badge tag-capacity">${p.loaiPhong.loaiGiuong.sucChua} người</span></td>
-                            <td><input class="table-input" type="number" name="${kNL}" min="1" max="${p.loaiPhong.loaiGiuong.sucChua}" value="${empty param[kNL] ? 1 : param[kNL]}" aria-label="Người lớn phòng ${p.maPhong}"></td>
+                            <td class="num"><span class="tag-badge tag-capacity">${p.loaiPhong.loaiGiuong.sucChuaNguoiLon} người lớn</span></td>
+                            <td><input class="table-input" type="number" name="${kNL}" min="1" max="${p.loaiPhong.loaiGiuong.sucChuaNguoiLon}" value="${empty param[kNL] ? 1 : param[kNL]}" aria-label="Người lớn phòng ${p.maPhong}"></td>
                             <td><input class="table-input" type="number" name="${kD6}" min="0" max="2" value="${empty param[kD6] ? 0 : param[kD6]}" aria-label="Trẻ dưới 6 tuổi phòng ${p.maPhong}"></td>
-                            <td><input class="table-input" type="number" name="${kT6}" min="0" max="2" value="${empty param[kT6] ? 0 : param[kT6]}" aria-label="Trẻ từ 6 tuổi phòng ${p.maPhong}"></td>
+                            <td><input class="table-input" type="number" name="${kT6}" min="0" max="2" value="${empty param[kT6] ? 0 : param[kT6]}" aria-label="Trẻ từ 6 đến 11 tuổi phòng ${p.maPhong}"></td>
                         </tr>
                         <tr class="occupant-form-row"><td colspan="6"><div class="guest-occupants" data-room-id="${p.id}"></div></td></tr>
                     </c:forEach>
@@ -63,7 +63,7 @@
             <div class="policy-icon"><i class='bx bx-info-circle'></i></div>
             <div class="policy-text">
                 <b>Quy định sức chứa</b>
-                <p>Mỗi phòng tối đa 2 trẻ em; người lớn không vượt sức chứa tiêu chuẩn và có thể thêm tối đa 2 trẻ. Tổng khách khai báo gồm người lớn và tất cả trẻ em.</p>
+                <p>Người từ 12 tuổi trở lên tính là người lớn và không vượt sức chứa theo loại giường. Trẻ dưới 6 tuổi ở chung giường miễn phí; trẻ 6–11 tuổi ở chung giường, phụ thu 150.000 ₫/trẻ/đêm. Tối đa 2 trẻ dưới 12 tuổi mỗi phòng; khai báo đúng ngày sinh theo nhóm tuổi.</p>
             </div>
         </div>
     </div>
@@ -93,7 +93,7 @@
     </div>
 </form>
 
-<script src="${ctx}/js/booking-occupants.js?v=20261202-3"></script>
+<script src="${ctx}/js/booking-occupants.js?v=20261203-2"></script>
 
 <%@ include file="/layout/footer.jspf" %>
 

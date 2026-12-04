@@ -68,10 +68,11 @@ IF OBJECT_ID(N'dbo.khach_hang', N'U') IS NULL
 BEGIN
 CREATE TABLE khach_hang (
                             id_khach_hang BIGINT        IDENTITY(1,1) PRIMARY KEY,
-                            id_nguoi_dung BIGINT        NULL UNIQUE REFERENCES nguoi_dung(id_nguoi_dung),
+                            id_nguoi_dung BIGINT        NULL REFERENCES nguoi_dung(id_nguoi_dung),
                             ho_ten        NVARCHAR(150) NOT NULL,
                             so_dien_thoai VARCHAR(20),
                             email         VARCHAR(150),
+                            trang_thai    NVARCHAR(20) NOT NULL DEFAULT ('HOAT_DONG'),
                             thoi_gian_tao DATETIME2 NOT NULL DEFAULT GETDATE()
 );
 END;
@@ -294,6 +295,10 @@ IF COL_LENGTH('dbo.dat_phong_chi_tiet','thoi_gian_check_out') IS NULL
 -- Đồng bộ các cột mà Hibernate dùng khi tải đặt phòng, dịch vụ và thanh toán.
 IF COL_LENGTH('dbo.dat_phong_chi_tiet','thoi_gian_luu_tru') IS NULL
     ALTER TABLE dbo.dat_phong_chi_tiet ADD thoi_gian_luu_tru INT NULL;
+IF COL_LENGTH('dbo.dat_phong_chi_tiet','phu_thu_nhan_phong') IS NULL
+    ALTER TABLE dbo.dat_phong_chi_tiet ADD phu_thu_nhan_phong NUMERIC(14,0) NOT NULL CONSTRAINT DF_dat_phong_chi_tiet_phu_thu_nhan DEFAULT 0;
+IF COL_LENGTH('dbo.dat_phong_chi_tiet','phu_thu_tra_phong') IS NULL
+    ALTER TABLE dbo.dat_phong_chi_tiet ADD phu_thu_tra_phong NUMERIC(14,0) NOT NULL CONSTRAINT DF_dat_phong_chi_tiet_phu_thu_tra DEFAULT 0;
 UPDATE ct SET thoi_gian_luu_tru = COALESCE(NULLIF(dp.so_dem, 0), 1)
 FROM dbo.dat_phong_chi_tiet ct
 JOIN dbo.dat_phong dp ON dp.id_dat_phong = ct.id_dat_phong
@@ -341,9 +346,11 @@ CREATE TABLE lich_su_doi_phong (
                                        REFERENCES dat_phong_chi_tiet(id_dat_phong_chi_tiet),
                                    id_phong_cu           BIGINT        NOT NULL,
                                    id_phong_moi          BIGINT        NOT NULL,
+                                   id_nguoi_tao          BIGINT        NULL,
                                    doi_luc               DATETIME2     NOT NULL DEFAULT GETDATE(),
                                    chenh_lech_gia        NUMERIC(14,0) NOT NULL DEFAULT 0,
                                    ly_do                 NVARCHAR(255),
+                                   CONSTRAINT FK_lich_su_doi_phong_nguoi_tao FOREIGN KEY (id_nguoi_tao) REFERENCES nhan_vien(id_nhan_vien),
                                    CHECK (id_phong_cu <> id_phong_moi)
 );
 END;
@@ -430,7 +437,7 @@ BEGIN
         tong_tien NUMERIC(14,0) NOT NULL DEFAULT 0,
         da_thanh_toan NUMERIC(14,0) NOT NULL DEFAULT 0,
         con_phai_tra NUMERIC(14,0) NOT NULL DEFAULT 0,
-        ghi_chu NVARCHAR(255) NOT NULL DEFAULT N'Giá chưa bao gồm thuế VAT.'
+        ghi_chu NVARCHAR(255) NOT NULL DEFAULT N'Hóa đơn không cộng thuế VAT 10%; tiền cọc và các khoản đã thanh toán được trừ khỏi tổng tiền.'
     );
 END;
 
@@ -508,6 +515,37 @@ CREATE TABLE bang_thu_chi (
 );
 END;
 
+IF OBJECT_ID(N'dbo.tai_khoan_tai_chinh', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.tai_khoan_tai_chinh (
+        id_tai_khoan BIGINT IDENTITY(1,1) PRIMARY KEY,
+        ma_tai_khoan VARCHAR(30) NOT NULL UNIQUE,
+        ten_tai_khoan NVARCHAR(120) NOT NULL,
+        loai_tai_khoan VARCHAR(20) NOT NULL CHECK (loai_tai_khoan IN ('TIEN_MAT','NGAN_HANG')),
+        ten_ngan_hang NVARCHAR(100) NULL,
+        so_tai_khoan VARCHAR(50) NULL,
+        so_du_dau_ky NUMERIC(14,0) NOT NULL DEFAULT 0 CHECK (so_du_dau_ky >= 0),
+        trang_thai VARCHAR(20) NOT NULL DEFAULT 'HOAT_DONG' CHECK (trang_thai IN ('HOAT_DONG','BI_KHOA')),
+        tao_luc DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+    );
+END;
+
+IF OBJECT_ID(N'dbo.giao_dich_quy', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.giao_dich_quy (
+        id_giao_dich_quy BIGINT IDENTITY(1,1) PRIMARY KEY,
+        id_tai_khoan BIGINT NOT NULL REFERENCES dbo.tai_khoan_tai_chinh(id_tai_khoan),
+        loai_giao_dich VARCHAR(10) NOT NULL CHECK (loai_giao_dich IN ('THU','CHI')),
+        so_tien NUMERIC(14,0) NOT NULL CHECK (so_tien > 0),
+        thoi_gian DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+        ghi_chu NVARCHAR(255) NOT NULL
+    );
+END;
+
+IF NOT EXISTS (SELECT 1 FROM dbo.tai_khoan_tai_chinh WHERE ma_tai_khoan='CASH-001')
+    INSERT INTO dbo.tai_khoan_tai_chinh(ma_tai_khoan,ten_tai_khoan,loai_tai_khoan,so_du_dau_ky,trang_thai)
+    VALUES ('CASH-001',N'Quỹ tiền mặt tại quầy','TIEN_MAT',0,'HOAT_DONG');
+
 -- =====================================================================
 -- MIGRATION: CAP NHAT SCHEMA CU MA KHONG XOA DU LIEU
 -- Duoc chay tu dong trong script tong; cac thay doi co dieu kien de chay lap lai.
@@ -574,7 +612,16 @@ BEGIN
 END;
 IF COL_LENGTH('dbo.lich_su_dat_phong','id_nguoi_huy') IS NOT NULL ALTER TABLE dbo.lich_su_dat_phong DROP COLUMN id_nguoi_huy;
 IF COL_LENGTH('dbo.lich_su_dat_phong','id_ma_giam_gia') IS NOT NULL ALTER TABLE dbo.lich_su_dat_phong DROP COLUMN id_ma_giam_gia;
-IF COL_LENGTH('dbo.lich_su_doi_phong','id_nguoi_tao') IS NOT NULL ALTER TABLE dbo.lich_su_doi_phong DROP COLUMN id_nguoi_tao;
+IF OBJECT_ID('dbo.lich_su_doi_phong','U') IS NOT NULL AND COL_LENGTH('dbo.lich_su_doi_phong','id_nguoi_tao') IS NULL
+    ALTER TABLE dbo.lich_su_doi_phong ADD id_nguoi_tao BIGINT NULL;
+IF OBJECT_ID('dbo.lich_su_doi_phong','U') IS NOT NULL AND NOT EXISTS (
+    SELECT 1
+    FROM sys.foreign_key_columns fkc
+    JOIN sys.columns c ON c.object_id=fkc.parent_object_id AND c.column_id=fkc.parent_column_id
+    WHERE fkc.parent_object_id=OBJECT_ID('dbo.lich_su_doi_phong') AND c.name='id_nguoi_tao'
+)
+    ALTER TABLE dbo.lich_su_doi_phong ADD CONSTRAINT FK_lich_su_doi_phong_nguoi_tao
+        FOREIGN KEY (id_nguoi_tao) REFERENCES dbo.nhan_vien(id_nhan_vien);
 IF COL_LENGTH('dbo.nhiem_vu_don_phong','id_phong') IS NOT NULL ALTER TABLE dbo.nhiem_vu_don_phong DROP COLUMN id_phong;
 
 -- Chuyen danh gia tu don dat sang phong cu the truoc khi bo khoa cu.
@@ -615,6 +662,8 @@ IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL AND NOT EXISTS (
 
 IF COL_LENGTH('dbo.khach_hang','thoi_gian_tao') IS NULL
     ALTER TABLE dbo.khach_hang ADD thoi_gian_tao DATETIME2 NOT NULL CONSTRAINT DF_khach_hang_thoi_gian_tao DEFAULT ('2000-01-01');
+IF COL_LENGTH('dbo.khach_hang','trang_thai') IS NULL
+    ALTER TABLE dbo.khach_hang ADD trang_thai NVARCHAR(20) NOT NULL CONSTRAINT DF_khach_hang_trang_thai DEFAULT ('HOAT_DONG');
 SELECT @constraint=dc.name FROM sys.default_constraints dc
 JOIN sys.columns c ON c.default_object_id=dc.object_id
 WHERE dc.parent_object_id=OBJECT_ID('dbo.khach_hang') AND c.name='thoi_gian_tao';
@@ -625,6 +674,36 @@ BEGIN
     SET @constraint=NULL;
 END;
 ALTER TABLE dbo.khach_hang ADD CONSTRAINT DF_khach_hang_thoi_gian_tao DEFAULT GETDATE() FOR thoi_gian_tao;
+
+-- Cho phep nhieu khach vang lai (id_nguoi_dung NULL), van giu moi tai khoan chi gan mot khach hang.
+DECLARE @kh_user_uq sysname, @kh_user_uq_sql nvarchar(max);
+WHILE 1 = 1
+BEGIN
+    SELECT TOP (1) @kh_user_uq = kc.name
+    FROM sys.key_constraints kc
+    JOIN sys.index_columns ic ON ic.object_id = kc.parent_object_id AND ic.index_id = kc.unique_index_id
+    JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+    WHERE kc.parent_object_id = OBJECT_ID('dbo.khach_hang')
+      AND kc.type = 'UQ'
+      AND c.name = 'id_nguoi_dung'
+      AND NOT EXISTS (
+          SELECT 1 FROM sys.index_columns ix
+          JOIN sys.columns cx ON cx.object_id = ix.object_id AND cx.column_id = ix.column_id
+          WHERE ix.object_id = kc.parent_object_id AND ix.index_id = kc.unique_index_id
+            AND ix.key_ordinal > 1
+      );
+    IF @kh_user_uq IS NULL BREAK;
+    SET @kh_user_uq_sql = N'ALTER TABLE dbo.khach_hang DROP CONSTRAINT ' + QUOTENAME(@kh_user_uq) + N';';
+    EXEC sys.sp_executesql @kh_user_uq_sql;
+    SET @kh_user_uq = NULL;
+END;
+IF NOT EXISTS (
+    SELECT 1 FROM sys.indexes i
+    WHERE i.object_id = OBJECT_ID('dbo.khach_hang')
+      AND i.name = 'UX_khach_hang_id_nguoi_dung_not_null'
+)
+    CREATE UNIQUE INDEX UX_khach_hang_id_nguoi_dung_not_null
+        ON dbo.khach_hang(id_nguoi_dung) WHERE id_nguoi_dung IS NOT NULL;
 
 IF COL_LENGTH('dbo.dat_phong','trang_thai') IS NULL
 BEGIN
@@ -790,7 +869,29 @@ BEGIN
         JOIN phong       p  ON p.id_phong       = i.id_phong
         JOIN loai_phong  lp ON lp.id_loai_phong  = p.id_loai_phong
         JOIN loai_giuong lg ON lg.id_loai_giuong = lp.id_loai_giuong
-        WHERE i.so_nguoi_lon + i.so_tre_em_tu_6_tuoi > lg.suc_chua
+        WHERE i.so_nguoi_lon > CASE lg.ma_loai_giuong
+            WHEN 'SINGLE' THEN 1
+            WHEN 'TWIN' THEN 2
+            WHEN 'DOUBLE' THEN 2
+            WHEN 'TRIPLE' THEN 3
+            WHEN 'TRIPLE_MIX' THEN 3
+            WHEN 'QUAD_DOUBLE' THEN 4
+            WHEN 'QUAD_MIX' THEN 4
+            WHEN 'FAMILY' THEN 4
+            ELSE lg.suc_chua
+        END
+        OR i.so_tre_em_duoi_6 + i.so_tre_em_tu_6_tuoi > 2
+        OR i.so_nguoi_lon + i.so_tre_em_duoi_6 + i.so_tre_em_tu_6_tuoi > (CASE lg.ma_loai_giuong
+            WHEN 'SINGLE' THEN 1
+            WHEN 'TWIN' THEN 2
+            WHEN 'DOUBLE' THEN 2
+            WHEN 'TRIPLE' THEN 3
+            WHEN 'TRIPLE_MIX' THEN 3
+            WHEN 'QUAD_DOUBLE' THEN 4
+            WHEN 'QUAD_MIX' THEN 4
+            WHEN 'FAMILY' THEN 4
+            ELSE lg.suc_chua
+        END) + 2
     )
 BEGIN
 ROLLBACK TRANSACTION;
@@ -892,20 +993,39 @@ INSERT INTO hang_phong(ma_hang_phong, mo_ta) VALUES
                                                  ('SUITE',       N'Phòng Thượng hạng (Suite)'),
                                                  ('PRESIDENTIAL',N'Phòng Tổng thống (Presidential)');
 
-INSERT INTO loai_giuong(ma_loai_giuong, ten, suc_chua) VALUES
-                                                           ('SINGLE', N'Giường Đơn', 1),
-                                                           ('TWIN',   N'Hai Giường Đơn', 2),
-                                                           ('DOUBLE', N'Giường Đôi', 2),
-                                                           ('TRIPLE', N'Ba Giường', 3),
-                                                           ('FAMILY', N'Phòng Gia Đình', 4);
+-- Chuyen du lieu FAMILY cu sang bo giuong moi neu ma QUAD_MIX chua ton tai.
+-- Cac loai_phong/phong dang tham chieu dong nay van giu nguyen khoa ngoai.
+IF EXISTS (SELECT 1 FROM loai_giuong WHERE ma_loai_giuong = 'FAMILY')
+   AND NOT EXISTS (SELECT 1 FROM loai_giuong WHERE ma_loai_giuong = 'QUAD_MIX')
+BEGIN
+    UPDATE loai_giuong
+    SET ma_loai_giuong = 'QUAD_MIX', ten = N'1 Giường Đôi & 2 Giường Đơn', suc_chua = 4
+    WHERE ma_loai_giuong = 'FAMILY';
+END;
 
--- 13 loai phong hop le; gia tinh theo hang phong * he so loai giuong
+MERGE loai_giuong AS target
+USING (VALUES
+    ('SINGLE',      N'1 Giường Đơn',                    1),
+    ('TWIN',        N'2 Giường Đơn',                    2),
+    ('DOUBLE',      N'1 Giường Đôi',                    2),
+    ('TRIPLE',      N'3 Giường Đơn',                    3),
+    ('TRIPLE_MIX',  N'1 Giường Đôi & 1 Giường Đơn',     3),
+    ('QUAD_DOUBLE', N'2 Giường Đôi',                    4),
+    ('QUAD_MIX',    N'1 Giường Đôi & 2 Giường Đơn',     4)
+) AS source(ma_loai_giuong, ten, suc_chua)
+ON target.ma_loai_giuong = source.ma_loai_giuong
+WHEN MATCHED THEN UPDATE SET target.ten = source.ten, target.suc_chua = source.suc_chua
+WHEN NOT MATCHED THEN INSERT (ma_loai_giuong, ten, suc_chua)
+    VALUES (source.ma_loai_giuong, source.ten, source.suc_chua);
+
+-- 18 loai phong hop le; cap nhat hoac them theo hang/loai giuong, khong tao dong trung.
 -- SQL Server: dung EXISTS + VALUES thay cho tuple IN
-INSERT INTO loai_phong(id_hang_phong, id_loai_giuong, ten, gia_moi_dem)
-SELECT h.id_hang_phong,
-       g.id_loai_giuong,
-       h.mo_ta + N' - ' + g.ten,
-       CAST(ROUND(
+MERGE loai_phong AS target
+USING (
+    SELECT h.id_hang_phong,
+           g.id_loai_giuong,
+           h.mo_ta + N' - ' + g.ten AS ten,
+           CAST(ROUND(
                CAST(CASE h.ma_hang_phong
                         WHEN 'STANDARD'     THEN 1200000.0
                         WHEN 'DELUXE'       THEN 2000000.0
@@ -915,21 +1035,29 @@ SELECT h.id_hang_phong,
                    * CASE g.ma_loai_giuong
                          WHEN 'SINGLE' THEN 0.8
                          WHEN 'TRIPLE' THEN 1.25
-                         WHEN 'FAMILY' THEN 1.5
+                         WHEN 'TRIPLE_MIX' THEN 1.25
+                         WHEN 'QUAD_DOUBLE' THEN 1.5
+                         WHEN 'QUAD_MIX' THEN 1.5
+                         WHEN 'FAMILY' THEN 1.5 -- tuong thich du lieu cu
                          ELSE               1.0
                         END
-                   AS FLOAT), -3) AS BIGINT)
-FROM hang_phong h
-         JOIN loai_giuong g ON EXISTS (
-    SELECT 1 FROM (VALUES
-                       ('STANDARD','SINGLE'),('STANDARD','TWIN'),('STANDARD','DOUBLE'),('STANDARD','TRIPLE'),
-                       ('DELUXE','SINGLE'),  ('DELUXE','TWIN'),  ('DELUXE','DOUBLE'),  ('DELUXE','TRIPLE'),
-                       ('SUITE','DOUBLE'),   ('SUITE','TRIPLE'),  ('SUITE','FAMILY'),
-                       ('PRESIDENTIAL','DOUBLE'), ('PRESIDENTIAL','FAMILY')
-                  ) AS v(mh, mg)
-    WHERE v.mh = h.ma_hang_phong AND v.mg = g.ma_loai_giuong
-)
-ORDER BY h.id_hang_phong, g.id_loai_giuong;
+                   AS FLOAT), -3) AS BIGINT) AS gia_moi_dem
+    FROM hang_phong h
+    JOIN loai_giuong g ON EXISTS (
+        SELECT 1 FROM (VALUES
+                       ('STANDARD','SINGLE'),('STANDARD','TWIN'),('STANDARD','DOUBLE'),('STANDARD','TRIPLE'),('STANDARD','TRIPLE_MIX'),
+                       ('DELUXE','SINGLE'),  ('DELUXE','TWIN'),  ('DELUXE','DOUBLE'),  ('DELUXE','TRIPLE'),  ('DELUXE','TRIPLE_MIX'),
+                       ('SUITE','DOUBLE'),   ('SUITE','TRIPLE'), ('SUITE','TRIPLE_MIX'),('SUITE','QUAD_DOUBLE'),('SUITE','QUAD_MIX'),
+                       ('PRESIDENTIAL','DOUBLE'),('PRESIDENTIAL','QUAD_DOUBLE'),('PRESIDENTIAL','QUAD_MIX')
+        ) AS v(mh, mg)
+        WHERE v.mh = h.ma_hang_phong AND v.mg = g.ma_loai_giuong
+    )
+) AS source(id_hang_phong, id_loai_giuong, ten, gia_moi_dem)
+ON target.id_hang_phong = source.id_hang_phong
+   AND target.id_loai_giuong = source.id_loai_giuong
+WHEN MATCHED THEN UPDATE SET target.ten = source.ten, target.gia_moi_dem = source.gia_moi_dem
+WHEN NOT MATCHED THEN INSERT (id_hang_phong, id_loai_giuong, ten, gia_moi_dem)
+    VALUES (source.id_hang_phong, source.id_loai_giuong, source.ten, source.gia_moi_dem);
 
 INSERT INTO toa_nha(ma_toa_nha, ten) VALUES
                                          ('C', N'Tòa Clarence'),
@@ -1130,6 +1258,9 @@ INSERT INTO the_thanh_vien(id_khach_hang, id_hang_thanh_vien,
                                                                         (8, 2, 'QR-KH008-BAC-2025',  N'Hoạt động',        65000000, '2025-04-12 11:15:00'),
                                                                         (9, 1, 'QR-KH009-HOI-2026',  N'Hoạt động',        10000000, '2026-03-05 15:45:00');
 
+-- Chưa có sổ giao dịch nạp tiền; số dư ban đầu của mọi thẻ phải bằng 0.
+UPDATE dbo.the_thanh_vien SET so_du = 0 WHERE so_du <> 0;
+
 INSERT INTO tien_nghi_phong(id_phong, id_tien_nghi)
 SELECT p.id_phong, t.id_tien_nghi
 FROM (VALUES
@@ -1142,256 +1273,9 @@ FROM (VALUES
          JOIN tien_nghi t ON t.id_tien_nghi = d.id_tien_nghi;
 
 -- ---------------------------------------------------------------------
--- LOP 3: dat_phong (10)
--- id_khach_hang (1-9)
--- id_ma_giam_gia (1-10, NULL=khong dung ma)
--- ---------------------------------------------------------------------
-INSERT INTO dat_phong(id_khach_hang, id_ma_giam_gia, ma_dat_phong, trang_thai,
-                      thoi_gian_nhan_phong, thoi_gian_tra_phong, so_dem,
-                      tien_phong, giam_gia, phi_dich_vu, tong_tien, tien_coc, tien_thanh_toan)
-VALUES
--- DP001: Khach 1, 2 dem, Standard Double, WELCOME10 (-10%)
-(1, 1, 'DP2026001', N'Đã trả phòng',
- '2026-10-01 14:00:00','2026-10-03 12:00:00',2,
- 2400000,240000,180000,2573600,500000,2573600),
--- DP002: Khach 2 (the VANG -20% phong), 3 dem, Deluxe Twin
-(2, NULL,'DP2026002', N'Khách đang ở',
- '2026-11-10 14:00:00','2026-11-13 12:00:00',3,
- 4800000,960000,650000,4919600,1000000,0),
--- DP003: Khach 3, 1 dem, Suite Family, FLASH15 (-15%)
-(3, 5,'DP2026003', N'Đã xác nhận',
- '2026-11-15 14:00:00','2026-11-16 12:00:00',1,
- 5250000,787500,0,4907100,1000000,0),
--- DP004: Khach 4 (the KIM_CUONG -45% phong), 5 dem, Presidential Double
-(4, NULL,'DP2026004', N'Đã trả phòng',
- '2026-09-15 14:00:00','2026-09-20 12:00:00',5,
- 60000000,27000000,2250000,38395000,10000000,38395000),
--- DP005: Khach 5, 2 dem, Deluxe Single, cho coc
-(5, NULL,'DP2026005', N'Chưa xác nhận',
- '2026-11-20 14:00:00','2026-11-22 12:00:00',2,
- 2240000,0,0,2441600,500000,0),
--- DP006: Khach 6, 2 dem, Standard Twin, LOYAL500K (-500k)
-(6, 3,'DP2026006', N'Đã trả phòng',
- '2026-10-20 14:00:00','2026-10-22 12:00:00',2,
- 2400000,500000,60000,2135600,500000,2135600),
--- DP007: Khach 7, 4 dem, Deluxe Triple, dang luu tru
-(7, NULL,'DP2026007', N'Khách đang ở',
- '2026-11-08 14:00:00','2026-11-12 12:00:00',4,
- 10000000,0,450000,11390500,2000000,0),
--- DP008: Khach 8, 1 dem, Standard Single, khach huy
-(8, NULL,'DP2026008', N'Đã hủy',
- '2026-11-05 14:00:00','2026-11-06 12:00:00',1,
- 960000,0,0,1046400,200000,0),
--- DP009: Khach 9, 3 dem, Suite Triple, EARLYBIRD (-200k)
-(9, 9,'DP2026009', N'Không đến',
- '2026-12-24 14:00:00','2026-12-27 12:00:00',3,
- 13125000,200000,0,14082700,3000000,0),
--- DP010: Khach 1, 2 dem, Deluxe Double, WEEKEND12 (-12%)
-(1, 10,'DP2026010', N'Đã trả phòng',
- '2026-11-01 14:00:00','2026-11-03 12:00:00',2,
- 4000000,480000,180000,4022000,1000000,4022000);
+-- LOP dat_phong, chi tiet, khach luu tru, nhiem vu don phong, doi phong, dich vu va thanh toan khong seed du lieu mau. 
+-- Chi tao cac ban ghi nay tu nghiep vu thuc te trong ung dung.
 
--- ---------------------------------------------------------------------
--- LOP 4: dat_phong_chi_tiet (10)
--- thoi_gian_luu_tru duoc tinh tu so ngay trong don dat phong
--- ---------------------------------------------------------------------
-INSERT INTO dat_phong_chi_tiet(id_dat_phong, id_phong,
-                               so_nguoi_lon, so_tre_em_duoi_6, so_tre_em_tu_6_tuoi,
-                               trang_thai, thoi_gian_luu_tru)
-SELECT dp.id_dat_phong, p.id_phong,
-       d.sl, d.te_duoi6, d.te_tu6,
-       d.tt, DATEDIFF(DAY, CAST(d.ngay_nhan AS DATE), CAST(d.ngay_tra AS DATE))
-FROM (VALUES
-          ('DP2026001','C0301',1,0,0, N'Đã trả phòng',     '2026-10-01','2026-10-03'),
-          ('DP2026002','W1302',2,0,0, N'Khách đang ở',     '2026-11-10','2026-11-13'),
-          ('DP2026003','C2501',2,1,0, N'Đã xác nhận',     '2026-11-15','2026-11-16'),
-          ('DP2026004','C3001',2,0,0, N'Đã trả phòng',     '2026-09-15','2026-09-20'),
-          ('DP2026005','W1301',1,0,0, N'Chưa xác nhận',    '2026-11-20','2026-11-22'),
-          ('DP2026006','C0204',2,0,0, N'Đã trả phòng',     '2026-10-20','2026-10-22'),
-          ('DP2026007','W1401',3,0,0, N'Khách đang ở',     '2026-11-08','2026-11-12'),
-          ('DP2026008','C0103',1,0,0, N'Đã hủy',           '2026-11-05','2026-11-06'),
-          ('DP2026009','W2503',2,0,1, N'Không đến',        '2026-12-24','2026-12-27'),
-          ('DP2026010','C1301',2,0,0, N'Đã trả phòng',     '2026-11-01','2026-11-03')
-     ) AS d(ma_dp, ma_phong, sl, te_duoi6, te_tu6, tt, ngay_nhan, ngay_tra)
-         JOIN dat_phong dp ON dp.ma_dat_phong = d.ma_dp
-         JOIN phong     p  ON p.ma_phong      = d.ma_phong;
-
--- ---------------------------------------------------------------------
--- LOP 5a: khach_luu_tru_chi_tiet (10)
--- BIT thay cho BOOLEAN; 1/0 thay cho TRUE/FALSE
--- ---------------------------------------------------------------------
-INSERT INTO khach_luu_tru_chi_tiet(id_dat_phong_chi_tiet,
-                                   ho_ten, ngay_sinh, quoc_tich, loai_giay_to, so_giay_to, la_tre_em)
-SELECT dpct.id_dat_phong_chi_tiet,
-       d.ho_ten, CAST(d.ngay_sinh AS DATE), d.quoc_tich,
-       d.loai_giay_to, d.so_giay_to, d.la_tre_em
-FROM (VALUES
-          ('DP2026001',N'Nguyễn Văn An',      '1990-05-15',N'Việt Nam', N'CCCD',     '001090012345',0),
-          ('DP2026002',N'Trần Thị Bích Ngọc', '1988-09-20',N'Việt Nam', N'CCCD',     '001088098765',0),
-          ('DP2026002',N'Trần Văn Bình',      '1986-03-10',N'Việt Nam', N'CCCD',     '001086031234',0),
-          ('DP2026003',N'Lê Minh Hoàng',      '1995-07-25',N'Việt Nam', N'CCCD',     '001095074321',0),
-          ('DP2026003',N'Lê Thị Hoa',         '2022-01-10',N'Việt Nam', N'Không có', NULL,           1),
-          ('DP2026004',N'Phạm Thị Cẩm',       '1980-12-01',N'Việt Nam', N'Hộ chiếu', 'P123456789',  0),
-          ('DP2026006',N'Đặng Thị Linh',      '1992-04-18',N'Việt Nam', N'CCCD',     '001092044567',0),
-          ('DP2026007',N'Bùi Văn Mạnh',       '1985-11-30',N'Việt Nam', N'CCCD',     '001085118901',0),
-          ('DP2026009',N'Trương Minh Quân',   '1991-08-14',N'Việt Nam', N'CCCD',     '001091082233',0),
-          ('DP2026010',N'Nguyễn Văn An',      '1990-05-15',N'Việt Nam', N'CCCD',     '001090012345',0)
-     ) AS d(ma_dp, ho_ten, ngay_sinh, quoc_tich, loai_giay_to, so_giay_to, la_tre_em)
-         JOIN dat_phong          dp   ON dp.ma_dat_phong   = d.ma_dp
-         JOIN dat_phong_chi_tiet dpct ON dpct.id_dat_phong = dp.id_dat_phong;
-
--- ---------------------------------------------------------------------
--- LOP 5b: nhiem_vu_don_phong (10)
--- ---------------------------------------------------------------------
-INSERT INTO nhiem_vu_don_phong(id_dat_phong_chi_tiet, id_nhan_vien, trang_thai)
-SELECT dpct.id_dat_phong_chi_tiet, nv.id_nhan_vien, d.tt
-FROM (VALUES
-          ('C0301','DP2026001','NV007', N'Hoàn thành'),
-          ('W1302','DP2026002','NV008', N'Đang làm'),
-          ('C2501','DP2026003','NV007', N'Chờ xử lý'),
-          ('C3001','DP2026004','NV007', N'Hoàn thành'),
-          ('W1301','DP2026005','NV008', N'Chờ xử lý'),
-          ('C0204','DP2026006','NV008', N'Hoàn thành'),
-          ('W1401','DP2026007','NV007', N'Đang làm'),
-          ('C0103','DP2026008','NV007', N'Hoàn thành'),
-          ('W2503','DP2026009','NV008', N'Chờ xử lý'),
-          ('C1301','DP2026010','NV007', N'Hoàn thành')
-     ) AS d(ma_phong, ma_dp, ma_nv, tt)
-         JOIN dat_phong          dp   ON dp.ma_dat_phong    = d.ma_dp
-         JOIN dat_phong_chi_tiet dpct ON dpct.id_dat_phong  = dp.id_dat_phong
-         JOIN phong              p    ON p.ma_phong         = d.ma_phong AND p.id_phong=dpct.id_phong
-         JOIN nhan_vien          nv   ON nv.ma_nhan_vien    = d.ma_nv;
-
--- ---------------------------------------------------------------------
--- LOP 5c: lich_su_doi_phong (3)
--- ---------------------------------------------------------------------
-INSERT INTO lich_su_doi_phong(id_dat_phong_chi_tiet,
-                              id_phong_cu, id_phong_moi,
-                              doi_luc, chenh_lech_gia, ly_do)
-SELECT dpct.id_dat_phong_chi_tiet,
-       pc.id_phong, pm.id_phong,
-       CAST(d.doi_luc AS DATETIME2),
-       CAST(d.chenh_lech AS NUMERIC(14,0)),
-       d.ly_do
-FROM (VALUES
-          ('DP2026007','W1401','W1405','2026-11-09 10:00:00',       0, N'Khách yêu cầu phòng yên tĩnh hơn'),
-          ('DP2026001','C0301','C0302','2026-10-01 15:30:00',       0, N'Phòng C0301 có sự cố điều hòa'),
-          ('DP2026004','C3001','W3005','2026-09-16 09:00:00',30000000, N'Khách nâng hạng Presidential Family'),
-          ('DP2026002','W1302','W1304','2026-11-10 16:00:00',       0, N'Khách muốn đổi sang phòng City View'),
-          ('DP2026006','C0204','C0205','2026-10-20 17:00:00',       0, N'Khách muốn đổi sang phòng Mountain View'),
-          ('DP2026010','C1301','C1302','2026-11-01 16:30:00',       0, N'Khách thích phòng gần thang máy hơn'),
-          ('DP2026007','W1405','W1402','2026-11-10 09:30:00',       0, N'Đổi phòng theo yêu cầu đặc biệt của khách'),
-          ('DP2026001','C0302','C0304','2026-10-02 11:00:00',       0, N'Chuyển phòng cùng tầng để tiện gặp bạn bè'),
-          ('DP2026003','C2501','C2502','2026-11-15 15:00:00',       0, N'Hỗ trợ khách chọn hướng nhìn mong muốn'),
-          ('DP2026004','W3005','C3002','2026-09-17 14:00:00',       0, N'Khách yêu cầu chuyển sang phòng view biển')
-     ) AS d(ma_dp, ma_cu, ma_moi, doi_luc, chenh_lech, ly_do)
-         JOIN dat_phong          dp   ON dp.ma_dat_phong   = d.ma_dp
-         JOIN dat_phong_chi_tiet dpct ON dpct.id_dat_phong = dp.id_dat_phong
-         JOIN phong              pc   ON pc.ma_phong        = d.ma_cu
-         JOIN phong              pm   ON pm.ma_phong        = d.ma_moi;
-
--- ---------------------------------------------------------------------
--- LOP 6a: su_dung_dich_vu (10)
--- ---------------------------------------------------------------------
-INSERT INTO su_dung_dich_vu(id_dat_phong_chi_tiet, id_dich_vu,
-                            so_luong, thanh_tien, tien_giam_gia, thoi_gian_su_dung)
-SELECT dpct.id_dat_phong_chi_tiet, dv.id_dich_vu,
-       CAST(d.sl AS NUMERIC(10,2)),
-       CAST(d.tt   AS NUMERIC(14,0)),
-       CAST(d.giam AS NUMERIC(14,0)),
-       CAST(d.tgsd AS DATETIME2)
-FROM (VALUES
-          ('DP2026001','C0301','DV_AN_SANG',    1,  180000,      0,'2026-10-02 08:00:00'),
-          ('DP2026001','C0301','DV_GIAT_UI',    2,  120000,      0,'2026-10-02 10:00:00'),
-          ('DP2026002','W1302','DV_SPA',        1,  650000,      0,'2026-11-11 15:00:00'),
-          ('DP2026002','W1302','DV_MINIBAR',    1,   50000,      0,'2026-11-11 21:00:00'),
-          ('DP2026004','C3001','DV_SPA',        2, 1300000, 650000,'2026-09-16 10:00:00'),
-          ('DP2026004','C3001','DV_DON_SAN_BAY',1,  450000, 225000,'2026-09-15 12:00:00'),
-          ('DP2026004','C3001','DV_AN_SANG',    5,  900000, 450000,'2026-09-17 08:00:00'),
-          ('DP2026006','C0204','DV_GIAT_UI',    3,  180000,      0,'2026-10-21 09:00:00'),
-          ('DP2026007','W1401','DV_DON_SAN_BAY',1,  450000,      0,'2026-11-08 12:00:00'),
-          ('DP2026010','C1301','DV_AN_SANG',    2,  360000,      0,'2026-11-02 08:00:00')
-     ) AS d(ma_dp, ma_phong, ma_dv, sl, tt, giam, tgsd)
-         JOIN dat_phong          dp   ON dp.ma_dat_phong = d.ma_dp
-         JOIN dat_phong_chi_tiet dpct ON dpct.id_dat_phong = dp.id_dat_phong
-         JOIN phong              p    ON p.id_phong = dpct.id_phong AND p.ma_phong = d.ma_phong
-         JOIN dich_vu            dv   ON dv.ma_dich_vu = d.ma_dv;
-
--- ---------------------------------------------------------------------
--- LOP 6b: thanh_toan (10)
--- id_the_thanh_vien lay qua ma_qr de dam bao khong bi lech ID
--- ---------------------------------------------------------------------
-INSERT INTO thanh_toan(id_dat_phong, id_the_thanh_vien,
-                       phuong_thuc_thanh_toan, tien_thanh_toan, trang_thai)
-SELECT dp.id_dat_phong, ttv.id_the_thanh_vien,
-       d.phuong_thuc,
-       CAST(d.tien AS NUMERIC(14,0)),
-       d.tt
-FROM (VALUES
-          ('DP2026001', NULL,                 N'Tiền mặt',   500000, N'Thành công'),
-          ('DP2026001', NULL,                 N'VNPay',     2073600, N'Thành công'),
-          ('DP2026002', NULL,                 N'Tiền mặt',  1000000, N'Thành công'),
-          ('DP2026002','QR-KH002-VANG-2023',  N'Thẻ',       3919600, N'Chờ xử lý'),
-          ('DP2026004','QR-KH004-KIM-2022',   N'Thẻ',      38395000, N'Thành công'),
-          ('DP2026006', NULL,                 N'Tiền mặt',   500000, N'Thành công'),
-          ('DP2026006', NULL,                 N'VNPay',     1635600, N'Thành công'),
-          ('DP2026008', NULL,                 N'Tiền mặt',   200000, N'Đã hoàn'),
-          ('DP2026010', NULL,                 N'VNPay',     4022000, N'Thành công'),
-          ('DP2026005', NULL,                 N'Tiền mặt',   500000, N'Thành công')
-     ) AS d(ma_dp, ma_qr, phuong_thuc, tien, tt)
-         JOIN dat_phong           dp  ON dp.ma_dat_phong = d.ma_dp
-         LEFT JOIN the_thanh_vien ttv ON ttv.ma_qr       = d.ma_qr;
-
--- ---------------------------------------------------------------------
--- LOP 6c: lich_su_dat_phong — thoi diem tao don va thong tin giao dich/huy
--- ---------------------------------------------------------------------
-INSERT INTO lich_su_dat_phong(id_dat_phong, thoi_gian_dat_phong, so_tien_giao_dich, ghi_chu)
-SELECT dp.id_dat_phong, GETDATE(),
-       CAST(d.giao_dich AS NUMERIC(14,0)), d.ghi_chu
-FROM (VALUES
-          ('DP2026008',200000,N'Khách tự hủy trước 48h, hoàn toàn bộ tiền cọc vào thẻ'),
-          ('DP2026009',0,N'Hệ thống tự hủy do quá hạn xác nhận'),
-          ('DP2026003',500000,N'Khách yêu cầu hủy và đặt lại'),
-          ('DP2026001',0,N'Khách hoàn tất kỳ nghỉ và trả phòng đúng hạn'),
-          ('DP2026002',0,N'Xác nhận check-in, khách đang lưu trú'),
-          ('DP2026004',0,N'Khách VIP hoàn tất kỳ nghỉ, tặng voucher tri ân'),
-          ('DP2026005',0,N'Đang chờ khách thanh toán tiền cọc'),
-          ('DP2026006',0,N'Check-out thành công, quy trình dọn phòng bắt đầu'),
-          ('DP2026007',0,N'Khách đã đổi phòng sang W1405 và tiếp tục lưu trú'),
-          ('DP2026010',0,N'Hoàn tất thanh toán và xuất hóa đơn')
-     ) AS d(ma_dp, giao_dich, ghi_chu)
-         JOIN dat_phong dp ON dp.ma_dat_phong = d.ma_dp
-WHERE NOT EXISTS (SELECT 1 FROM lich_su_dat_phong ls WHERE ls.id_dat_phong = dp.id_dat_phong);
-
--- ---------------------------------------------------------------------
--- LOP 6d: danh_gia (10) — danh gia tu tat ca khach hang
--- BIT: 0=hien thi, 1=an danh
--- ---------------------------------------------------------------------
-INSERT INTO danh_gia(id_phong, id_khach_hang,
-                     diem_danh_gia, binh_luan, bi_an, ly_do_an)
-SELECT p.id_phong, kh.id_khach_hang,
-       CAST(d.diem AS SMALLINT),
-       d.binh_luan,
-       CAST(d.bi_an AS BIT),
-       d.ly_do_an
-FROM (VALUES
-          ('DP2026001','an.nguyen@gmail.com',  5, N'Phòng sạch sẽ, nhân viên thân thiện. Sẽ quay lại!', 0, NULL),
-          ('DP2026002','ngoc.tran@gmail.com',  5, N'Phòng view biển rất đẹp, gia đình rất hài lòng.',   0, NULL),
-          ('DP2026003','hoang.le@gmail.com',   4, N'Thủ tục nhanh gọn, phòng Suite rộng rãi thoáng mát.',0, NULL),
-          ('DP2026004','cam.pham@gmail.com',   5, N'Dịch vụ 5 sao, xứng đáng với giá tiền cao cấp.',    0, NULL),
-          ('DP2026005','khoa.vo@gmail.com',    5, N'Dịch vụ đặt phòng tiện lợi, nhân viên chu đáo.',    0, NULL),
-          ('DP2026006','linh.dang@gmail.com',  4, N'Phòng đẹp, vị trí tốt. Ăn sáng có thể phong phú hơn.',0, NULL),
-          ('DP2026007','manh.bui@gmail.com',   3, N'Phòng bình thường, dịch vụ hơi chậm.',              1, N'Khách yêu cầu ẩn danh'),
-          ('DP2026008','nhu.ho@gmail.com',     4, N'Khách sạn hỗ trợ hủy phòng nhanh, hoàn tiền uy tín vào thẻ.',0, NULL),
-          ('DP2026009','quan.truong@gmail.com',5, N'Mong chờ chuyến nghỉ dưỡng Giáng sinh sắp tới!',   0, NULL),
-          ('DP2026010','an.nguyen@gmail.com',  4, N'Trải nghiệm tốt, sẽ tiếp tục ủng hộ The Royal.',    0, NULL)
-     ) AS d(ma_dp, email, diem, binh_luan, bi_an, ly_do_an)
-         JOIN dat_phong          dp   ON dp.ma_dat_phong = d.ma_dp
-         JOIN dat_phong_chi_tiet dpct ON dpct.id_dat_phong=dp.id_dat_phong
-         JOIN phong              p    ON p.id_phong=dpct.id_phong
-         JOIN khach_hang         kh   ON kh.email=d.email;
-
--- ---------------------------------------------------------------------
 -- LOP 7: bang_luong (10) — luong thang 10/2026 cho tat ca nhan vien
 -- ---------------------------------------------------------------------
 INSERT INTO bang_luong(id_nhan_vien, thoi_gian_nhan,
@@ -1431,6 +1315,52 @@ FROM (VALUES
          LEFT JOIN bang_luong   bl     ON bl.id_nhan_vien     = nv_l.id_nhan_vien
     AND bl.thoi_gian_nhan   = '2026-10-25'
          ;
+
+-- =====================================================================
+-- TONG HOA DON KHONG CONG VAT 10%, TRU CAC KHOAN DA THANH TOAN (BAO GOM COC)
+-- Chay an toan nhieu lan; giu nguyen cac giao dich da thu de doi soat.
+-- ---------------------------------------------------------------------
+UPDATE dp
+SET dp.tong_tien = CASE WHEN dp.tien_phong - dp.giam_gia + COALESCE(dp.phi_dich_vu, 0) < 0
+                        THEN 0 ELSE dp.tien_phong - dp.giam_gia + COALESCE(dp.phi_dich_vu, 0) END,
+    dp.tien_coc = ROUND(dp.tien_phong * 0.30, 0),
+    dp.tien_thanh_toan = COALESCE(pay.da_thu, 0)
+FROM dbo.dat_phong dp
+OUTER APPLY (
+    SELECT SUM(tt.tien_thanh_toan) AS da_thu
+    FROM dbo.thanh_toan tt
+    WHERE tt.id_dat_phong = dp.id_dat_phong
+      AND tt.trang_thai IN (N'Thành công', N'THANH_CONG')
+) pay;
+
+UPDATE hd
+SET hd.tien_phong = dp.tien_phong,
+    hd.giam_gia = dp.giam_gia,
+    hd.phi_dich_vu = COALESCE(dp.phi_dich_vu, 0) + COALESCE(used.total_services, 0),
+    hd.tong_tien = CASE WHEN dp.tien_phong - dp.giam_gia + COALESCE(dp.phi_dich_vu, 0)
+                                      + COALESCE(used.total_services, 0) < 0 THEN 0
+                        ELSE dp.tien_phong - dp.giam_gia + COALESCE(dp.phi_dich_vu, 0)
+                                      + COALESCE(used.total_services, 0) END,
+    hd.da_thanh_toan = COALESCE(pay.da_thu, 0),
+    hd.con_phai_tra = CASE WHEN dp.tien_phong - dp.giam_gia + COALESCE(dp.phi_dich_vu, 0)
+                                      + COALESCE(used.total_services, 0) - COALESCE(pay.da_thu, 0) < 0 THEN 0
+                           ELSE dp.tien_phong - dp.giam_gia + COALESCE(dp.phi_dich_vu, 0)
+                                      + COALESCE(used.total_services, 0) - COALESCE(pay.da_thu, 0) END,
+    hd.ghi_chu = N'Hóa đơn không cộng thuế VAT 10%; tiền cọc và các khoản đã thanh toán được trừ khỏi tổng tiền.'
+FROM dbo.hoa_don hd
+JOIN dbo.dat_phong dp ON dp.id_dat_phong = hd.id_dat_phong
+OUTER APPLY (
+    SELECT SUM(sd.thanh_tien - COALESCE(sd.tien_giam_gia, 0)) AS total_services
+    FROM dbo.su_dung_dich_vu sd
+    JOIN dbo.dat_phong_chi_tiet dpct ON dpct.id_dat_phong_chi_tiet = sd.id_dat_phong_chi_tiet
+    WHERE dpct.id_dat_phong = dp.id_dat_phong
+) used
+OUTER APPLY (
+    SELECT SUM(tt.tien_thanh_toan) AS da_thu
+    FROM dbo.thanh_toan tt
+    WHERE tt.id_dat_phong = dp.id_dat_phong
+      AND tt.trang_thai IN (N'Thành công', N'THANH_CONG')
+) pay;
 
 -- =====================================================================
 -- CAP NHAT TRANG THAI PHONG

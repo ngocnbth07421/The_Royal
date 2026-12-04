@@ -40,7 +40,7 @@ public class SuDungDichVuRepository {
     public List<SuDungDichVu> getAll() {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             return session.createQuery(
-                    "SELECT s FROM SuDungDichVu s LEFT JOIN FETCH s.dichVu JOIN FETCH s.datPhongChiTiet ct JOIN FETCH ct.phong JOIN FETCH ct.datPhong ORDER BY s.id_su_dung_dich_vu DESC",
+                    "SELECT s FROM SuDungDichVu s LEFT JOIN FETCH s.dichVu JOIN FETCH s.datPhongChiTiet ct JOIN FETCH ct.phong JOIN FETCH ct.datPhong ORDER BY s.thoi_gian_su_dung DESC, s.id_su_dung_dich_vu DESC",
                     SuDungDichVu.class
             ).getResultList();
         }

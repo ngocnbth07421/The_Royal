@@ -91,7 +91,7 @@
                             </tbody>
                         </table>
                     </div>
-                    <div class="table-footer"><span>Có ${dsPhongTrong.size()} phòng trống. Giá chưa gồm giảm giá và VAT.</span></div>
+                    <div class="table-footer"><span>Có ${dsPhongTrong.size()} phòng trống. Giá chưa tính giảm giá; hóa đơn không cộng VAT 10%.</span></div>
                 </div>
 
                 <div class="action-bar end">

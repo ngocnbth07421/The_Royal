@@ -32,7 +32,7 @@ public class PhongRepository {
                               LEFT JOIN FETCH p.tang t
                               LEFT JOIN FETCH t.toaNha
                               LEFT JOIN FETCH p.loaiPhong
-                            ORDER BY p.id ASC
+                            ORDER BY p.id DESC
                             """, Phong.class)
                     .setFirstResult(Math.max(0, (page - 1) * pageSize))
                     .setMaxResults(pageSize)
@@ -48,7 +48,7 @@ public class PhongRepository {
                               LEFT JOIN FETCH p.tang t
                               LEFT JOIN FETCH t.toaNha
                               LEFT JOIN FETCH p.loaiPhong
-                            ORDER BY p.id ASC
+                            ORDER BY p.id DESC
                             """, Phong.class)
                     .getResultList();
         }

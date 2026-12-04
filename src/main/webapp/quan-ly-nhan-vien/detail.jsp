@@ -163,7 +163,7 @@
                             <span class="info-label">Trạng thái công tác:</span>
                             <span class="info-val">
                                 <c:choose>
-                                    <c:when test="${nhanVien.trangThai == 'HOAT_DONG'}"><span style="color:#2e7d32;">● Đang hoạt động</span></c:when>
+                                    <c:when test="${nhanVien.trangThai == 'HOAT_DONG' || nhanVien.trangThai == 'Hoạt động'}"><span style="color:#2e7d32;">● Đang hoạt động</span></c:when>
                                     <c:otherwise><span style="color:#c62828;">● Tạm khóa</span></c:otherwise>
                                 </c:choose>
                             </span>

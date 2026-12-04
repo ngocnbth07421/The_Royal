@@ -35,6 +35,26 @@ public class ThanhToanServlet extends HttpServlet {
         req.setCharacterEncoding("UTF-8");
         resp.setCharacterEncoding("UTF-8");
         String action = req.getParameter("action") == null ? "" : req.getParameter("action");
+        if ("thuCocTienMat".equals(action)) {
+            var session = req.getSession(false);
+            if (session == null || !(session.getAttribute("currentUser") instanceof entity.NhanVien)) {
+                resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Chỉ nhân viên mới được xác nhận thu tiền cọc tại quầy.");
+                return;
+            }
+            Long idDatPhong = RequestUtil.soLong(req, "idDatPhong");
+            try {
+                BigDecimal received = service.thuTienCocTienMat(idDatPhong);
+                FlashMessage.thanhCong(req, "Đã xác nhận thu " + received.toPlainString() + " ₫ tiền cọc bằng tiền mặt.");
+            } catch (NghiepVuException e) {
+                FlashMessage.loi(req, e.getMessage());
+            } catch (RuntimeException e) {
+                log("Không thể ghi nhận tiền cọc tiền mặt", e);
+                FlashMessage.loi(req, "Chưa ghi nhận được tiền cọc. Vui lòng kiểm tra log Tomcat.");
+            }
+            resp.sendRedirect(req.getContextPath() + (idDatPhong == null
+                    ? "/thanh-toan" : "/dat-phong?action=chiTiet&id=" + idDatPhong));
+            return;
+        }
         try {
             switch (action) {
                 case "luu" -> luu(req, resp);

@@ -143,9 +143,9 @@
                             <div class="form-group">
                                 <label>Tầm nhìn (View) <span style="color:red">*</span></label>
                                 <select name="ghiChu" class="form-control" required>
-                                    <option value="Ocean View" ${phong.ghiChu == 'Ocean View' ? 'selected' : ''}>🌊 Ocean View (Hướng biển)</option>
-                                    <option value="City View" ${phong.ghiChu == 'City View' ? 'selected' : ''}>🏙️ City View (Hướng thành phố)</option>
-                                    <option value="Mountain View" ${phong.ghiChu == 'Mountain View' ? 'selected' : ''}>⛰️ Mountain View (Hướng núi)</option>
+                                    <option value="Ocean View" ${phong.ghiChu == 'Ocean View' ? 'selected' : ''}>🌊 Hướng biển</option>
+                                    <option value="City View" ${phong.ghiChu == 'City View' ? 'selected' : ''}>🏙️ Hướng thành phố</option>
+                                    <option value="Mountain View" ${phong.ghiChu == 'Mountain View' ? 'selected' : ''}>⛰️ Hướng núi</option>
                                 </select>
                             </div>
 

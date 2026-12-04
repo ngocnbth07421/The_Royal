@@ -4,8 +4,8 @@
     }[ch]));
 
     function render(container, counts, roomId) {
-        const [adults, under6, over6] = counts;
-        const total = adults + under6 + over6;
+        const [adults, under6, sixTo11] = counts;
+        const total = adults + under6 + sixTo11;
         const previous = {};
         container.querySelectorAll('[data-guest-index][data-guest-field]').forEach(input => {
             previous[`${input.dataset.guestIndex}:${input.dataset.guestField}`] = input.value;
@@ -13,8 +13,11 @@
         const dateMax = new Date().toISOString().slice(0, 10);
         let html = `<div class="occupants-heading"><strong>Khai báo ${total} khách lưu trú</strong><small>Thông tin này cần hoàn tất trước khi tạo đơn.</small></div><div class="occupants-grid">`;
         for (let i = 0; i < total; i++) {
-            const isChild = i >= adults;
-            const label = isChild ? `Trẻ em ${i - adults + 1}` : `Người lớn ${i + 1}`;
+            const isAdult = i < adults;
+            const isUnder6 = i >= adults && i < adults + under6;
+            const label = isAdult ? `Người lớn (từ 12 tuổi) ${i + 1}`
+                : isUnder6 ? `Trẻ dưới 6 tuổi ${i - adults + 1}`
+                : `Trẻ 6–11 tuổi ${i - adults - under6 + 1}`;
             const prefix = `khachLuuTru_${roomId}_${i}_`;
             const field = (key, caption, type, required = true, extra = '') => {
                 const name = prefix + key;
@@ -71,7 +74,8 @@
             counts.querySelector(`[name="soTreEmDuoi6_${CSS.escape(roomId)}"]`),
             counts.querySelector(`[name="soTreEmTu6Tuoi_${CSS.escape(roomId)}"]`)
         ];
-        const capacity = Math.max(1, parseInt(counts.dataset.capacity || '20', 10) || 20);
+        const configuredCapacity = parseInt(counts.dataset.capacity || '4', 10) || 4;
+        const capacity = Math.max(1, Math.min(4, configuredCapacity));
         const update = () => {
             const values = inputs.map((input, i) => input
                 ? Math.max(i === 0 ? 1 : 0, Math.min(i === 0 ? capacity : 2, parseInt(input.value || (i === 0 ? '1' : '0'), 10) || 0))
@@ -88,11 +92,71 @@
             render(container, values, roomId);
             const summary = document.createElement('div');
             summary.className = `occupancy-summary${withinLimit ? '' : ' is-invalid'}`;
-            summary.textContent = 'Tổng ' + total + ' khách · sức chứa ' + capacity + ' khách + tối đa 2 trẻ' + (withinLimit ? '' : ' — vui lòng giảm số khách.');
+            summary.textContent = 'Tổng ' + total + ' khách · tối đa ' + capacity + ' người từ 12 tuổi và 2 trẻ dưới 12 tuổi' + (withinLimit ? '' : ' — vui lòng giảm số khách.');
             container.prepend(summary);
             inputs.forEach(input => input?.setCustomValidity(withinLimit ? '' : `Tối đa ${capacity} người lớn và 2 trẻ bổ sung cho phòng này.`));
         };
         inputs.filter(Boolean).forEach(input => ['input', 'change'].forEach(event => input.addEventListener(event, update)));
         update();
+    });
+
+    document.querySelectorAll('form').forEach(form => form.addEventListener('submit', event => {
+        const checkIn = form.querySelector('[name="nhanPhong"]')?.value;
+        if (!checkIn) return;
+        const [checkYear, checkMonth, checkDay] = checkIn.split('-').map(Number);
+        for (const counts of form.querySelectorAll('.guest-counts,[data-guest-counts]')) {
+            const roomId = counts.dataset.roomId;
+            const adults = parseInt(counts.querySelector(`[name="soNguoiLon_${CSS.escape(roomId)}"], [name="nguoiLon"]`)?.value || '1', 10);
+            const under6 = parseInt(counts.querySelector(`[name="soTreEmDuoi6_${CSS.escape(roomId)}"], [name="treEm"]`)?.value || '0', 10);
+            const sixTo11 = parseInt(counts.querySelector(`[name="soTreEmTu6Tuoi_${CSS.escape(roomId)}"], [name="treEm6_11"]`)?.value || '0', 10);
+            const container = form.querySelector(`.guest-occupants[data-room-id="${CSS.escape(roomId)}"]`) || form.querySelector('#drawerOccupants');
+            if (!container) continue;
+            for (const input of container.querySelectorAll('[data-guest-field="ngaySinh"]')) {
+                input.setCustomValidity('');
+                if (!input.value) continue;
+                const index = Number(input.dataset.guestIndex);
+                const [year, month, day] = input.value.split('-').map(Number);
+                const age = checkYear - year - ((checkMonth < month || (checkMonth === month && checkDay < day)) ? 1 : 0);
+                const expected = index < adults ? age >= 12
+                    : index < adults + under6 ? age < 6
+                    : index < adults + under6 + sixTo11 && age >= 6 && age < 12;
+                if (age < 0 || !expected) {
+                    input.setCustomValidity('Ngày sinh chưa khớp nhóm tuổi. Khách từ 12 tuổi kê khai là người lớn; trẻ dưới 6 và trẻ 6–11 tuổi chọn đúng nhóm.');
+                    input.reportValidity();
+                    event.preventDefault();
+                    return;
+                }
+            }
+        }
+    }));
+
+    const quickBookingForm = document.querySelector('#bookingFormSection form');
+    if (quickBookingForm) quickBookingForm.addEventListener('submit', event => {
+        const adults = Number(quickBookingForm.querySelector('[name="nguoiLon"]')?.value || 1);
+        const under6 = Number(quickBookingForm.querySelector('[name="treEm"]')?.value || 0);
+        const sixTo11 = Number(quickBookingForm.querySelector('[name="treEm6_11"]')?.value || 0);
+        if (under6 + sixTo11 > 2) {
+            event.preventDefault();
+            window.alert('Mỗi phòng nhận tối đa 2 trẻ dưới 12 tuổi.');
+            return;
+        }
+        const checkIn = quickBookingForm.querySelector('[name="nhanPhong"]')?.value;
+        if (!checkIn) return;
+        const [cy, cm, cd] = checkIn.split('-').map(Number);
+        for (const input of quickBookingForm.querySelectorAll('#drawerOccupants [data-guest-field="ngaySinh"]')) {
+            const [y, m, d] = (input.value || '').split('-').map(Number);
+            const age = cy - y - ((cm < m || (cm === m && cd < d)) ? 1 : 0);
+            const index = Number(input.dataset.guestIndex);
+            const valid = index < adults ? age >= 12
+                : index < adults + under6 ? age < 6
+                : index < adults + under6 + sixTo11 && age >= 6 && age < 12;
+            input.setCustomValidity('');
+            if (!Number.isFinite(age) || age < 0 || !valid) {
+                input.setCustomValidity('Ngày sinh chưa khớp nhóm tuổi. Khách từ 12 tuổi kê khai là người lớn; trẻ dưới 6 và trẻ 6–11 tuổi chọn đúng nhóm.');
+                input.reportValidity();
+                event.preventDefault();
+                return;
+            }
+        }
     });
 })();

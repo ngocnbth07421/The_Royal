@@ -124,7 +124,7 @@ public class DanhGiaRepository {
 
     public List<KhachHang> getAllKhachHang() {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
-            return session.createQuery("FROM KhachHang ORDER BY id ASC", KhachHang.class).list();
+            return session.createQuery("FROM KhachHang ORDER BY thoiGianTao DESC, id DESC", KhachHang.class).list();
         }
     }
 }

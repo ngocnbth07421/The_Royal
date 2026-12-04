@@ -10,25 +10,36 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="219e690d-f5b9-434e-90a3-d8112b6539cd" name="Default Changelist" comment="">
+      <change afterPath="$PROJECT_DIR$/src/main/webapp/web2/WEB-INF/web.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/controller/DatPhongServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/DatPhongServlet.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/controller/HomeServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/HomeServlet.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/controller/VnPayServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/VnPayServlet.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/controller/KhachHangServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/KhachHangServlet.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/entity/DatPhong.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/entity/DatPhong.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/entity/HoaDon.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/entity/HoaDon.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/entity/LoaiGiuong.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/entity/LoaiGiuong.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/repository/DatPhongRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/DatPhongRepository.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/repository/PhongRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/PhongRepository.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/repository/ThanhToanRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/ThanhToanRepository.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/css/customer-site.css" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/css/customer-site.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/css/legacy-admin.css" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/css/legacy-admin.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/repository/HoaDonRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/HoaDonRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/repository/KhachHangRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/KhachHangRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/repository/LoaiPhongRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/LoaiPhongRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/util/HibernateConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/util/HibernateConfig.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/util/SupabaseDataSource.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/util/SupabaseDataSource.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/util/SupabaseSyncService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/util/SupabaseSyncService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/the_royal_sqlserver.sql" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/the_royal_sqlserver.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/vnpay.properties.example" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/vnpay.properties.example" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/css/layout.css" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/css/layout.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/css/main.css" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/css/main.css" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/webapp/css/pages.css" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/css/pages.css" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/webapp/css/royal-jsp.css" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/css/royal-jsp.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/index.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/index.jsp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/webapp/js/booking-occupants.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/js/booking-occupants.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/webapp/khach-hang/booking.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/khach-hang/booking.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/khach-hang/rooms.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/khach-hang/rooms.jsp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/layout/header.jspf" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/layout/header.jspf" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-dat-phong/add.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-dat-phong/add.jsp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-dat-phong/chi-tiet.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-dat-phong/chi-tiet.jsp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-dat-phong/detail.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-dat-phong/detail.jsp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-dat-phong/form-dat.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-dat-phong/form-dat.jsp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-dat-phong/tim-phong.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-dat-phong/tim-phong.jsp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-thanh-toan/hoa-don.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-thanh-toan/hoa-don.jsp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/webapp/trang-chu/home.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/trang-chu/home.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/vnpay-result.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/vnpay-result.jsp" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -68,6 +79,13 @@
     &quot;accountId&quot;: &quot;b4403adb-9fbb-4299-a66a-563d0d91791c&quot;
   }
 }</component>
+  <component name="InvalidFacetManager">
+    <ignored-facets>
+      <facet id="The_Royal/invalid/Web2" />
+      <facet id="The_Royal/invalid/Web3" />
+      <facet id="The_Royal/invalid/Web4" />
+    </ignored-facets>
+  </component>
   <component name="LogFilters">
     <option name="FILTER_ERRORS" value="false" />
     <option name="FILTER_WARNINGS" value="false" />
@@ -87,61 +105,61 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.443264431221357" />
-      <entry key="MS500" value="2.1890892676279745" />
-      <entry key="S2" value="5.071528559309409" />
-      <entry key="S5" value="10.188713042912205" />
-      <entry key="S10" value="14.66997203303016" />
-      <entry key="S30" value="19.607945351991244" />
-      <entry key="S60" value="21.32200424686002" />
-      <entry key="M2" value="23.137057731709152" />
-      <entry key="M5" value="26.6943975920989" />
-      <entry key="M10" value="29.189939924199958" />
-      <entry key="M15" value="30.28379585008569" />
-      <entry key="M30" value="31.54480381632167" />
-      <entry key="H1" value="32.24627525144619" />
-      <entry key="H2" value="32.61635881278336" />
-      <entry key="H4" value="32.80645278485072" />
-      <entry key="D1" value="32.96749956410249" />
-      <entry key="W1" value="32.99535110387586" />
+      <entry key="MS100" value="1.0000029313567758" />
+      <entry key="MS500" value="1.0784451310703356" />
+      <entry key="S2" value="1.788900240314946" />
+      <entry key="S5" value="3.4971714857565854" />
+      <entry key="S10" value="6.94557549403953" />
+      <entry key="S30" value="18.21695287195202" />
+      <entry key="S60" value="25.296674203157234" />
+      <entry key="M2" value="30.892752905283153" />
+      <entry key="M5" value="37.212139663683644" />
+      <entry key="M10" value="40.82975544621425" />
+      <entry key="M15" value="42.34313137371169" />
+      <entry key="M30" value="44.05515053047101" />
+      <entry key="H1" value="44.996110251211356" />
+      <entry key="H2" value="45.48987225706855" />
+      <entry key="H4" value="45.74284940959247" />
+      <entry key="D1" value="45.956848197728576" />
+      <entry key="W1" value="45.99382822549468" />
     </decayedCancelled>
     <decayedSelected>
-      <entry key="MS100" value="1.4724333913753035E-25" />
-      <entry key="MS500" value="1.0804561143604612E-5" />
-      <entry key="S2" value="0.057332619229172384" />
-      <entry key="S5" value="0.31868433279705366" />
-      <entry key="S10" value="0.5645213306838401" />
-      <entry key="S30" value="0.8264694134317381" />
-      <entry key="S60" value="0.9091036318438829" />
-      <entry key="M2" value="0.9534692610901949" />
-      <entry key="M5" value="0.9811212418671084" />
-      <entry key="M10" value="0.9905156444332965" />
-      <entry key="M15" value="0.9936670591457769" />
-      <entry key="M30" value="0.9968285003679307" />
-      <entry key="H1" value="0.9984129908849994" />
-      <entry key="H2" value="0.9992061803676955" />
-      <entry key="H4" value="0.9996030113838669" />
-      <entry key="D1" value="0.999933824283547" />
-      <entry key="W1" value="0.9999905460580942" />
+      <entry key="MS100" value="6.262749374059939E-128" />
+      <entry key="MS500" value="3.625375591411068E-26" />
+      <entry key="S2" value="4.3635328680416495E-7" />
+      <entry key="S5" value="0.00285716486332832" />
+      <entry key="S10" value="0.053452454231104465" />
+      <entry key="S30" value="0.37669444581018774" />
+      <entry key="S60" value="0.6137543855730789" />
+      <entry key="M2" value="0.7834247797798323" />
+      <entry key="M5" value="0.9069825295292977" />
+      <entry key="M10" value="0.9523563038743943" />
+      <entry key="M15" value="0.9679798284596394" />
+      <entry key="M30" value="0.983859658924808" />
+      <entry key="H1" value="0.9918970001591935" />
+      <entry key="H2" value="0.9959402593324528" />
+      <entry key="H4" value="0.9979680652868872" />
+      <entry key="D1" value="0.9996610571385854" />
+      <entry key="W1" value="0.9999515725561426" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.44326443313180786" />
-      <entry key="MS500" value="1.2065664011381212" />
-      <entry key="S2" value="4.4732911116235465" />
-      <entry key="S5" value="10.13074936777494" />
-      <entry key="S10" value="15.009617067797855" />
-      <entry key="S30" value="20.347480412493173" />
-      <entry key="S60" value="22.18450947081216" />
-      <entry key="M2" value="24.061000776997655" />
-      <entry key="M5" value="27.656067803676592" />
-      <entry key="M10" value="30.167787794833462" />
-      <entry key="M15" value="31.268139062195786" />
-      <entry key="M30" value="32.53645903838013" />
-      <entry key="H1" value="33.241958442127135" />
-      <entry key="H2" value="33.614162211006594" />
-      <entry key="H4" value="33.805344661340264" />
-      <entry key="D1" value="33.967313488826164" />
-      <entry key="W1" value="33.99532448738719" />
+      <entry key="MS100" value="0.628508594609547" />
+      <entry key="MS500" value="0.9832433159814367" />
+      <entry key="S2" value="1.7285884510302556" />
+      <entry key="S5" value="3.3813647400928293" />
+      <entry key="S10" value="6.83525047130896" />
+      <entry key="S30" value="18.45457746783903" />
+      <entry key="S60" value="25.81803267174807" />
+      <entry key="M2" value="31.618089466199354" />
+      <entry key="M5" value="38.08671979548725" />
+      <entry key="M10" value="41.76256547548308" />
+      <entry key="M15" value="43.29708213443329" />
+      <entry key="M30" value="45.031413324313874" />
+      <entry key="H1" value="45.9840453513618" />
+      <entry key="H2" value="46.483788240629316" />
+      <entry key="H4" value="46.73979418311893" />
+      <entry key="D1" value="46.956337128994925" />
+      <entry key="W1" value="46.9937551696427" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -168,9 +186,10 @@
     &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
     &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
     &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;project.structure.last.edited&quot;: &quot;Project&quot;,
+    &quot;project.structure.last.edited&quot;: &quot;Modules&quot;,
     &quot;project.structure.proportion&quot;: &quot;0.0&quot;,
-    &quot;project.structure.side.proportion&quot;: &quot;0.0&quot;
+    &quot;project.structure.side.proportion&quot;: &quot;0.2&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.pluginManager&quot;
   }
 }</component>
   <component name="RunDashboard">
@@ -203,7 +222,7 @@
         </artifact>
       </deployment>
       <server-settings>
-        <option name="BASE_DIRECTORY_NAME" value="3488aaf9-1bf5-4802-9e41-f2965f5b758e" />
+        <option name="BASE_DIRECTORY_NAME" value="0f1bdfd1-bb9f-47cd-8ec0-f7864faf2f6b" />
       </server-settings>
       <predefined_log_file enabled="true" id="Tomcat" />
       <predefined_log_file enabled="true" id="Tomcat Catalina" />
@@ -211,7 +230,7 @@
       <predefined_log_file id="Tomcat Host Manager" />
       <predefined_log_file id="Tomcat Localhost Access" />
       <RunnerSettings RunnerId="Debug">
-        <option name="DEBUG_PORT" value="51057" />
+        <option name="DEBUG_PORT" value="58067" />
       </RunnerSettings>
       <ConfigurationWrapper VM_VAR="JAVA_OPTS" RunnerId="Cover">
         <option name="USE_ENV_VARIABLES" value="true" />
@@ -292,6 +311,16 @@
           <option name="VALUE" value="FWFCDEKHAVPCBCIUCCIDGVOCVGIHYHUC" />
           <option name="IS_PREDEFINED" value="false" />
         </EnvironmentVariables>
+        <EnvironmentVariables>
+          <option name="NAME" value="VNPAY_RETURN_URL" />
+          <option name="VALUE" value="https://theroyal.inanga-bull.ts.net/vnpay/return" />
+          <option name="IS_PREDEFINED" value="false" />
+        </EnvironmentVariables>
+        <EnvironmentVariables>
+          <option name="NAME" value="VNPAY_TMN_CODE" />
+          <option name="VALUE" value="TW7OE0GK" />
+          <option name="IS_PREDEFINED" value="false" />
+        </EnvironmentVariables>
       </ConfigurationWrapper>
       <method v="2">
         <option name="Make" enabled="true" />
@@ -314,7 +343,6 @@
     <attachedChunks>
       <set>
         <option value="bundled-jdk-30f59d01ecdd-ac68fc9d2b05-intellij.indexing.shared.core-IU-263.7307.353" />
-        <option value="bundled-js-predefined-d6986cc7102b-56aff7b04f6f-JavaScript-IU-263.7307.353" />
       </set>
     </attachedChunks>
   </component>

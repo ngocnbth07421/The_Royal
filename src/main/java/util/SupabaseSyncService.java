@@ -21,6 +21,7 @@ public final class SupabaseSyncService {
         return thread;
     });
     private static volatile boolean started;
+    private static volatile boolean firstSuccessLogged;
 
     private SupabaseSyncService() { }
 
@@ -42,7 +43,12 @@ public final class SupabaseSyncService {
             try (Session session = HibernateConfig.getFACTORY().openSession()) {
                 result = session.doReturningWork(SupabaseSyncService::mirrorSnapshot);
             }
-            // Successful sync details are stored in public.the_royal_sync_status.
+            if (!firstSuccessLogged) {
+                firstSuccessLogged = true;
+                System.out.println("[Supabase sync] Đồng bộ lần đầu thành công: "
+                        + result.tables() + " bảng, " + result.rows() + " dòng. "
+                        + "SQL Server vẫn là database chính.");
+            }
         } catch (Exception e) {
             System.err.println("[Supabase sync] Chưa đồng bộ được dữ liệu. Kiểm tra kết nối SQL Server/Supabase và quyền tạo bảng trong schema public.");
             System.err.println("[Supabase sync] Nguyên nhân: " + safeErrorSummary(e));

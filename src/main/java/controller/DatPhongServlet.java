@@ -83,6 +83,8 @@ public class DatPhongServlet extends HttpServlet {
             case "huy" -> huy(req, resp);
             case "nhanPhong" -> capNhatTrangThaiPhong(req, resp, true);
             case "traPhong" -> capNhatTrangThaiPhong(req, resp, false);
+            case "doiPhong" -> doiPhong(req, resp);
+            case "giaHan" -> giaHan(req, resp);
             default -> resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "action không hợp lệ");
         }
     }
@@ -110,22 +112,47 @@ public class DatPhongServlet extends HttpServlet {
         try {
             Long id = RequestUtil.soLong(req, "id");
             if (id == null) throw new NghiepVuException("Thiếu mã đơn đặt phòng.");
+            service.giaiPhongDatChoHetHan();
+            service.capNhatDonKhongDen();
             DatPhong dp = service.layChiTiet(id);
             req.setAttribute("datPhong", dp);
+            req.setAttribute("lichSuDoiPhong", service.layLichSuDoiPhong(id));
+            java.util.Map<Long, List<Phong>> dsPhongDoiTheoChiTiet = new java.util.HashMap<>();
+            for (DatPhongChiTiet ct : dp.getChiTiet())
+                if (DatPhongChiTiet.KHACH_DANG_O.equals(ct.getTrangThai()))
+                    dsPhongDoiTheoChiTiet.put(ct.getId(), service.layPhongCoTheDoi(ct.getId()));
+            req.setAttribute("dsPhongDoiTheoChiTiet", dsPhongDoiTheoChiTiet);
             java.time.format.DateTimeFormatter displayTime = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
             if (dp.getThoiGianNhanPhong() != null)
                 req.setAttribute("thoiGianNhanPhongHienThi", dp.getThoiGianNhanPhong().format(displayTime));
             if (dp.getThoiGianTraPhong() != null)
                 req.setAttribute("thoiGianTraPhongHienThi", dp.getThoiGianTraPhong().format(displayTime));
+            if (dp.getThoiGianTraPhong() != null)
+                req.setAttribute("ngayTraHienTai", dp.getThoiGianTraPhong().toLocalDate().toString());
+            if (dp.getThoiGianTraPhong() != null)
+                req.setAttribute("ngayTraToiThieu", dp.getThoiGianTraPhong().toLocalDate().plusDays(1).toString());
             LichSuDatPhong history = service.layLichSuDatPhong(id);
             req.setAttribute("lichSuDatPhong", history);
             if (history != null && history.getThoiGianDatPhong() != null) {
-                req.setAttribute("paymentDeadline", history.getThoiGianDatPhong().plusMinutes(30).toString());
+                req.setAttribute("loiLichThoiGian", dp.getThoiGianNhanPhong() != null
+                        && dp.getThoiGianNhanPhong().isBefore(history.getThoiGianDatPhong()));
+                java.time.LocalDateTime deadline = history.getThoiGianDatPhong().plusMinutes(30);
+                req.setAttribute("paymentDeadlineEpoch", deadline.atZone(java.time.ZoneId.systemDefault())
+                        .toInstant().toEpochMilli());
                 req.setAttribute("thoiGianDatPhongHienThi", history.getThoiGianDatPhong()
                         .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
             }
+            req.setAttribute("laNhanVien", req.getSession(false) != null
+                    && req.getSession(false).getAttribute("currentUser") instanceof entity.NhanVien);
             req.setAttribute("lichSuDichVu", new repository.SuDungDichVuRepository().getBookingServiceHistory(id));
             req.setAttribute("dsGiaoDich", new repository.ThanhToanRepository().findByBookingId(id));
+            BigDecimal phuThuThoiGian = dp.getChiTiet().stream()
+                    .map(ct -> (ct.getPhuThuNhanPhong() == null ? BigDecimal.ZERO : ct.getPhuThuNhanPhong())
+                            .add(ct.getPhuThuTraPhong() == null ? BigDecimal.ZERO : ct.getPhuThuTraPhong()))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            req.setAttribute("phuThuThoiGian", phuThuThoiGian);
+            req.setAttribute("phiDichVuKhac", (dp.getPhiDichVu() == null ? BigDecimal.ZERO : dp.getPhiDichVu())
+                    .subtract(phuThuThoiGian).max(BigDecimal.ZERO));
             BigDecimal daThanhToan = dp.getTienThanhToan() == null ? BigDecimal.ZERO : dp.getTienThanhToan();
             BigDecimal tienCocConThieu = (dp.getTienCoc() == null ? BigDecimal.ZERO : dp.getTienCoc())
                     .subtract(daThanhToan).max(BigDecimal.ZERO);
@@ -261,17 +288,26 @@ public class DatPhongServlet extends HttpServlet {
                 phongs.add(new PhongYeuCau(id,
                         nguoiLon, treDuoi6, treTu6, khachLuuTru));
             }
+            boolean customerSession = req.getSession(false) != null
+                    && req.getSession(false).getAttribute("currentKhachHang") instanceof entity.KhachHang;
+            String customerChoice = RequestUtil.chuoi(req, "idKhachHang");
+            boolean newCustomer = !customerSession && "MOI".equalsIgnoreCase(customerChoice);
+            Long selectedCustomerId = customerSession
+                    ? ((entity.KhachHang) req.getSession(false).getAttribute("currentKhachHang")).getId()
+                    : newCustomer ? null : RequestUtil.soLong(req, "idKhachHang");
+            if (!customerSession && !newCustomer && selectedCustomerId == null)
+                throw new NghiepVuException("Vui lòng chọn khách hàng hoặc chọn tạo khách hàng mới.");
+
             DatPhong dp = service.datPhong(new YeuCauDatPhong(
-                    idKhachHangDat(req), RequestUtil.chuoi(req, "maGiamGia"),
+                    selectedCustomerId, RequestUtil.chuoi(req, "maGiamGia"),
                     RequestUtil.ngay(req, "nhanPhong"), RequestUtil.ngay(req, "traPhong"), phongs,
-                    req.getSession(false) == null ? null : req.getSession(false).getId()));
+                    req.getSession(false) == null ? null : req.getSession(false).getId(),
+                    newCustomer ? RequestUtil.chuoi(req, "khachHangMoiHoTen") : null,
+                    newCustomer ? RequestUtil.chuoi(req, "khachHangMoiSoDienThoai") : null,
+                    newCustomer ? RequestUtil.chuoi(req, "khachHangMoiEmail") : null));
 
             FlashMessage.thanhCong(req, "Đã tạo đơn " + dp.getMaDatPhong() + " ở trạng thái Chưa xác nhận. Vui lòng thanh toán tiền cọc trong 30 phút để xác nhận phòng.");
-            if (req.getSession(false) != null && req.getSession(false).getAttribute("currentKhachHang") != null) {
-                resp.sendRedirect(req.getContextPath() + "/dat-phong?action=chiTiet&id=" + dp.getId());
-            } else {
-                resp.sendRedirect(req.getContextPath() + "/dat-phong?action=chiTiet&id=" + dp.getId());
-            }
+            resp.sendRedirect(req.getContextPath() + "/dat-phong?action=chiTiet&id=" + dp.getId());
         } catch (NghiepVuException e) {
             req.setAttribute("loi", e.getMessage());
             hienFormDat(req, resp);   // dựng lại form, các tham số người dùng nhập vẫn còn trong request
@@ -318,6 +354,33 @@ public class DatPhongServlet extends HttpServlet {
         }
         resp.sendRedirect(req.getContextPath() + (id == null
                 ? "/dat-phong" : "/dat-phong?action=chiTiet&id=" + id));
+    }
+
+    private void doiPhong(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        Long bookingId = RequestUtil.soLong(req, "id");
+        try {
+            Long detailId = RequestUtil.soLong(req, "idChiTiet");
+            Long roomId = RequestUtil.soLong(req, "idPhongMoi");
+            if (bookingId == null || detailId == null || roomId == null)
+                throw new NghiepVuException("Thiếu thông tin đơn hoặc phòng cần đổi.");
+            NhanVien staff = (NhanVien) req.getSession(false).getAttribute("currentUser");
+            service.doiPhong(detailId, roomId, staff.getIdNhanVien(), RequestUtil.chuoi(req, "lyDo"));
+            FlashMessage.thanhCong(req, "Đã đổi phòng và lưu lịch sử vào đơn.");
+        } catch (NghiepVuException e) { FlashMessage.loi(req, e.getMessage()); }
+        catch (RuntimeException e) { log("Không thể đổi phòng", e); FlashMessage.loi(req, "Không thể đổi phòng: " + loiGoc(e)); }
+        resp.sendRedirect(req.getContextPath() + (bookingId == null ? "/dat-phong" : "/dat-phong?action=chiTiet&id=" + bookingId));
+    }
+
+    private void giaHan(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        Long bookingId = RequestUtil.soLong(req, "id");
+        try {
+            if (bookingId == null) throw new NghiepVuException("Thiếu đơn đặt phòng.");
+            LocalDate newCheckout = RequestUtil.ngay(req, "ngayTraMoi");
+            service.giaHanDatPhong(bookingId, newCheckout);
+            FlashMessage.thanhCong(req, "Đã gia hạn lưu trú; số tiền phòng bổ sung đã được cộng vào hóa đơn.");
+        } catch (NghiepVuException e) { FlashMessage.loi(req, e.getMessage()); }
+        catch (RuntimeException e) { log("Không thể gia hạn đơn", e); FlashMessage.loi(req, "Không thể gia hạn: " + loiGoc(e)); }
+        resp.sendRedirect(req.getContextPath() + (bookingId == null ? "/dat-phong" : "/dat-phong?action=chiTiet&id=" + bookingId));
     }
 
     private String loiGoc(Throwable error) {

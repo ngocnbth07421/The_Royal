@@ -16,7 +16,7 @@ public class TienNghiPhongRepository {
 
     public List<TienNghiPhong> getAll() {
         try (Session session = getSession()) {
-            return session.createQuery("FROM TienNghiPhong", TienNghiPhong.class).list();
+            return session.createQuery("FROM TienNghiPhong ORDER BY idPhong DESC, idTienNghi DESC", TienNghiPhong.class).list();
         }
     }
 

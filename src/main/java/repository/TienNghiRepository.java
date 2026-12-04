@@ -142,7 +142,7 @@ public class TienNghiRepository {
     public List<TienNghi> timTatCa(Session s, String tuKhoa) {
         boolean coLoc = tuKhoa != null && !tuKhoa.isBlank();
         String hql = "from TienNghi t" + (coLoc ? " where lower(t.tenTienNghi) like :kw" : "")
-                + " order by t.tenTienNghi";
+                + " order by t.id desc";
         var q = s.createQuery(hql, TienNghi.class);
         if (coLoc) q.setParameter("kw", "%" + tuKhoa.trim().toLowerCase() + "%");
         return q.getResultList();

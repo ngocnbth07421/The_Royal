@@ -31,6 +31,9 @@ public class KhachHang {
     @Column(name = "email", length = 150)
     private String email;
 
+    @Column(name = "trang_thai", nullable = false, length = 20)
+    private String trangThai = "HOAT_DONG";
+
     @Column(name = "thoi_gian_tao", nullable = false)
     private LocalDateTime thoiGianTao = LocalDateTime.now();
 
@@ -57,14 +60,15 @@ public class KhachHang {
     public LocalDateTime getThoiGianTao() { return thoiGianTao; }
     public void setThoiGianTao(LocalDateTime thoiGianTao) { this.thoiGianTao = thoiGianTao; }
 
-    // Trạng thái lấy từ bảng người dùng (quan hệ 1-1)
+    // Trạng thái khách là nguồn chính; tài khoản đăng nhập được đồng bộ khi có liên kết.
     public String getTrangThai() {
-        return nguoiDung != null ? nguoiDung.getTrangThai() : "Hoạt động";
+        if ("BI_KHOA".equalsIgnoreCase(trangThai) || "Bị khóa".equalsIgnoreCase(trangThai)) return "BI_KHOA";
+        return nguoiDung != null && ("BI_KHOA".equalsIgnoreCase(nguoiDung.getTrangThai()) || "Bị khóa".equalsIgnoreCase(nguoiDung.getTrangThai()))
+                ? "BI_KHOA" : "HOAT_DONG";
     }
     public void setTrangThai(String trangThai) {
-        if (this.nguoiDung != null) {
-            this.nguoiDung.setTrangThai(trangThai);
-        }
+        this.trangThai = trangThai == null || trangThai.isBlank() ? "HOAT_DONG" : trangThai;
+        if (this.nguoiDung != null) this.nguoiDung.setTrangThai(this.trangThai);
     }
 
     // Compatibility aliases for KhachHangServlet, KhachHangRepository, and quan-ly-khach-hang/view.jsp

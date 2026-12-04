@@ -25,12 +25,12 @@ public class KhachHangRepository {
             }
             if (trangThai != null && !trangThai.isBlank()) {
                 if ("BI_KHOA".equals(trangThai) || "Bị khóa".equals(trangThai)) {
-                    hql.append(" AND nd IS NOT NULL AND nd.trangThai IN ('BI_KHOA', N'Bị khóa')");
+                    hql.append(" AND (k.trangThai IN ('BI_KHOA', N'Bị khóa') OR nd.trangThai IN ('BI_KHOA', N'Bị khóa'))");
                 } else if ("HOAT_DONG".equals(trangThai) || "Hoạt động".equals(trangThai)) {
-                    hql.append(" AND (nd IS NULL OR nd.trangThai IN ('HOAT_DONG', N'Hoạt động'))");
+                    hql.append(" AND k.trangThai NOT IN ('BI_KHOA', N'Bị khóa') AND (nd IS NULL OR nd.trangThai IN ('HOAT_DONG', N'Hoạt động'))");
                 }
             }
-            hql.append(" ORDER BY k.id ASC");
+            hql.append(" ORDER BY k.thoiGianTao DESC, k.id DESC");
 
             var q = session.createQuery(hql.toString(), KhachHang.class);
             if (tuKhoa != null && !tuKhoa.isBlank()) {
@@ -88,18 +88,56 @@ public class KhachHangRepository {
     }
 
     public void add(KhachHang kh) {
-        if (kh.getHoTen() == null || kh.getHoTen().isBlank()) {
-            throw new NghiepVuException("Họ tên khách hàng không được để trống.");
-        }
+        chuanHoaVaKiemTraKhachMoi(kh);
         Transaction transaction = null;
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             transaction = session.beginTransaction();
+            if (kh.getSoDienThoai() != null && session.createQuery(
+                            "select count(k.id) from KhachHang k where k.soDienThoai = :phone", Long.class)
+                    .setParameter("phone", kh.getSoDienThoai()).getSingleResult() > 0)
+                throw new NghiepVuException("Số điện thoại này đã được sử dụng cho khách hàng khác.");
+            if (kh.getEmail() != null && session.createQuery(
+                            "select count(k.id) from KhachHang k where lower(k.email) = :email", Long.class)
+                    .setParameter("email", kh.getEmail().toLowerCase(java.util.Locale.ROOT)).getSingleResult() > 0)
+                throw new NghiepVuException("Email này đã được sử dụng cho khách hàng khác.");
             if (kh.getThoiGianTao() == null) kh.setThoiGianTao(java.time.LocalDateTime.now());
             session.persist(kh);
             transaction.commit();
-        } catch (Exception e) {
-            if (transaction != null && transaction.isActive()) transaction.rollback();
+        } catch (NghiepVuException e) {
+            rollbackSafely(transaction, e);
+            throw e;
+        } catch (RuntimeException e) {
+            rollbackSafely(transaction, e);
             throw new RuntimeException("Lỗi thêm khách hàng", e);
+        }
+    }
+
+    private void chuanHoaVaKiemTraKhachMoi(KhachHang kh) {
+        if (kh.getHoTen() == null || kh.getHoTen().isBlank())
+            throw new NghiepVuException("Họ tên khách hàng không được để trống.");
+        if (kh.getHoTen().trim().length() > 150)
+            throw new NghiepVuException("Họ tên khách hàng tối đa 150 ký tự.");
+        kh.setHoTen(kh.getHoTen().trim());
+        if (kh.getSoDienThoai() == null || kh.getSoDienThoai().isBlank())
+            throw new NghiepVuException("Vui lòng nhập số điện thoại khách hàng.");
+        String phone = kh.getSoDienThoai().trim();
+        if (phone.length() > 20) throw new NghiepVuException("Số điện thoại tối đa 20 ký tự.");
+        kh.setSoDienThoai(phone);
+        if (kh.getEmail() == null || kh.getEmail().isBlank())
+            throw new NghiepVuException("Vui lòng nhập email khách hàng.");
+        String email = kh.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
+        if (email.length() > 150) throw new NghiepVuException("Email tối đa 150 ký tự.");
+        if (!email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"))
+            throw new NghiepVuException("Email khách hàng không đúng định dạng.");
+        kh.setEmail(email);
+    }
+
+    private void rollbackSafely(Transaction transaction, RuntimeException original) {
+        if (transaction == null) return;
+        try {
+            if (transaction.isActive()) transaction.rollback();
+        } catch (RuntimeException rollbackError) {
+            original.addSuppressed(rollbackError);
         }
     }
 
@@ -117,10 +155,8 @@ public class KhachHangRepository {
             khCu.setHoTen(kh.getHoTen());
             khCu.setSoDienThoai(kh.getSoDienThoai());
             khCu.setEmail(kh.getEmail());
-            if (khCu.getNguoiDung() != null && kh.getTrangThai() != null && !kh.getTrangThai().isBlank()) {
-                khCu.getNguoiDung().setTrangThai(kh.getTrangThai());
-                session.merge(khCu.getNguoiDung());
-            }
+            if (kh.getTrangThai() != null && !kh.getTrangThai().isBlank()) khCu.setTrangThai(kh.getTrangThai());
+            if (khCu.getNguoiDung() != null) session.merge(khCu.getNguoiDung());
             session.merge(khCu);
             transaction.commit();
         } catch (NghiepVuException e) {
@@ -132,28 +168,26 @@ public class KhachHangRepository {
         }
     }
 
-    public void delete(Long id) {
+    public void capNhatTrangThai(Long id, String status) {
+        if (id == null || !("HOAT_DONG".equals(status) || "BI_KHOA".equals(status)))
+            throw new NghiepVuException("Trạng thái khách hàng không hợp lệ.");
         Transaction transaction = null;
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             transaction = session.beginTransaction();
-            Long countDp = session.createQuery(
-                            "SELECT COUNT(d) FROM DatPhong d WHERE d.khachHang.id = :id", Long.class)
-                    .setParameter("id", id)
-                    .uniqueResult();
-            if (countDp != null && countDp > 0) {
-                throw new NghiepVuException("Không thể xóa khách hàng đã có đơn đặt phòng (" + countDp + " đơn). Hãy khóa tài khoản nếu cần.");
-            }
-            KhachHang kh = session.find(KhachHang.class, id);
-            if (kh != null) {
-                session.remove(kh);
-            }
+            KhachHang customer = session.find(KhachHang.class, id, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+            if (customer == null) throw new NghiepVuException("Không tìm thấy khách hàng.");
+            customer.setTrangThai(status);
+            session.createNativeQuery("UPDATE dbo.the_thanh_vien SET trang_thai=:cardStatus, dong_the_luc=:closedAt WHERE id_khach_hang=:customerId")
+                    .setParameter("cardStatus", "BI_KHOA".equals(status) ? "Ngừng hoạt động" : "Hoạt động")
+                    .setParameter("closedAt", "BI_KHOA".equals(status) ? java.time.LocalDateTime.now() : null)
+                    .setParameter("customerId", id).executeUpdate();
             transaction.commit();
         } catch (NghiepVuException e) {
             if (transaction != null && transaction.isActive()) transaction.rollback();
             throw e;
         } catch (Exception e) {
             if (transaction != null && transaction.isActive()) transaction.rollback();
-            throw new NghiepVuException("Không thể xóa khách hàng đang có dữ liệu liên quan.");
+            throw new NghiepVuException("Không thể cập nhật trạng thái khách hàng.");
         }
     }
 }

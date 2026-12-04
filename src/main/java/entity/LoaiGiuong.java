@@ -29,4 +29,17 @@ public class LoaiGiuong {
     public void setTen(String ten) { this.ten = ten; }
     public Integer getSucChua() { return sucChua; }
     public void setSucChua(Integer sucChua) { this.sucChua = sucChua; }
+
+    /** Sức chứa người lớn theo loại giường, tránh phụ thuộc dữ liệu sức chứa cũ bị nhập sai. */
+    @Transient
+    public Integer getSucChuaNguoiLon() {
+        String code = maLoaiGiuong == null ? "" : maLoaiGiuong.trim().toUpperCase(java.util.Locale.ROOT);
+        return switch (code) {
+            case "SINGLE" -> 1;
+            case "TWIN", "DOUBLE" -> 2;
+            case "TRIPLE", "TRIPLE_MIX" -> 3;
+            case "QUAD_DOUBLE", "QUAD_MIX", "FAMILY" -> 4;
+            default -> Math.max(1, Math.min(4, sucChua == null ? 1 : sucChua));
+        };
+    }
 }

@@ -13,7 +13,7 @@ public class ToaNhaRepository {
 
     public List<ToaNha> getAll() {
         try (Session session = getSession()) {
-            return session.createQuery("FROM ToaNha", ToaNha.class).list();
+            return session.createQuery("FROM ToaNha ORDER BY idToaNha DESC", ToaNha.class).list();
         }
     }
 

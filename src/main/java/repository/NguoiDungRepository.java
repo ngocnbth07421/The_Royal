@@ -15,7 +15,7 @@ public class NguoiDungRepository {
 
     public List<NguoiDung> getAll() {
         try (Session session = getSession()) {
-            return session.createQuery("FROM NguoiDung ORDER BY idNguoiDung ASC", NguoiDung.class).list();
+            return session.createQuery("FROM NguoiDung ORDER BY idNguoiDung DESC", NguoiDung.class).list();
         }
     }
 

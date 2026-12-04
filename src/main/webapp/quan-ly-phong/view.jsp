@@ -126,14 +126,16 @@
             display: inline-flex;
             align-items: center;
             gap: 5px;
-            padding: 3px 8px;
-            border-radius: 6px;
-            font-size: 11px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            white-space: nowrap;
+            font-size: 12px;
             font-weight: 600;
+            border: 1px solid transparent;
         }
-        .view-ocean { background: #e0f7fa; color: #006064; }
-        .view-city { background: #ede7f6; color: #4527a0; }
-        .view-mountain { background: #f1f8e9; color: #33691e; }
+        .view-ocean { background: #e0f7fa; color: #006064; border-color: #b2ebf2; }
+        .view-city { background: #ede7f6; color: #4527a0; border-color: #d1c4e9; }
+        .view-mountain { background: #f1f8e9; color: #33691e; border-color: #dcedc8; }
         
         .action-btns {
             display: flex;
@@ -263,9 +265,9 @@
                             <div class="form-group">
                                 <label>Tầm nhìn (View) <span style="color:red">*</span></label>
                                 <select name="ghiChu" class="form-control" required>
-                                    <option value="Ocean View">🌊 Ocean View (Hướng biển)</option>
-                                    <option value="City View">🏙️ City View (Hướng thành phố)</option>
-                                    <option value="Mountain View">⛰️ Mountain View (Hướng núi)</option>
+                                    <option value="Ocean View">🌊 Hướng biển</option>
+                                    <option value="City View">🏙️ Hướng thành phố</option>
+                                    <option value="Mountain View">⛰️ Hướng núi</option>
                                 </select>
                             </div>
 
@@ -341,13 +343,13 @@
                                     <td style="padding: 12px 16px; font-size: 13px;">
                                         <c:choose>
                                             <c:when test="${p.ghiChu == 'Ocean View'}">
-                                                <span class="view-pill view-ocean"><i class='bx bx-water'></i> Ocean View</span>
+                                                <span class="view-pill view-ocean"><i class='bx bx-water'></i> Hướng biển</span>
                                             </c:when>
                                             <c:when test="${p.ghiChu == 'City View'}">
-                                                <span class="view-pill view-city"><i class='bx bx-buildings'></i> City View</span>
+                                                <span class="view-pill view-city"><i class='bx bx-buildings'></i> Hướng phố</span>
                                             </c:when>
                                             <c:when test="${p.ghiChu == 'Mountain View'}">
-                                                <span class="view-pill view-mountain"><i class='bx bx-landscape'></i> Mountain View</span>
+                                                <span class="view-pill view-mountain"><i class='bx bx-landscape'></i> Hướng núi</span>
                                             </c:when>
                                             <c:otherwise>
                                                 <span class="view-pill" style="background:#eee; color:#555;">${p.ghiChu}</span>

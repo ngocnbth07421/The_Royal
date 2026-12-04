@@ -12,9 +12,17 @@ public record YeuCauDatPhong(Long idKhachHang,
                              LocalDate ngayNhan,
                              LocalDate ngayTra,
                              List<PhongYeuCau> phongs,
-                             String maPhienGiuCho) {
+                             String maPhienGiuCho,
+                             String khachHangMoiHoTen,
+                             String khachHangMoiSoDienThoai,
+                             String khachHangMoiEmail) {
+    public YeuCauDatPhong(Long idKhachHang, String maGiamGia, LocalDate ngayNhan,
+                          LocalDate ngayTra, List<PhongYeuCau> phongs, String maPhienGiuCho) {
+        this(idKhachHang, maGiamGia, ngayNhan, ngayTra, phongs, maPhienGiuCho, null, null, null);
+    }
+
     public YeuCauDatPhong(Long idKhachHang, String maGiamGia, LocalDate ngayNhan,
                           LocalDate ngayTra, List<PhongYeuCau> phongs) {
-        this(idKhachHang, maGiamGia, ngayNhan, ngayTra, phongs, null);
+        this(idKhachHang, maGiamGia, ngayNhan, ngayTra, phongs, null, null, null, null);
     }
 }

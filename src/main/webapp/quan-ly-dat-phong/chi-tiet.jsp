@@ -1,6 +1,7 @@
 ﻿<%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <c:set var="tieuDe" value="Đơn ${datPhong.maDatPhong}"/>
 <c:set var="menu" value="don"/>
 <%@ include file="/layout/header.jspf" %>
@@ -22,8 +23,8 @@
         <dl class="facts">
             <div><dt>Khách hàng</dt><dd><c:out value="${datPhong.khachHang.hoTen}"/></dd></div>
             <div><dt>Số điện thoại</dt><dd><c:out value="${datPhong.khachHang.soDienThoai}"/></dd></div>
-            <div><dt>Nhận phòng</dt><dd>${datPhong.thoiGianNhanPhong.toLocalDate()} lúc ${datPhong.thoiGianNhanPhong.toLocalTime()}</dd></div>
-            <div><dt>Trả phòng</dt><dd>${datPhong.thoiGianTraPhong.toLocalDate()} lúc ${datPhong.thoiGianTraPhong.toLocalTime()}</dd></div>
+            <div><dt>Nhận phòng</dt><dd>${fn:substring(datPhong.thoiGianNhanPhong, 0, 10)} lúc ${fn:substring(datPhong.thoiGianNhanPhong.toLocalTime(), 0, 5)}</dd></div>
+            <div><dt>Trả phòng</dt><dd>${fn:substring(datPhong.thoiGianTraPhong, 0, 10)} lúc ${fn:substring(datPhong.thoiGianTraPhong.toLocalTime(), 0, 5)}</dd></div>
             <div><dt>Số đêm</dt><dd>${datPhong.soDem}</dd></div>
         </dl>
     </div>
@@ -33,7 +34,7 @@
         <div class="table-panel">
             <div class="table-scroll">
                 <table>
-                    <thead><tr><th>Phòng</th><th>Loại phòng</th><th class="num">Người lớn</th><th class="num">Trẻ dưới 6</th><th class="num">Trẻ từ 6</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                    <thead><tr><th>Phòng</th><th>Loại phòng</th><th class="num">Người lớn (từ 12)</th><th class="num">Trẻ dưới 6</th><th class="num">Trẻ 6–11</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
                     <tbody>
                     <c:forEach var="ct" items="${datPhong.chiTiet}">
                         <tr>
@@ -106,7 +107,7 @@
             <div class="policy-icon"><i class='bx bx-receipt'></i></div>
             <div class="policy-text">
                 <b>Thông tin hủy đơn</b>
-                <p>Thời gian đặt: <strong>${lichSuHuy.thoiGianDatPhong}</strong>. Số tiền giao dịch: <strong><fmt:formatNumber value="${lichSuHuy.soTienGiaoDich}" groupingUsed="true"/> ₫</strong>.
+                <p>Thời gian đặt: <strong>${fn:replace(fn:substring(lichSuHuy.thoiGianDatPhong, 0, 16), 'T', ' ')}</strong>. Số tiền giao dịch: <strong><fmt:formatNumber value="${lichSuHuy.soTienGiaoDich}" groupingUsed="true"/> ₫</strong>.
                     <c:if test="${not empty lichSuHuy.ghiChu}"> Ghi chú: <c:out value="${lichSuHuy.ghiChu}"/></c:if></p>
             </div>
         </div>

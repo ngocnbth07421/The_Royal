@@ -52,6 +52,10 @@ public class DatPhongChiTiet {
     private LocalDateTime thoiGianCheckIn;
     @Column(name = "thoi_gian_check_out")
     private LocalDateTime thoiGianCheckOut;
+    @Column(name = "phu_thu_nhan_phong", nullable = false)
+    private java.math.BigDecimal phuThuNhanPhong = java.math.BigDecimal.ZERO;
+    @Column(name = "phu_thu_tra_phong", nullable = false)
+    private java.math.BigDecimal phuThuTraPhong = java.math.BigDecimal.ZERO;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -73,6 +77,10 @@ public class DatPhongChiTiet {
     public void setThoiGianCheckIn(LocalDateTime value) { this.thoiGianCheckIn = value; }
     public LocalDateTime getThoiGianCheckOut() { return thoiGianCheckOut; }
     public void setThoiGianCheckOut(LocalDateTime value) { this.thoiGianCheckOut = value; }
+    public java.math.BigDecimal getPhuThuNhanPhong() { return phuThuNhanPhong; }
+    public void setPhuThuNhanPhong(java.math.BigDecimal value) { this.phuThuNhanPhong = value == null ? java.math.BigDecimal.ZERO : value; }
+    public java.math.BigDecimal getPhuThuTraPhong() { return phuThuTraPhong; }
+    public void setPhuThuTraPhong(java.math.BigDecimal value) { this.phuThuTraPhong = value == null ? java.math.BigDecimal.ZERO : value; }
 
     // Cac getter nay giu giao dien cu hoat dong; ngay thuc te doc tu don dat phong.
     @Transient

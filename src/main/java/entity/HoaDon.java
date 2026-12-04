@@ -35,7 +35,7 @@ public class HoaDon {
     private BigDecimal conPhaiTra = BigDecimal.ZERO;
     @Nationalized
     @Column(name = "ghi_chu", nullable = false, length = 255)
-    private String ghiChu = "Giá chưa bao gồm thuế VAT.";
+    private String ghiChu = "Hóa đơn không cộng thuế VAT 10%; tiền cọc và các khoản đã thanh toán được trừ khỏi tổng tiền.";
 
     public Long getId() { return id; }
     public DatPhong getDatPhong() { return datPhong; }
@@ -55,4 +55,5 @@ public class HoaDon {
     public BigDecimal getConPhaiTra() { return conPhaiTra; }
     public void setConPhaiTra(BigDecimal conPhaiTra) { this.conPhaiTra = conPhaiTra; }
     public String getGhiChu() { return ghiChu; }
+    public void setGhiChu(String ghiChu) { this.ghiChu = ghiChu; }
 }

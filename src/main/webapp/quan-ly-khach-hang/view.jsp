@@ -185,12 +185,16 @@
                                     <i class="fa-solid fa-eye"></i>
                                 </a>
 
-                                <a href="${pageContext.request.contextPath}/quan-ly-khach-hang/delete?id=${item.id_khach_hang}"
-                                   class="btn btn-danger btn-sm"
-                                   onclick="return confirm('Bạn có chắc chắn muốn xóa khách hàng này?');"
-                                   title="Xóa">
-                                    <i class="fa-solid fa-trash"></i>
-                                </a>
+                                <form action="${pageContext.request.contextPath}/quan-ly-khach-hang/lock" method="post" class="d-inline"
+                                      onsubmit="return confirm('${item.trang_thai == 'HOAT_DONG' ? 'Khóa' : 'Mở khóa'} khách hàng này?');">
+                                    <input type="hidden" name="id" value="${item.id_khach_hang}">
+                                    <input type="hidden" name="trangThai" value="${item.trang_thai == 'HOAT_DONG' ? 'BI_KHOA' : 'HOAT_DONG'}">
+                                    <button type="submit" class="btn btn-sm ${item.trang_thai == 'HOAT_DONG' ? 'btn-outline-danger' : 'btn-outline-success'}"
+                                            title="${item.trang_thai == 'HOAT_DONG' ? 'Khóa khách hàng' : 'Mở khóa khách hàng'}">
+                                        <i class="fa-solid ${item.trang_thai == 'HOAT_DONG' ? 'fa-lock' : 'fa-unlock'}"></i>
+                                        ${item.trang_thai == 'HOAT_DONG' ? 'Khóa' : 'Mở khóa'}
+                                    </button>
+                                </form>
                             </td>
                         </tr>
                     </c:forEach>
