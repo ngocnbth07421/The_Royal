@@ -150,10 +150,22 @@ CREATE TABLE phong (
                        ma_phong       VARCHAR(10)   NOT NULL UNIQUE,
                        hinh_anh_phong VARCHAR(500),
                        trang_thai     NVARCHAR(20)  NOT NULL DEFAULT N'Sẵn sàng'
-                           CHECK (trang_thai IN (N'Sẵn sàng', N'Giữ chỗ', N'Đang ở', N'Cần dọn', N'Bảo trì', 'SAN_SANG', 'GIU_CHO', 'DANG_O', 'CAN_DON', 'BAO_TRI')),
+                           CHECK (trang_thai IN (N'Sẵn sàng', N'Giữ chỗ', N'Đang ở', N'Cần dọn', N'Bảo trì')),
                        ghi_chu        NVARCHAR(255)
 );
 END;
+
+-- Chuan hoa du lieu phong cu ve ten trang thai tieng Viet.
+UPDATE dbo.phong
+SET trang_thai = CASE trang_thai
+    WHEN 'SAN_SANG' THEN N'Sẵn sàng'
+    WHEN 'GIU_CHO' THEN N'Giữ chỗ'
+    WHEN 'DANG_O' THEN N'Đang ở'
+    WHEN 'CAN_DON' THEN N'Cần dọn'
+    WHEN 'BAO_TRI' THEN N'Bảo trì'
+    ELSE trang_thai
+END
+WHERE trang_thai IN ('SAN_SANG', 'GIU_CHO', 'DANG_O', 'CAN_DON', 'BAO_TRI');
 
 IF OBJECT_ID(N'dbo.tien_nghi_phong', N'U') IS NULL
 BEGIN
@@ -1157,14 +1169,15 @@ INSERT INTO danh_muc_chi(ten_danh_muc, loai_chi_phi, ghi_chu) VALUES
                                                          (N'Chi phí khác',          N'Khác',      N'Các khoản chi phí linh hoạt khác phục vụ hoạt động khách sạn');
 
 -- ---------------------------------------------------------------------
--- LOP 1: TAI KHOAN NGUOI DUNG HE THONG (nguoi_dung) - 21 TAI KHOAN
--- (11 cho nhan vien, 10 cho khach hang)
+-- LOP 1: TAI KHOAN NGUOI DUNG HE THONG (nguoi_dung) - 20 TAI KHOAN
+-- (10 tai khoan nhan vien + 1 admin he thong, 9 tai khoan khach hang)
 -- Mat khau khoi tao mac dinh: 123456
 -- ---------------------------------------------------------------------
 INSERT INTO nguoi_dung(email, mat_khau, id_vai_tro, trang_thai)
 SELECT d.email, d.mat_khau, vt.id_vai_tro, d.trang_thai
 FROM (VALUES
-          ('ngocnbth07421@gmail.com', '123456', 'ADMIN',       N'Hoạt động'),
+          ('ngocnbth07421@gmail.com', '123456', 'QUAN_LY',     N'Hoạt động'),
+          ('theroyalhotel.support@gmail.com', '123456', 'ADMIN', N'Hoạt động'),
           ('baocgtg000553@gmail.com',  '123456', 'QUAN_LY',     N'Hoạt động'),
           ('chiphth08706@gmail.com',     '123456', 'QUAN_LY',     N'Hoạt động'),
           ('duckmth07217@gmail.com',     '123456', 'QUAN_LY',     N'Hoạt động'),
@@ -1197,16 +1210,16 @@ INSERT INTO nhan_vien(id_nguoi_dung, id_vai_tro, ma_nhan_vien, ho_ten, so_dien_t
 SELECT nd.id_nguoi_dung, nd.id_vai_tro, d.ma_nv, d.ho_ten, d.sdt,
        CAST(d.ngay_vl AS DATE), d.luong_cb, d.phu_cap, d.khau_tru
 FROM (VALUES
-          ('ngocnbth07421@gmail.com', 'NV001', N'Nguyễn Bảo Ngọc',  '0876584468', '2021-03-01', 25000000, 3000000, 500000),
-          ('baocgtg000553@gmail.com',  'NV002', N'Chu Gia Bảo', '0901111002', '2021-05-15', 20000000, 2500000, 400000),
-          ('chiphth08706@gmail.com',     'NV003', N'Phạm Hà Chi',     '0901111003', '2022-01-10', 20000000, 2500000, 400000),
-          ('duckmth07217@gmail.com',   'NV004', N'Kim Minh Đức',   '0901111004', '2022-04-01', 12000000, 1500000, 200000),
-          ('hieuhtth07094@gmail.com',       'NV005', N'Hoàng Trung Hiếu',       '0901111005', '2022-07-20', 12000000, 1500000, 200000),
-          ('kmduc7700@gmail.com',   'NV006', N'Minh Đức',   '0901111006', '2023-02-01', 12000000, 1500000, 200000),
-          ('ly2674574@gmail.com',      'NV007', N'Trung Hiếu',      '0901111007', '2022-09-01', 10000000, 1000000, 150000),
-          ('rindou556@gmail.com',    'NV008', N'Gia Bảo',    '0901111008', '2023-01-15', 10000000, 1000000, 150000),
-          ('phamhachi15209@gmail.com',      'NV009', N'Hà Chi',      '0901111009', '2021-11-01', 15000000, 2000000, 300000),
-          ('linhhqth08598@gmail.com',      'NV010', N'Hà Quang Linh',      '0901111001', '2021-11-01', 15000000, 2000000, 300000)
+          ('ngocnbth07421@gmail.com', 'NV001', N'Nguyễn Bảo Ngọc',  '0876584468', '2026-12-01', 25000000, 3000000, 000000),
+          ('baocgtg000553@gmail.com',  'NV002', N'Chu Gia Bảo', '0901111002', '2026-12-01', 25000000, 3000000, 000000),
+          ('chiphth08706@gmail.com',     'NV003', N'Phạm Hà Chi',     '0901111003', '2026-12-01', 25000000, 3000000, 000000),
+          ('duckmth07217@gmail.com',   'NV004', N'Kim Minh Đức',   '0901111004', '2026-12-01', 25000000, 3000000, 000000),
+          ('hieuhtth07094@gmail.com',       'NV005', N'Hoàng Trung Hiếu',       '0901111005', '2026-12-01', 25000000, 3000000, 000000),
+          ('kmduc7700@gmail.com',   'NV006', N'Minh Đức',   '0901111006', '2026-12-01', 12000000, 1500000, 000000),
+          ('ly2674574@gmail.com',      'NV007', N'Trung Hiếu',      '0901111007', '2026-12-01', 10000000, 1000000, 000000),
+          ('rindou556@gmail.com',    'NV008', N'Gia Bảo',    '0901111008', '2026-12-01', 10000000, 1000000, 000000),
+          ('phamhachi15209@gmail.com',      'NV009', N'Hà Chi',      '0901111009', '2026-12-01', 15000000, 2000000, 000000),
+          ('linhhqth08598@gmail.com',      'NV010', N'Hà Quang Linh',      '0901111001', '2026-12-01', 12000000, 1500000, 000000)
      ) AS d(email, ma_nv, ho_ten, sdt, ngay_vl, luong_cb, phu_cap, khau_tru)
 JOIN nguoi_dung nd ON nd.email = d.email;
 

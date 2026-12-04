@@ -22,6 +22,7 @@ import java.io.IOException;
         "/logout",
         "/dang-ky",
         "/doi-mat-khau",
+        "/doi-email",
         "/sua-thong-tin",
         "/quen-mat-khau",
         "/xac-nhan-ma",
@@ -61,6 +62,8 @@ resp.sendRedirect(req.getContextPath() + "/index.jsp");
             xuLyDangKy(req, resp);
         } else if (uri.contains("doi-mat-khau")) {
             xuLyDoiMatKhau(req, resp);
+        } else if (uri.contains("doi-email")) {
+            xuLyDoiEmail(req, resp);
                } else if (uri.contains("sua-thong-tin")) {
             xuLySuaThongTin(req, resp);
         } else if (uri.contains("quen-mat-khau")) {
@@ -313,6 +316,47 @@ resp.sendRedirect(req.getContextPath() + "/index.jsp");
             resp.sendRedirect(referer + (referer.contains("?") ? "&" : "?") + "success=profile_updated");
         } else {
             resp.sendRedirect(req.getContextPath() + "/trang-chu?success=profile_updated");
+        }
+    }
+
+    private void xuLyDoiEmail(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        HttpSession session = req.getSession(false);
+        NguoiDung currentUser = session == null ? null
+                : (NguoiDung) session.getAttribute("currentNguoiDung");
+        if (currentUser == null || currentUser.getIdNguoiDung() == null) {
+            resp.sendRedirect(req.getContextPath() + "/index.jsp?error=login_required");
+            return;
+        }
+
+        String emailMoi = req.getParameter("emailMoi");
+        String matKhau = req.getParameter("matKhauXacNhan");
+        if (emailMoi == null || !emailMoi.trim().matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+                || matKhau == null || !matKhau.equals(currentUser.getMatKhau())) {
+            resp.sendRedirect(req.getContextPath() + "/trang-chu?error=invalid_email_or_password");
+            return;
+        }
+
+        emailMoi = emailMoi.trim().toLowerCase(java.util.Locale.ROOT);
+        NguoiDung existing = nguoiDungRepository.findByEmail(emailMoi);
+        if (existing != null && !existing.getIdNguoiDung().equals(currentUser.getIdNguoiDung())) {
+            resp.sendRedirect(req.getContextPath() + "/trang-chu?error=email_already_used");
+            return;
+        }
+
+        try {
+            String emailCu = currentUser.getEmail();
+            nguoiDungRepository.updateEmail(currentUser.getIdNguoiDung(), emailCu, emailMoi);
+            currentUser.setEmail(emailMoi);
+            session.setAttribute("currentNguoiDung", currentUser);
+
+            KhachHang currentCustomer = (KhachHang) session.getAttribute("currentKhachHang");
+            if (currentCustomer != null) {
+                currentCustomer.setEmail(emailMoi);
+                session.setAttribute("currentKhachHang", currentCustomer);
+            }
+            resp.sendRedirect(req.getContextPath() + "/trang-chu?success=email_updated");
+        } catch (RuntimeException e) {
+            resp.sendRedirect(req.getContextPath() + "/trang-chu?error=email_update_failed");
         }
     }
 

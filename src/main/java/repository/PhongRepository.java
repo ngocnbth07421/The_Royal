@@ -111,9 +111,9 @@ public class PhongRepository {
                 String bookingStatus = (String) row[1];
                 String operational;
                 if (DatPhongChiTiet.KHACH_DANG_O.equals(bookingStatus) || "KHACH_DANG_O".equals(bookingStatus)) {
-                    operational = byDateRange || !now.isBefore((LocalDateTime) row[2]) ? Phong.DANG_O : "GIU_CHO";
+                    operational = byDateRange || !now.isBefore((LocalDateTime) row[2]) ? Phong.DANG_O : Phong.GIU_CHO;
                 } else {
-                    operational = "GIU_CHO";
+                    operational = Phong.GIU_CHO;
                 }
                 // An occupied stay takes precedence over another reservation for the same room.
                 if (!Phong.DANG_O.equals(result.get(roomId)) || Phong.DANG_O.equals(operational))

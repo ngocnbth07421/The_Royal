@@ -13,10 +13,11 @@ import java.util.Set;
 @Entity
 @Table(name = "phong")
 public class Phong {
-    public static final String SAN_SANG = "SAN_SANG";
-    public static final String DANG_O   = "DANG_O";
-    public static final String CAN_DON  = "CAN_DON";
-    public static final String BAO_TRI  = "BAO_TRI";
+    public static final String SAN_SANG = "Sẵn sàng";
+    public static final String GIU_CHO  = "Giữ chỗ";
+    public static final String DANG_O   = "Đang ở";
+    public static final String CAN_DON  = "Cần dọn";
+    public static final String BAO_TRI  = "Bảo trì";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -75,7 +76,20 @@ public class Phong {
     public String getHinhAnhPhong() { return hinhAnhPhong; }
     public void setHinhAnhPhong(String hinhAnhPhong) { this.hinhAnhPhong = hinhAnhPhong; }
     public String getTrangThai() { return trangThai; }
-    public void setTrangThai(String trangThai) { this.trangThai = trangThai; }
+    public void setTrangThai(String trangThai) {
+        if (trangThai == null || trangThai.isBlank()) {
+            this.trangThai = SAN_SANG;
+            return;
+        }
+        this.trangThai = switch (trangThai.trim().toUpperCase(java.util.Locale.ROOT)) {
+            case "SAN_SANG", "SẴN SÀNG" -> SAN_SANG;
+            case "GIU_CHO", "GIỮ CHỖ" -> GIU_CHO;
+            case "DANG_O", "ĐANG Ở" -> DANG_O;
+            case "CAN_DON", "CẦN DỌN" -> CAN_DON;
+            case "BAO_TRI", "BẢO TRÌ" -> BAO_TRI;
+            default -> trangThai.trim();
+        };
+    }
     public String getGhiChu() { return ghiChu; }
     public void setGhiChu(String ghiChu) { this.ghiChu = ghiChu; }
     public Set<TienNghi> getTienNghis() { return tienNghis; }
