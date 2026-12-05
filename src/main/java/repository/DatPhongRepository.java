@@ -180,6 +180,9 @@ public class DatPhongRepository {
 
     /** % giảm giá phòng theo hạng thẻ thành viên đang hoạt động của khách (0 nếu không có thẻ). */
     public int phanTramGiamHangThanhVien(Session s, Long idKhachHang) {
+        Long cardId = s.createQuery("select t.id from TheThanhVien t where t.khachHang.id=:id and t.trangThai in ('Hoạt động','HOAT_DONG')", Long.class)
+                .setParameter("id", idKhachHang).setMaxResults(1).uniqueResult();
+        HangThanhVienRepository.capNhatHangTheoNam(s, cardId);
         List<?> rs = s.createNativeQuery("""
                         SELECT h.phan_tram_giam_gia_phong
                         FROM the_thanh_vien t
@@ -558,10 +561,13 @@ public class DatPhongRepository {
             BigDecimal giamTuMa = ("PHAN_TRAM".equals(loai) || "Phần trăm".equals(loai))
                     ? tienPhong.multiply(giaTri).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
                     : giaTri.setScale(0, RoundingMode.HALF_UP);
-            giamGia = giamGia.add(giamTuMa);
-            dp.setIdMaGiamGia(idMa);
-            tangLuotDungMaGiamGia(s, idMa);
-            danhDauMaDuocCapDaDung(s, kh.getId(), idMa);
+            // Không cộng dồn: chỉ ghi nhận/tiêu thụ mã nếu mã tốt hơn quyền lợi hạng.
+            if (giamTuMa.compareTo(giamGia) > 0) {
+                giamGia = giamTuMa;
+                dp.setIdMaGiamGia(idMa);
+                tangLuotDungMaGiamGia(s, idMa);
+                danhDauMaDuocCapDaDung(s, kh.getId(), idMa);
+            }
         }
         giamGia = giamGia.min(tienPhong);
 
@@ -575,8 +581,9 @@ public class DatPhongRepository {
         dp.setGiamGia(giamGia);
         dp.setPhiDichVu(phiDichVu);
         dp.setTongTien(tong);
-        // Tiền cọc chỉ tính trên tiền phòng gốc; không cộng phụ thu và không trừ voucher.
-        dp.setTienCoc(tienPhong.multiply(TY_LE_COC).setScale(0, RoundingMode.HALF_UP));
+        // tien_coc là tổng đã thu; số cọc phải thu được tính riêng từ 30% tiền phòng.
+        dp.setTienCoc(BigDecimal.ZERO);
+        dp.setTienThanhToan(tong);
 
         luuDatPhong(s, dp);
         Map<Long, DatPhongChiTiet> chiTietTheoPhong = new HashMap<>();
@@ -616,6 +623,7 @@ public class DatPhongRepository {
                         + dp.getTrangThai() + ").");
 
             BigDecimal hoan = tinhTienHoan(s, dp, loaiHuy);
+            hoanTienVaoTheThanhVien(s, dp, hoan);
 
             dp.setTrangThai(loaiHuy);
             danhDauHuyChiTiet(s, dp.getId());
@@ -651,6 +659,41 @@ public class DatPhongRepository {
         if (gioConLai >= HOAN_MOT_NUA_TRUOC_GIO)
             return daThu.divide(BigDecimal.valueOf(2), 0, RoundingMode.HALF_UP);
         return BigDecimal.ZERO;
+    }
+
+    private void hoanTienVaoTheThanhVien(Session session, DatPhong booking, BigDecimal amount) {
+        if (amount == null || amount.signum() <= 0) return;
+        TheThanhVien card = session.createQuery("""
+                        select t from TheThanhVien t join fetch t.hangThanhVien
+                        where t.khachHang.id=:customer and t.trangThai in ('Hoạt động','HOAT_DONG')
+                        """, TheThanhVien.class)
+                .setParameter("customer", booking.getKhachHang().getId())
+                .setMaxResults(1).uniqueResult();
+        if (card == null) {
+            HangThanhVien baseTier = session.createQuery("from HangThanhVien h where h.maHangThanhVien='HOI_VIEN'", HangThanhVien.class)
+                    .setMaxResults(1).uniqueResult();
+            if (baseTier == null) throw new NghiepVuException("Không thể hoàn tiền: khách chưa có thẻ thành viên và thiếu hạng Hội viên.");
+            card = new TheThanhVien();
+            card.setKhachHang(booking.getKhachHang());
+            card.setHangThanhVien(baseTier);
+            card.setMaQr(UUID.randomUUID().toString().replace("-", "").toUpperCase(Locale.ROOT));
+            card.setTrangThai(TheThanhVien.HOAT_DONG);
+            card.setSoDu(BigDecimal.ZERO);
+            card.setKichHoatLuc(LocalDateTime.now());
+            session.persist(card);
+            session.flush();
+        } else {
+            card = session.find(TheThanhVien.class, card.getId(), LockModeType.PESSIMISTIC_WRITE);
+        }
+        card.setSoDu((card.getSoDu() == null ? BigDecimal.ZERO : card.getSoDu()).add(amount));
+        ThanhToan refund = new ThanhToan();
+        refund.setDatPhong(booking);
+        refund.setTheThanhVien(card);
+        refund.setPhuongThucThanhToan("Thẻ");
+        refund.setTienThanhToan(amount.setScale(0, RoundingMode.HALF_UP));
+        refund.setTrangThai("Đã hoàn");
+        refund.setThoiGianThanhToan(LocalDateTime.now());
+        session.persist(refund);
     }
 
     public List<DatPhong> traCuuDatPhong(String maDatPhong, String tuKhoaKhach, String trangThai,
@@ -735,13 +778,7 @@ public class DatPhongRepository {
             newRoom.setTrangThai(Phong.DANG_O);
             dp.setTienPhong(dp.getTienPhong().add(delta));
             dp.setTongTien(dp.getTongTien().add(delta));
-            HoaDon invoice = s.createQuery("from HoaDon h where h.datPhong.id=:id", HoaDon.class)
-                    .setParameter("id", dp.getId()).uniqueResult();
-            if (invoice != null) {
-                invoice.setTienPhong(invoice.getTienPhong().add(delta));
-                invoice.setTongTien(invoice.getTongTien().add(delta));
-                invoice.setConPhaiTra(invoice.getTongTien().subtract(invoice.getDaThanhToan()).max(BigDecimal.ZERO));
-            }
+            TaiChinhDatPhong.dongBo(s, dp.getId());
             tx.commit();
         } catch (NghiepVuException e) { if (tx != null && tx.isActive()) tx.rollback(); throw e; }
         catch (RuntimeException e) { if (tx != null && tx.isActive()) tx.rollback(); throw new RuntimeException("Không thể đổi phòng.", e); }
@@ -781,13 +818,7 @@ public class DatPhongRepository {
             dp.setThoiGianTraPhong(newCheckout); dp.setSoDem((int) nights);
             dp.setTienPhong(dp.getTienPhong().add(addedRoom)); dp.setTongTien(dp.getTongTien().add(addedRoom));
             details.forEach(ct -> ct.setThoiGianLuuTru((int) nights));
-            HoaDon invoice = s.createQuery("from HoaDon h where h.datPhong.id=:id", HoaDon.class)
-                    .setParameter("id", dp.getId()).uniqueResult();
-            if (invoice != null) {
-                invoice.setTienPhong(invoice.getTienPhong().add(addedRoom));
-                invoice.setTongTien(invoice.getTongTien().add(addedRoom));
-                invoice.setConPhaiTra(invoice.getTongTien().subtract(invoice.getDaThanhToan()).max(BigDecimal.ZERO));
-            }
+            TaiChinhDatPhong.dongBo(s, dp.getId());
             LichSuDatPhong history = s.createQuery("from LichSuDatPhong l where l.datPhong.id=:id", LichSuDatPhong.class)
                     .setParameter("id", idDatPhong).uniqueResult();
             if (history != null) history.setGhiChu((history.getGhiChu() == null ? "" : history.getGhiChu() + " | ")
@@ -837,28 +868,16 @@ public class DatPhongRepository {
                 ct.setPhuThuNhanPhong(earlyCharge);
                 dp.setPhiDichVu((dp.getPhiDichVu() == null ? BigDecimal.ZERO : dp.getPhiDichVu()).add(earlyCharge));
                 dp.setTongTien(dp.getTongTien().add(earlyCharge));
-                if (earlyCharge.signum() > 0) {
-                    HoaDon existingInvoice = s.createQuery("from HoaDon h where h.datPhong.id=:id", HoaDon.class)
-                            .setParameter("id", dp.getId()).uniqueResult();
-                    if (existingInvoice != null) {
-                        existingInvoice.setPhiDichVu(existingInvoice.getPhiDichVu().add(earlyCharge));
-                        existingInvoice.setTongTien(existingInvoice.getTongTien().add(earlyCharge));
-                        existingInvoice.setConPhaiTra(existingInvoice.getTongTien().subtract(existingInvoice.getDaThanhToan()).max(BigDecimal.ZERO));
-                    }
-                }
                 ct.setTrangThai(DatPhongChiTiet.KHACH_DANG_O);
                 ct.setThoiGianCheckIn(now);
                 ct.getPhong().setTrangThai(Phong.DANG_O);
+                TaiChinhDatPhong.dongBo(s, dp.getId());
             } else {
                 if (!DatPhongChiTiet.KHACH_DANG_O.equals(current))
                     throw new NghiepVuException("Phòng này chưa check-in hoặc đã check-out.");
                 LocalDateTime now = LocalDateTime.now();
                 if (ct.getThoiGianCheckIn() == null || !now.isAfter(ct.getThoiGianCheckIn()))
                     throw new NghiepVuException("Thời gian check-out phải sau thời gian check-in thực tế.");
-                HoaDon invoice = s.createQuery("from HoaDon h where h.datPhong.id = :id", HoaDon.class)
-                        .setParameter("id", dp.getId()).uniqueResult();
-                if (invoice == null)
-                    throw new NghiepVuException("Cần lập hóa đơn trước khi checkout.");
                 BigDecimal lateCharge = tinhPhuThuThoiGian(dp, ct, now, false);
                 BigDecimal additionalLateCharge = lateCharge.subtract(ct.getPhuThuTraPhong() == null
                         ? BigDecimal.ZERO : ct.getPhuThuTraPhong()).max(BigDecimal.ZERO);
@@ -866,28 +885,18 @@ public class DatPhongRepository {
                     ct.setPhuThuTraPhong(lateCharge);
                     dp.setPhiDichVu((dp.getPhiDichVu() == null ? BigDecimal.ZERO : dp.getPhiDichVu()).add(additionalLateCharge));
                     dp.setTongTien(dp.getTongTien().add(additionalLateCharge));
-                    invoice.setPhiDichVu((invoice.getPhiDichVu() == null ? BigDecimal.ZERO : invoice.getPhiDichVu()).add(additionalLateCharge));
-                    invoice.setTongTien(invoice.getTongTien().add(additionalLateCharge));
-                    invoice.setConPhaiTra(invoice.getTongTien().subtract(invoice.getDaThanhToan()).max(BigDecimal.ZERO));
-                    tx.commit();
-                    throw new NghiepVuException("Đã cập nhật phụ thu trả phòng muộn thêm " + dinhDangTien(additionalLateCharge)
-                            + ". Vui lòng thanh toán phần còn thiếu trên hóa đơn rồi bấm check-out lại.");
+                    TaiChinhDatPhong.dongBo(s, dp.getId());
+                    if (dp.getTienThanhToan().signum() > 0) {
+                        BigDecimal remaining = dp.getTienThanhToan();
+                        tx.commit();
+                        throw new NghiepVuException("Đã cập nhật phụ thu trả phòng muộn thêm " + dinhDangTien(additionalLateCharge)
+                                + ". Đơn còn phải thanh toán " + dinhDangTien(remaining) + " trước khi check-out.");
+                    }
                 }
-                BigDecimal daThu = s.createQuery("""
-                                select coalesce(sum(t.tienThanhToan), 0) from ThanhToan t
-                                where t.datPhong.id = :id and t.trangThai in ('Thành công', 'THANH_CONG')
-                                """, BigDecimal.class).setParameter("id", dp.getId()).getSingleResult();
-                BigDecimal dichVu = s.createQuery("""
-                                select coalesce(sum(sd.thanh_tien - sd.tien_giam_gia), 0)
-                                from SuDungDichVu sd where sd.datPhongChiTiet.datPhong.id = :id
-                                """, BigDecimal.class).setParameter("id", dp.getId()).getSingleResult();
-                BigDecimal tongPhaiThu = (dp.getTongTien() == null ? BigDecimal.ZERO : dp.getTongTien())
-                        .add(dichVu == null ? BigDecimal.ZERO : dichVu);
-                if (daThu == null || daThu.compareTo(tongPhaiThu) < 0) {
-                    BigDecimal conThieu = tongPhaiThu.subtract(daThu == null ? BigDecimal.ZERO : daThu).max(BigDecimal.ZERO);
-                    throw new NghiepVuException("Chưa thể check-out: cần lập hóa đơn và ghi nhận thanh toán đủ. Đơn còn thiếu "
-                            + String.format(java.util.Locale.forLanguageTag("vi-VN"), "%,.0f", conThieu) + " ₫.");
-                }
+                TaiChinhDatPhong.dongBo(s, dp.getId());
+                if (dp.getTienThanhToan().signum() > 0)
+                    throw new NghiepVuException("Chưa thể check-out: đơn còn phải thanh toán "
+                            + String.format(java.util.Locale.forLanguageTag("vi-VN"), "%,.0f", dp.getTienThanhToan()) + " ₫.");
                 ct.setTrangThai(DatPhongChiTiet.DA_TRA_PHONG);
                 ct.setThoiGianCheckOut(now);
                 if (Phong.DANG_O.equals(ct.getPhong().getTrangThai())) {
@@ -905,6 +914,9 @@ public class DatPhongRepository {
                         s.persist(cleaningTask);
                     }
                 }
+                Long memberCardId = s.createQuery("select t.id from TheThanhVien t where t.khachHang.id=:customer and t.trangThai in ('Hoạt động','HOAT_DONG')", Long.class)
+                        .setParameter("customer", dp.getKhachHang().getId()).setMaxResults(1).uniqueResult();
+                HangThanhVienRepository.capNhatHangTheoNam(s, memberCardId);
             }
 
             // Giữ trạng thái từng phòng độc lập; trạng thái đơn tổng hợp theo các phòng.
@@ -1071,7 +1083,7 @@ public class DatPhongRepository {
                             select coalesce(sum(t.tienThanhToan), 0) from ThanhToan t
                             where t.datPhong.id = :id and t.trangThai in ('Thành công', 'THANH_CONG')
                             """, BigDecimal.class).setParameter("id", dp.getId()).getSingleResult();
-            if (paid != null && paid.compareTo(dp.getTienCoc()) >= 0) continue;
+            if (paid != null && paid.compareTo(dp.getTienCocYeuCau()) >= 0) continue;
             dp.setTrangThaiDon(DatPhong.KHONG_THANH_CONG);
             for (DatPhongChiTiet ct : dp.getChiTiet()) ct.setTrangThai(DatPhongChiTiet.KHONG_THANH_CONG);
             count++;
@@ -1105,21 +1117,29 @@ public class DatPhongRepository {
         for (DatPhong dp : due) {
             boolean changed = false;
             for (DatPhongChiTiet ct : dp.getChiTiet()) {
-                if (DatPhongChiTiet.DA_XAC_NHAN.equals(ct.getTrangThai())) {
+                if (trangThaiLa(ct.getTrangThai(), DatPhongChiTiet.DA_XAC_NHAN, "DA_XAC_NHAN")) {
                     ct.setTrangThai(DatPhongChiTiet.KHONG_DEN);
+                    if (ct.getPhong() != null) ct.getPhong().setTrangThai(Phong.SAN_SANG);
                     changed = true;
                 }
             }
             if (!changed) continue;
-            boolean allNoShow = dp.getChiTiet().stream().allMatch(c -> DatPhongChiTiet.KHONG_DEN.equals(c.getTrangThai()));
-            boolean anyStaying = dp.getChiTiet().stream().anyMatch(c -> DatPhongChiTiet.KHACH_DANG_O.equals(c.getTrangThai()));
-            boolean anyConfirmed = dp.getChiTiet().stream().anyMatch(c -> DatPhongChiTiet.DA_XAC_NHAN.equals(c.getTrangThai()));
+            boolean allNoShow = dp.getChiTiet().stream()
+                    .allMatch(c -> trangThaiLa(c.getTrangThai(), DatPhongChiTiet.KHONG_DEN, "KHONG_DEN"));
+            boolean anyStaying = dp.getChiTiet().stream()
+                    .anyMatch(c -> trangThaiLa(c.getTrangThai(), DatPhongChiTiet.KHACH_DANG_O, "KHACH_DANG_O"));
+            boolean anyConfirmed = dp.getChiTiet().stream()
+                    .anyMatch(c -> trangThaiLa(c.getTrangThai(), DatPhongChiTiet.DA_XAC_NHAN, "DA_XAC_NHAN"));
             dp.setTrangThaiDon(allNoShow ? DatPhong.KHONG_DEN
                     : anyStaying ? DatPhong.KHACH_DANG_O
                     : anyConfirmed ? DatPhong.DA_XAC_NHAN : DatPhong.KHONG_DEN);
             count++;
         }
         return count;
+    }
+
+    private boolean trangThaiLa(String actual, String vietnamese, String legacy) {
+        return actual != null && (vietnamese.equalsIgnoreCase(actual.trim()) || legacy.equalsIgnoreCase(actual.trim()));
     }
 
     private BigDecimal phanTram(BigDecimal soTien, int phanTram) {

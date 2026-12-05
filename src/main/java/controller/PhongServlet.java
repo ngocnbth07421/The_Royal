@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import entity.VaiTro;
 
 @WebServlet(name = "controller.PhongServlet", value = {
         "/quan-ly-phong/view",
@@ -108,7 +109,14 @@ public class PhongServlet extends HttpServlet {
         req.setAttribute("loaiPhong", loaiPhong);
         req.setAttribute("listTienNghi", listTienNghi);
         req.setAttribute("lichDatPhong", phongRepository.getBookingPeriods(id));
-        req.setAttribute("listDanhGiaPhong", new DanhGiaRepository().getVisibleByRoom(id));
+        DanhGiaRepository danhGiaRepository = new DanhGiaRepository();
+        KhachHang currentCustomer = (KhachHang) req.getSession().getAttribute("currentKhachHang");
+        req.setAttribute("coTheDanhGia", currentCustomer != null && danhGiaRepository.coLichSuTraPhong(currentCustomer.getId(), id));
+        VaiTro currentRole = (VaiTro) req.getSession().getAttribute("currentRole");
+        String roleCode = currentRole == null ? "" : currentRole.getMaVaiTro();
+        boolean quanTriXemDanhTinh = "ADMIN".equalsIgnoreCase(roleCode) || "QUAN_LY".equalsIgnoreCase(roleCode);
+        req.setAttribute("quanTriXemDanhTinh", quanTriXemDanhTinh);
+        req.setAttribute("listDanhGiaPhong", danhGiaRepository.getVisibleByRoom(id, quanTriXemDanhTinh));
 
         req.getRequestDispatcher("/quan-ly-phong/detail.jsp").forward(req, resp);
     }

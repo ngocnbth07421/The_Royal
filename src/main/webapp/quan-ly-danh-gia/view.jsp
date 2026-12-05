@@ -11,6 +11,7 @@
         <th>ID</th>
         <th>Mã phòng</th>
         <th>ID khách hàng</th>
+        <th>Ngày đánh giá</th>
         <th>Điểm</th>
         <th>Bình luận</th>
         <th>Trạng thái</th>
@@ -26,6 +27,7 @@
                 <c:if test="${kh.idKhachHang == dg.idKhachHang}">${kh.email}</c:if>
             </c:forEach>
         </td>
+        <td>${dg.ngayDanhGiaHienThi}</td>
         <td align="center">${dg.diemDanhGia} </td>
         <td>${dg.binhLuan}</td>
         <td align="center">
@@ -50,7 +52,7 @@
     </tr>
 </c:forEach>
     <c:if test="${empty listdanh_gia}">
-        <tr><td colspan="8" align="center">Chưa có dữ liệu đánh giá nào.</td></tr>
+        <tr><td colspan="9" align="center">Chưa có dữ liệu đánh giá nào.</td></tr>
     </c:if>
 </tbody></table>
 </div></div></div>

@@ -8,6 +8,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import repository.DashboardRepository;
 import util.RevenueExcelExporter;
+import entity.NguoiDung;
+import entity.VaiTro;
 
 import java.io.IOException;
 import java.time.LocalDate;
@@ -22,7 +24,11 @@ public class DashboardServlet extends HttpServlet {
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
         HttpSession session = req.getSession(false);
-        if (session == null || session.getAttribute("currentUser") == null) {
+        Object account = session == null ? null : session.getAttribute("currentNguoiDung");
+        Object roleValue = session == null ? null : session.getAttribute("currentRole");
+        String roleCode = roleValue instanceof VaiTro role ? role.getMaVaiTro() :
+                account instanceof NguoiDung user && user.getVaiTro() != null ? user.getVaiTro().getMaVaiTro() : null;
+        if (!(account instanceof NguoiDung) || roleCode == null || "KHACH_HANG".equalsIgnoreCase(roleCode)) {
             resp.sendRedirect(req.getContextPath() + "/index.jsp?msg=require_login");
             return;
         }

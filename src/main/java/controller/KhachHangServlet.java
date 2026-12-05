@@ -18,6 +18,7 @@ import java.sql.SQLException;
         "/quan-ly-khach-hang/detail",
         "/quan-ly-khach-hang/delete",
         "/quan-ly-khach-hang/lock",
+        "/quan-ly-khach-hang/cancel-card",
         "/quan-ly-khach-hang/view-update",
         "/quan-ly-khach-hang/update",
         "/quan-ly-khach-hang/add"
@@ -95,6 +96,20 @@ public class KhachHangServlet extends HttpServlet {
                 khachHangRepository.capNhatTrangThai(id, status);
                 FlashMessage.thanhCong(req, "Đã cập nhật trạng thái khách hàng.");
                 resp.sendRedirect(req.getContextPath() + "/quan-ly-khach-hang/view");
+            } else if ("/quan-ly-khach-hang/cancel-card".equals(url)) {
+                entity.VaiTro role = (entity.VaiTro) req.getSession().getAttribute("currentRole");
+                String roleCode = role == null ? "" : role.getMaVaiTro();
+                if (!"ADMIN".equalsIgnoreCase(roleCode) && !"QUAN_LY".equalsIgnoreCase(roleCode)) {
+                    resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Chỉ quản trị viên hoặc quản lý mới được xác nhận hủy thẻ.");
+                    return;
+                }
+                if (!"true".equals(req.getParameter("xacNhanQuanLy")))
+                    throw new NghiepVuException("Quản lý phải xác nhận việc hủy thẻ trước khi chi trả số dư.");
+                Long id = RequestUtil.soLong(req, "id");
+                if (id == null) throw new NghiepVuException("Thiếu ID khách hàng.");
+                java.math.BigDecimal payout = khachHangRepository.huyTheVaHoanSoDuBangTienMat(id);
+                FlashMessage.thanhCong(req, "Đã đóng thẻ theo xác nhận của quản lý; số dư chi trả bằng tiền mặt: " + payout.toPlainString() + " ₫.");
+                resp.sendRedirect(req.getContextPath() + "/quan-ly-khach-hang/detail?id=" + id);
             } else if ("/quan-ly-khach-hang/update".equals(url)) {
                 Long id = RequestUtil.soLong(req, "id");
                 if (id == null) throw new NghiepVuException("Thiếu ID khách hàng.");

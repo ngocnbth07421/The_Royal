@@ -68,7 +68,7 @@
         </a>
         <c:if test="${sessionScope.currentRole.maVaiTro == 'ADMIN' or sessionScope.currentRole.maVaiTro == 'QUAN_LY'}">
             <a href="${pageContext.request.contextPath}/quan-ly-tai-chinh" class="nav-item ${activeMenu == 'tai-chinh' ? 'active' : ''}">
-                <i class='bx bx-wallet'></i> <span>Quỹ tiền mặt &amp; Tài khoản</span>
+                <i class='bx bx-wallet'></i> <span>Quản lý thu chi</span>
             </a>
             <a href="${pageContext.request.contextPath}/ma-giam-gia" class="nav-item ${param.activeMenu == 'ma-giam-gia' ? 'active' : ''}">
                 <i class='bx bx-purchase-tag-alt'></i> <span>Mã giảm giá</span>

@@ -15,7 +15,7 @@ public class ThanhToan {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_dat_phong", nullable = false)
+    @JoinColumn(name = "id_dat_phong")
     private DatPhong datPhong;
 
     @ManyToOne(fetch = FetchType.LAZY)

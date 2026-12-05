@@ -7,17 +7,20 @@ import jakarta.servlet.annotation.WebListener;
 import java.sql.Driver;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.Enumeration;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import repository.DatPhongRepository;
+import repository.QuanLyTaiChinhRepository;
 
 /** Closes application-owned Hibernate resources when Tomcat stops or redeploys the webapp. */
 @WebListener
 public class HibernateLifecycleListener implements ServletContextListener {
     private static volatile boolean hibernateInitialized;
     private ScheduledExecutorService bookingLifecycle;
+    private volatile LocalDate lastRevenueSummaryCheck;
 
     public static void markHibernateInitialized() {
         hibernateInitialized = true;
@@ -31,13 +34,19 @@ public class HibernateLifecycleListener implements ServletContextListener {
             return thread;
         });
         bookingLifecycle.scheduleWithFixedDelay(() -> {
-            try {
-                DatPhongRepository repository = new DatPhongRepository();
-                repository.giaiPhongDatChoHetHan();
-                repository.capNhatDonKhongDen();
-                new repository.ThanhToanRepository().hetHanGiaoDichVnPay();
-            } catch (RuntimeException e) {
-                event.getServletContext().log("Could not advance booking hold/no-show statuses", e);
+            DatPhongRepository repository = new DatPhongRepository();
+            runLifecycleStep(event, "Could not release expired booking holds", repository::giaiPhongDatChoHetHan);
+            runLifecycleStep(event, "Could not mark overdue bookings as no-show", repository::capNhatDonKhongDen);
+            runLifecycleStep(event, "Could not expire pending VNPay transactions",
+                    () -> new repository.ThanhToanRepository().hetHanGiaoDichVnPay());
+            LocalDate today = LocalDate.now();
+            if (!today.equals(lastRevenueSummaryCheck)) {
+                try {
+                    new QuanLyTaiChinhRepository().tuDongTongKetDoanhThuThangDaDong();
+                    lastRevenueSummaryCheck = today;
+                } catch (RuntimeException e) {
+                    event.getServletContext().log("Could not automatically summarize closed-month revenue", e);
+                }
             }
         }, 15, 15, TimeUnit.SECONDS);
         if (SupabaseDataSource.isConfigured()) {
@@ -45,6 +54,14 @@ public class HibernateLifecycleListener implements ServletContextListener {
             event.getServletContext().log("Supabase sync enabled; SQL Server remains the primary database.");
         } else {
             event.getServletContext().log("Supabase sync is disabled: configure SUPABASE_DB_URL, SUPABASE_DB_USER, and SUPABASE_DB_PASSWORD.");
+        }
+    }
+
+    private void runLifecycleStep(ServletContextEvent event, String message, Runnable action) {
+        try {
+            action.run();
+        } catch (RuntimeException e) {
+            event.getServletContext().log(message, e);
         }
     }
 

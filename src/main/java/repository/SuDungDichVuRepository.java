@@ -17,6 +17,7 @@ public class SuDungDichVuRepository {
             return session.createQuery("""
                     SELECT DISTINCT ct FROM DatPhongChiTiet ct
                       JOIN FETCH ct.datPhong dp
+                      JOIN FETCH dp.khachHang
                       JOIN FETCH dp.khachHang kh
                       JOIN FETCH ct.phong p
                     WHERE ct.trangThai IN ('Khách đang ở', 'KHACH_DANG_O', 'DANG_LUU_TRU')
@@ -97,6 +98,7 @@ public class SuDungDichVuRepository {
                 throw new IllegalArgumentException("Chỉ tạo yêu cầu dọn phòng khi khách đang lưu trú.");
             sddv.setTrang_thai(cleaningRequest ? "CHO_XU_LY" : "DA_HOAN_THANH");
             session.persist(sddv);
+            TaiChinhDatPhong.dongBo(session, detail.getDatPhong().getId());
             if (cleaningRequest) {
                 NhiemVuDonPhong task = new NhiemVuDonPhong();
                 task.setDatPhongChiTiet(detail);
@@ -133,6 +135,7 @@ public class SuDungDichVuRepository {
             managed.setThanh_tien(sddv.getThanh_tien());
             managed.setTien_giam_gia(sddv.getTien_giam_gia());
             managed.setThoi_gian_su_dung(sddv.getThoi_gian_su_dung());
+            TaiChinhDatPhong.dongBo(session, managed.getDatPhongChiTiet().getDatPhong().getId());
             transaction.commit();
         } catch (RuntimeException e) {
             if (transaction != null && transaction.isActive()) transaction.rollback();
@@ -146,7 +149,10 @@ public class SuDungDichVuRepository {
             transaction = session.beginTransaction();
             SuDungDichVu sddv = session.find(SuDungDichVu.class, id);
             if (sddv != null) {
+                Long bookingId = sddv.getDatPhongChiTiet().getDatPhong().getId();
                 session.remove(sddv);
+                session.flush();
+                TaiChinhDatPhong.dongBo(session, bookingId);
             }
             transaction.commit();
         } catch (RuntimeException e) {

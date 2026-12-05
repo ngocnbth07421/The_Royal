@@ -153,8 +153,8 @@ public class DatPhongServlet extends HttpServlet {
             req.setAttribute("phuThuThoiGian", phuThuThoiGian);
             req.setAttribute("phiDichVuKhac", (dp.getPhiDichVu() == null ? BigDecimal.ZERO : dp.getPhiDichVu())
                     .subtract(phuThuThoiGian).max(BigDecimal.ZERO));
-            BigDecimal daThanhToan = dp.getTienThanhToan() == null ? BigDecimal.ZERO : dp.getTienThanhToan();
-            BigDecimal tienCocConThieu = (dp.getTienCoc() == null ? BigDecimal.ZERO : dp.getTienCoc())
+            BigDecimal daThanhToan = dp.getTienCoc() == null ? BigDecimal.ZERO : dp.getTienCoc();
+            BigDecimal tienCocConThieu = dp.getTienCocYeuCau()
                     .subtract(daThanhToan).max(BigDecimal.ZERO);
             req.setAttribute("tienCocConThieu", tienCocConThieu);
             req.setAttribute("coTheThanhToanCoc", tienCocConThieu.signum() > 0

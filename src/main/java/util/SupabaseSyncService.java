@@ -60,7 +60,7 @@ public final class SupabaseSyncService {
         StringBuilder summary = new StringBuilder();
         Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<>());
         Throwable current = error;
-        String password = System.getenv("_K2iTq3e*RWKv48");
+        String password = System.getenv("SUPABASE_DB_PASSWORD");
         int depth = 0;
         while (current != null && depth++ < 8 && seen.add(current)) {
             if (!summary.isEmpty()) summary.append(" <- ");
@@ -86,6 +86,11 @@ public final class SupabaseSyncService {
             target.setAutoCommit(false);
             try {
                 ensureStatusTable(target);
+                try (Statement statement = target.createStatement()) {
+                    statement.execute("DROP TABLE IF EXISTS public.giao_dich_quy");
+                    statement.execute("DROP TABLE IF EXISTS public.tai_khoan_tai_chinh");
+                    statement.execute("DROP TABLE IF EXISTS public.hoa_don");
+                }
                 for (TablePlan table : tables) ensureMirrorTable(target, table);
 
                 try (Statement statement = target.createStatement()) {

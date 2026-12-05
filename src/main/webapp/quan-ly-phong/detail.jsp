@@ -309,11 +309,12 @@
                 <div class="card" style="margin-top:24px; padding:20px;">
                     <h3 style="margin-bottom:14px; color:#222831;">Đánh giá của khách</h3>
                     <c:forEach items="${listDanhGiaPhong}" var="dg"><article style="padding:12px 0; border-bottom:1px solid #eee">
-                        <strong><c:out value="${dg.khachHang.hoTen}"/></strong> · ${dg.diemDanhGia}/5
+                        <strong><c:choose><c:when test="${quanTriXemDanhTinh}"><c:out value="${dg.khachHang.hoTen}"/></c:when><c:otherwise>Khách hàng ẩn danh</c:otherwise></c:choose></strong>
+                        · ${dg.diemDanhGia}/5 <span class="text-muted">· ${dg.ngayDanhGiaHienThi}</span>
                         <p style="margin:6px 0"><c:out value="${dg.binhLuan}"/></p>
                     </article></c:forEach>
                     <c:if test="${empty listDanhGiaPhong}"><p>Phòng chưa có đánh giá hiển thị.</p></c:if>
-                    <c:if test="${not empty sessionScope.currentKhachHang}">
+                    <c:if test="${coTheDanhGia}">
                         <form action="${pageContext.request.contextPath}/quan-ly-danh-gia/add" method="post" class="form-grid" style="margin-top:16px">
                             <input type="hidden" name="idPhong" value="${phong.id}">
                             <div class="form-group"><label>Điểm đánh giá</label><select class="form-control" name="diemDanhGia" required><option value="5">5 sao</option><option value="4">4 sao</option><option value="3">3 sao</option><option value="2">2 sao</option><option value="1">1 sao</option></select></div>
@@ -321,6 +322,7 @@
                             <div class="form-group" style="align-self:end"><button class="btn btn-primary" type="submit">Gửi đánh giá</button></div>
                         </form>
                     </c:if>
+                    <c:if test="${not empty sessionScope.currentKhachHang and not coTheDanhGia}"><p class="text-muted" style="margin-top:14px">Bạn chỉ có thể đánh giá sau khi đã check-out phòng này.</p></c:if>
                 </div>
             </section>
 

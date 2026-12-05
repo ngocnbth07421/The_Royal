@@ -4,59 +4,49 @@ import controller.NghiepVuException;
 import entity.DatPhong;
 import entity.HoaDon;
 import org.hibernate.Session;
-import org.hibernate.Transaction;
 import util.HibernateConfig;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/** Builds an invoice view from the booking, used services, and payment ledger. */
 public class HoaDonRepository {
     public HoaDon lapHoaDon(Long idDatPhong) {
         if (idDatPhong == null) throw new NghiepVuException("Thiếu đơn đặt phòng.");
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
-            Transaction tx = s.beginTransaction();
-            DatPhong dp = s.createQuery("select d from DatPhong d join fetch d.khachHang where d.id = :id", DatPhong.class)
+            DatPhong booking = s.createQuery(
+                            "select d from DatPhong d join fetch d.khachHang where d.id=:id", DatPhong.class)
                     .setParameter("id", idDatPhong).uniqueResult();
-            if (dp == null) throw new NghiepVuException("Không tìm thấy đơn đặt phòng.");
-            BigDecimal dichVu = s.createQuery("""
-                            select coalesce(sum(sd.thanh_tien - sd.tien_giam_gia), 0)
-                            from SuDungDichVu sd where sd.datPhongChiTiet.datPhong.id = :id
+            if (booking == null) throw new NghiepVuException("Không tìm thấy đơn đặt phòng.");
+
+            BigDecimal services = s.createQuery("""
+                            select coalesce(sum(sd.thanh_tien - coalesce(sd.tien_giam_gia, 0)), 0)
+                            from SuDungDichVu sd where sd.datPhongChiTiet.datPhong.id=:id
                             """, BigDecimal.class).setParameter("id", idDatPhong).getSingleResult();
-            BigDecimal daThu = s.createQuery("""
+            BigDecimal paid = s.createQuery("""
                             select coalesce(sum(t.tienThanhToan), 0) from ThanhToan t
-                            where t.datPhong.id = :id and t.trangThai in ('Thành công', 'THANH_CONG')
+                            where t.datPhong.id=:id and t.trangThai in ('Thành công', 'THANH_CONG')
                             """, BigDecimal.class).setParameter("id", idDatPhong).getSingleResult();
-            BigDecimal totalServices = dichVu == null ? BigDecimal.ZERO : dichVu;
-            BigDecimal paid = daThu == null ? BigDecimal.ZERO : daThu;
-            BigDecimal bookingTotal = dp.getTongTien();
-            BigDecimal total = bookingTotal.add(totalServices).max(BigDecimal.ZERO);
-            // Persist the tax-free booking total too, so older records stop carrying VAT.
-            dp.setTongTien(bookingTotal);
-            dp.setTienThanhToan(paid);
-            HoaDon invoice = s.createQuery("from HoaDon h where h.datPhong.id = :id", HoaDon.class)
-                    .setParameter("id", idDatPhong).uniqueResult();
-            if (invoice == null) {
-                invoice = new HoaDon();
-                invoice.setDatPhong(dp);
-                invoice.setThoiGianLap(LocalDateTime.now());
-                s.persist(invoice);
-            }
-            invoice.setTienPhong(dp.getTienPhong());
-            invoice.setGiamGia(dp.getGiamGia());
-            invoice.setPhiDichVu((dp.getPhiDichVu() == null ? BigDecimal.ZERO : dp.getPhiDichVu()).add(totalServices));
+
+            BigDecimal serviceAmount = services == null ? BigDecimal.ZERO : services;
+            BigDecimal collected = paid == null ? BigDecimal.ZERO : paid;
+            BigDecimal total = booking.getTienPhong().subtract(booking.getGiamGia())
+                    .add(booking.getPhiDichVu()).add(serviceAmount).max(BigDecimal.ZERO).max(collected);
+            HoaDon invoice = new HoaDon();
+            invoice.setThoiGianLap(LocalDateTime.now());
+            invoice.setTienPhong(booking.getTienPhong());
+            invoice.setGiamGia(booking.getGiamGia());
+            invoice.setPhiDichVu(booking.getPhiDichVu().add(serviceAmount));
             invoice.setTongTien(total);
-            invoice.setDaThanhToan(paid);
-            invoice.setConPhaiTra(total.subtract(paid).max(BigDecimal.ZERO));
-            invoice.setGhiChu("Hóa đơn không cộng thuế VAT 10%; tiền cọc và các khoản đã thanh toán được trừ khỏi tổng tiền.");
-            tx.commit();
+            invoice.setDaThanhToan(collected);
+            invoice.setConPhaiTra(total.subtract(collected).max(BigDecimal.ZERO));
+            invoice.setGhiChu("Tổng tiền đơn = đã thanh toán + còn phải trả; không cộng VAT 10%.");
             return invoice;
         }
     }
 
+    /** Invoice rendering no longer requires creating a separate database record. */
     public boolean daLapHoaDon(Long idDatPhong) {
-        try (Session s = HibernateConfig.getFACTORY().openSession()) {
-            return s.createQuery("select count(h.id) from HoaDon h where h.datPhong.id = :id", Long.class)
-                    .setParameter("id", idDatPhong).getSingleResult() > 0;
-        }
+        return idDatPhong != null;
     }
 }

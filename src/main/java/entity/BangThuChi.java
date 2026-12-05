@@ -8,6 +8,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 @Getter
 @Setter
@@ -38,6 +39,14 @@ public class BangThuChi {
     @Column(name = "doanh_thu", nullable = false, precision = 14, scale = 0)
     private BigDecimal doanhThu = BigDecimal.ZERO;
 
-    @Column(name = "ghi_chu", length = 255)
+    @Column(name = "loai_giao_dich", nullable = false, length = 10)
+    private String loaiGiaoDich = "CHI";
+
+    @Column(name = "ghi_chu", length = 255, nullable = false)
     private String ghiChu;
+
+    @Transient
+    public String getThoiGianHienThi() {
+        return thoiGian == null ? "" : thoiGian.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+    }
 }

@@ -44,9 +44,9 @@ public final class SupabaseDataSource {
     }
 
     private static HikariDataSource createDataSource() {
-        String jdbcUrl = System.getenv("jdbc:postgresql://aws-1-ap-northeast-1.pooler.supabase.com:5432/postgres?sslmode=require");
-        String username = System.getenv("postgres.ihofleofwmcrkmjdkqht");
-        String password = System.getenv("_K2iTq3e*RWKv48");
+        String jdbcUrl = System.getenv("SUPABASE_DB_URL");
+        String username = System.getenv("SUPABASE_DB_USER");
+        String password = System.getenv("SUPABASE_DB_PASSWORD");
         if (isBlank(jdbcUrl) || isBlank(username) || isBlank(password)) {
             throw new IllegalStateException("Supabase chưa được cấu hình. Cần đặt SUPABASE_DB_URL, SUPABASE_DB_USER và SUPABASE_DB_PASSWORD trong môi trường chạy ứng dụng.");
         }

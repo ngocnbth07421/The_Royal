@@ -425,7 +425,7 @@ IF OBJECT_ID(N'dbo.thanh_toan', N'U') IS NULL
 BEGIN
 CREATE TABLE thanh_toan (
                             id_thanh_toan          BIGINT        IDENTITY(1,1) PRIMARY KEY,
-                            id_dat_phong           BIGINT        NOT NULL REFERENCES dat_phong(id_dat_phong),
+                            id_dat_phong           BIGINT        NULL REFERENCES dat_phong(id_dat_phong),
                             id_the_thanh_vien      BIGINT        REFERENCES the_thanh_vien(id_the_thanh_vien),
                             phuong_thuc_thanh_toan NVARCHAR(20)   NOT NULL
                                 CHECK (phuong_thuc_thanh_toan IN (N'Tiền mặt', N'VNPay', N'Thẻ', 'TIEN_MAT', 'VNPAY', 'THE')),
@@ -437,21 +437,12 @@ CREATE TABLE thanh_toan (
 );
 END;
 
-IF OBJECT_ID(N'dbo.hoa_don', N'U') IS NULL
-BEGIN
-    CREATE TABLE dbo.hoa_don (
-        id_hoa_don BIGINT IDENTITY(1,1) PRIMARY KEY,
-        id_dat_phong BIGINT NOT NULL UNIQUE REFERENCES dbo.dat_phong(id_dat_phong),
-        thoi_gian_lap DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
-        tien_phong NUMERIC(14,0) NOT NULL DEFAULT 0,
-        giam_gia NUMERIC(14,0) NOT NULL DEFAULT 0,
-        phi_dich_vu NUMERIC(14,0) NOT NULL DEFAULT 0,
-        tong_tien NUMERIC(14,0) NOT NULL DEFAULT 0,
-        da_thanh_toan NUMERIC(14,0) NOT NULL DEFAULT 0,
-        con_phai_tra NUMERIC(14,0) NOT NULL DEFAULT 0,
-        ghi_chu NVARCHAR(255) NOT NULL DEFAULT N'Hóa đơn không cộng thuế VAT 10%; tiền cọc và các khoản đã thanh toán được trừ khỏi tổng tiền.'
-    );
-END;
+-- Cho phép giao dịch nạp thẻ VNPay không gắn với một đơn đặt phòng.
+IF OBJECT_ID(N'dbo.thanh_toan', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.thanh_toan', N'id_dat_phong') IS NOT NULL
+    ALTER TABLE dbo.thanh_toan ALTER COLUMN id_dat_phong BIGINT NULL;
+
+-- Chi tiết hóa đơn được tổng hợp từ dat_phong và thanh_toan, không lưu bảng riêng.
+IF OBJECT_ID(N'dbo.hoa_don', N'U') IS NOT NULL DROP TABLE dbo.hoa_don;
 
 -- Luu thoi diem ghi nhan giao dich de tong hop doanh thu theo ngay/thang/quy/nam.
 IF COL_LENGTH('dbo.thanh_toan','thoi_gian_thanh_toan') IS NULL
@@ -480,8 +471,15 @@ CREATE TABLE danh_gia (
                           diem_danh_gia SMALLINT NOT NULL CHECK (diem_danh_gia BETWEEN 1 AND 5),
                           binh_luan     NVARCHAR(MAX),
                           bi_an         BIT      NOT NULL DEFAULT 0,
-                          ly_do_an      NVARCHAR(255)
+                          ly_do_an      NVARCHAR(255),
+                          thoi_gian_danh_gia DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
 );
+END;
+
+IF OBJECT_ID(N'dbo.danh_gia', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.danh_gia', N'thoi_gian_danh_gia') IS NULL
+BEGIN
+    ALTER TABLE dbo.danh_gia ADD thoi_gian_danh_gia DATETIME2(0) NOT NULL
+        CONSTRAINT DF_danh_gia_thoi_gian DEFAULT SYSDATETIME();
 END;
 
 -- ---------------------------------------------------------------------
@@ -523,40 +521,49 @@ CREATE TABLE bang_thu_chi (
                               id_bang_luong BIGINT        REFERENCES bang_luong(id_bang_luong),
                               thoi_gian     DATETIME2     NOT NULL DEFAULT GETDATE(),
                               doanh_thu     NUMERIC(14,0) NOT NULL DEFAULT 0 CHECK (doanh_thu >= 0),
-                              ghi_chu       NVARCHAR(255)
+                              loai_giao_dich VARCHAR(10)   NOT NULL DEFAULT 'CHI'
+                                  CHECK (loai_giao_dich IN ('THU', 'CHI')),
+                              ghi_chu       NVARCHAR(255) NOT NULL
 );
 END;
 
-IF OBJECT_ID(N'dbo.tai_khoan_tai_chinh', N'U') IS NULL
+-- ghi_chu là mô tả tự do, không ép thành giá trị Thu/Chi.
+DECLARE @bangThuChiCheckName SYSNAME;
+DECLARE @dropBangThuChiCheckSql NVARCHAR(MAX);
+SELECT TOP (1) @bangThuChiCheckName = name
+FROM sys.check_constraints
+WHERE parent_object_id = OBJECT_ID(N'dbo.bang_thu_chi')
+  AND definition LIKE N'%ghi_chu%';
+WHILE @bangThuChiCheckName IS NOT NULL
 BEGIN
-    CREATE TABLE dbo.tai_khoan_tai_chinh (
-        id_tai_khoan BIGINT IDENTITY(1,1) PRIMARY KEY,
-        ma_tai_khoan VARCHAR(30) NOT NULL UNIQUE,
-        ten_tai_khoan NVARCHAR(120) NOT NULL,
-        loai_tai_khoan VARCHAR(20) NOT NULL CHECK (loai_tai_khoan IN ('TIEN_MAT','NGAN_HANG')),
-        ten_ngan_hang NVARCHAR(100) NULL,
-        so_tai_khoan VARCHAR(50) NULL,
-        so_du_dau_ky NUMERIC(14,0) NOT NULL DEFAULT 0 CHECK (so_du_dau_ky >= 0),
-        trang_thai VARCHAR(20) NOT NULL DEFAULT 'HOAT_DONG' CHECK (trang_thai IN ('HOAT_DONG','BI_KHOA')),
-        tao_luc DATETIME2 NOT NULL DEFAULT SYSDATETIME()
-    );
+    SET @dropBangThuChiCheckSql = N'ALTER TABLE dbo.bang_thu_chi DROP CONSTRAINT '
+                                + QUOTENAME(@bangThuChiCheckName) + N';';
+    EXEC sys.sp_executesql @dropBangThuChiCheckSql;
+    SET @bangThuChiCheckName = NULL;
+    SELECT TOP (1) @bangThuChiCheckName = name
+    FROM sys.check_constraints
+    WHERE parent_object_id = OBJECT_ID(N'dbo.bang_thu_chi')
+      AND definition LIKE N'%ghi_chu%';
 END;
 
-IF OBJECT_ID(N'dbo.giao_dich_quy', N'U') IS NULL
+-- Migrate bảng thu chi hiện hữu sang một sổ giao dịch dùng chung.
+IF COL_LENGTH('dbo.bang_thu_chi','loai_giao_dich') IS NULL
 BEGIN
-    CREATE TABLE dbo.giao_dich_quy (
-        id_giao_dich_quy BIGINT IDENTITY(1,1) PRIMARY KEY,
-        id_tai_khoan BIGINT NOT NULL REFERENCES dbo.tai_khoan_tai_chinh(id_tai_khoan),
-        loai_giao_dich VARCHAR(10) NOT NULL CHECK (loai_giao_dich IN ('THU','CHI')),
-        so_tien NUMERIC(14,0) NOT NULL CHECK (so_tien > 0),
-        thoi_gian DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
-        ghi_chu NVARCHAR(255) NOT NULL
-    );
+    ALTER TABLE dbo.bang_thu_chi ADD loai_giao_dich VARCHAR(10) NOT NULL
+        CONSTRAINT DF_bang_thu_chi_loai_giao_dich DEFAULT 'CHI' WITH VALUES;
+    UPDATE dbo.bang_thu_chi
+    SET loai_giao_dich = CASE WHEN ghi_chu LIKE N'%doanh thu%' OR ghi_chu LIKE N'%khoản thu%' THEN 'THU' ELSE 'CHI' END;
 END;
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_bang_thu_chi_loai_giao_dich')
+    ALTER TABLE dbo.bang_thu_chi ADD CONSTRAINT CK_bang_thu_chi_loai_giao_dich CHECK (loai_giao_dich IN ('THU','CHI'));
 
-IF NOT EXISTS (SELECT 1 FROM dbo.tai_khoan_tai_chinh WHERE ma_tai_khoan='CASH-001')
-    INSERT INTO dbo.tai_khoan_tai_chinh(ma_tai_khoan,ten_tai_khoan,loai_tai_khoan,so_du_dau_ky,trang_thai)
-    VALUES ('CASH-001',N'Quỹ tiền mặt tại quầy','TIEN_MAT',0,'HOAT_DONG');
+IF NOT EXISTS (SELECT 1 FROM dbo.danh_muc_chi WHERE ten_danh_muc=N'Doanh thu khác')
+    INSERT INTO dbo.danh_muc_chi(ten_danh_muc,loai_chi_phi,so_tien,ghi_chu)
+    VALUES (N'Doanh thu khác',N'Khác',0,N'Danh mục ghi nhận các khoản thu khác.');
+
+-- Bỏ mô hình quỹ riêng; các khoản thu chi được lưu trực tiếp trong bang_thu_chi.
+IF OBJECT_ID(N'dbo.giao_dich_quy', N'U') IS NOT NULL DROP TABLE dbo.giao_dich_quy;
+IF OBJECT_ID(N'dbo.tai_khoan_tai_chinh', N'U') IS NOT NULL DROP TABLE dbo.tai_khoan_tai_chinh;
 
 -- =====================================================================
 -- MIGRATION: CAP NHAT SCHEMA CU MA KHONG XOA DU LIEU
@@ -1160,13 +1167,19 @@ IF NOT EXISTS (SELECT 1 FROM dbo.dich_vu WHERE ma_dich_vu='DV_DON_PHONG')
     INSERT INTO dbo.dich_vu(ma_dich_vu, ten_dich_vu, danh_muc, don_vi_tinh, don_gia, trang_thai)
     VALUES ('DV_DON_PHONG', N'Dọn phòng theo yêu cầu', N'Buồng phòng', N'lượt', 0, N'Hoạt động');
 
-INSERT INTO danh_muc_chi(ten_danh_muc, loai_chi_phi, ghi_chu) VALUES
-                                                         (N'Lương nhân viên',       N'Nhân sự',   N'Chi trả lương cơ bản, phụ cấp và các chế độ đãi ngộ cho nhân sự'),
-                                                         (N'Tiền điện',             N'Vận hành',  N'Chi phí tiền điện sinh hoạt và vận hành toàn hệ thống khách sạn'),
-                                                         (N'Tiền nước',             N'Vận hành',  N'Chi phí nước sạch sử dụng cho buồng phòng, hồ bơi và khu ẩm thực'),
-                                                         (N'Bảo trì, sửa chữa',     N'Vận hành',  N'Chi phí bảo trì thang máy, hệ thống điều hòa không khí và thiết bị'),
-                                                         (N'Vật tư, đồ dùng phòng', N'Vật tư',    N'Chi phí mua sắm đồ dùng tiêu hao (amenities), chăn ga gối nệm buồng phòng'),
-                                                         (N'Chi phí khác',          N'Khác',      N'Các khoản chi phí linh hoạt khác phục vụ hoạt động khách sạn');
+INSERT INTO danh_muc_chi(ten_danh_muc, loai_chi_phi, ghi_chu)
+SELECT d.ten_danh_muc, d.loai_chi_phi, d.ghi_chu
+FROM (VALUES
+    (N'Lương nhân viên',       N'Nhân sự',  N'Chi trả lương lấy từ bảng lương; không nhập thủ công.'),
+    (N'Tiền điện',             N'Vận hành', N'Tổng chi phí điện nhập theo tháng.'),
+    (N'Tiền nước',             N'Vận hành', N'Tổng chi phí nước nhập theo tháng.'),
+    (N'Bảo trì, sửa chữa',     N'Vận hành', N'Chi phí bảo trì thang máy, hệ thống điều hòa và thiết bị.'),
+    (N'Vật tư, đồ dùng phòng', N'Vật tư',   N'Chi phí mua sắm đồ dùng tiêu hao cho khách sạn.'),
+    (N'Chi phí khác',          N'Khác',     N'Các khoản chi phí vận hành khác.')
+) d(ten_danh_muc, loai_chi_phi, ghi_chu)
+WHERE NOT EXISTS (
+    SELECT 1 FROM dbo.danh_muc_chi existing WHERE existing.ten_danh_muc = d.ten_danh_muc
+);
 
 -- ---------------------------------------------------------------------
 -- LOP 1: TAI KHOAN NGUOI DUNG HE THONG (nguoi_dung) - 20 TAI KHOAN
@@ -1261,18 +1274,17 @@ INSERT INTO ma_giam_gia(id_hang_thanh_vien, ma_giam_gia, loai_giam_gia, gia_tri,
 -- ---------------------------------------------------------------------
 INSERT INTO the_thanh_vien(id_khach_hang, id_hang_thanh_vien,
                            ma_qr, trang_thai, so_du, kich_hoat_luc) VALUES
-                                                                        (1, 2, 'QR-KH001-BAC-2024',  N'Hoạt động',        85000000, '2024-03-15 09:00:00'),
-                                                                        (2, 3, 'QR-KH002-VANG-2023', N'Hoạt động',       160000000, '2023-08-20 10:00:00'),
-                                                                        (3, 1, 'QR-KH003-HOI-2025',  N'Hoạt động',        12000000, '2025-01-10 08:30:00'),
-                                                                        (4, 4, 'QR-KH004-KIM-2022',  N'Hoạt động',       450000000, '2022-05-01 11:00:00'),
-                                                                        (5, 2, 'QR-KH005-BAC-2024',  N'Hoạt động',        70000000, '2024-07-22 09:00:00'),
-                                                                        (6, 1, 'QR-KH006-HOI-2026',  N'Hoạt động',        15000000, '2026-02-14 14:00:00'),
-                                                                        (7, 3, 'QR-KH007-VANG-2024', N'Hoạt động',       145000000, '2024-09-01 10:30:00'),
-                                                                        (8, 2, 'QR-KH008-BAC-2025',  N'Hoạt động',        65000000, '2025-04-12 11:15:00'),
-                                                                        (9, 1, 'QR-KH009-HOI-2026',  N'Hoạt động',        10000000, '2026-03-05 15:45:00');
+                                                                        (1, 2, 'QR-KH001-BAC-2024',  N'Hoạt động', 0, '2024-03-15 09:00:00'),
+                                                                        (2, 3, 'QR-KH002-VANG-2023', N'Hoạt động', 0, '2023-08-20 10:00:00'),
+                                                                        (3, 1, 'QR-KH003-HOI-2025',  N'Hoạt động', 0, '2025-01-10 08:30:00'),
+                                                                        (4, 4, 'QR-KH004-KIM-2022',  N'Hoạt động', 0, '2022-05-01 11:00:00'),
+                                                                        (5, 2, 'QR-KH005-BAC-2024',  N'Hoạt động', 0, '2024-07-22 09:00:00'),
+                                                                        (6, 1, 'QR-KH006-HOI-2026',  N'Hoạt động', 0, '2026-02-14 14:00:00'),
+                                                                        (7, 3, 'QR-KH007-VANG-2024', N'Hoạt động', 0, '2024-09-01 10:30:00'),
+                                                                        (8, 2, 'QR-KH008-BAC-2025',  N'Hoạt động', 0, '2025-04-12 11:15:00'),
+                                                                        (9, 1, 'QR-KH009-HOI-2026',  N'Hoạt động', 0, '2026-03-05 15:45:00');
 
--- Chưa có sổ giao dịch nạp tiền; số dư ban đầu của mọi thẻ phải bằng 0.
-UPDATE dbo.the_thanh_vien SET so_du = 0 WHERE so_du <> 0;
+-- Không ghi đè số dư đã nạp khi chạy lại script.
 
 INSERT INTO tien_nghi_phong(id_phong, id_tien_nghi)
 SELECT p.id_phong, t.id_tien_nghi
@@ -1299,81 +1311,47 @@ SELECT nv.id_nhan_vien,
        nv.luong_co_ban + nv.phu_cap - nv.khau_tru,
        N'Đã xác nhận'
 FROM nhan_vien nv
+WHERE NOT EXISTS (
+    SELECT 1 FROM dbo.bang_luong existing
+    WHERE existing.id_nhan_vien = nv.id_nhan_vien
+      AND existing.thoi_gian_nhan = CAST('2026-10-25' AS DATE)
+)
 ORDER BY nv.id_nhan_vien;
 
--- ---------------------------------------------------------------------
--- LOP 8: bang_thu_chi (10)
--- ---------------------------------------------------------------------
-INSERT INTO bang_thu_chi(id_danh_muc, id_bang_luong,
-                         thoi_gian, doanh_thu, ghi_chu)
-SELECT dc.id_danh_muc,
-       bl.id_bang_luong,
-       CAST(d.tgian AS DATETIME2),
-       CAST(d.dt    AS NUMERIC(14,0)),
-       d.ghi_chu
-FROM (VALUES
-          (N'Lương nhân viên',       'NV001','2026-10-25 09:00:00',0,       N'Chi lương T10/2026 - NV001'),
-          (N'Lương nhân viên',       'NV002','2026-10-25 09:05:00',0,       N'Chi lương T10/2026 - NV002'),
-          (N'Lương nhân viên',       'NV003','2026-10-25 09:10:00',0,       N'Chi lương T10/2026 - NV003'),
-          (N'Lương nhân viên',       'NV004','2026-10-25 09:15:00',0,       N'Chi lương T10/2026 - NV004'),
-          (N'Lương nhân viên',       'NV005','2026-10-25 09:20:00',0,       N'Chi lương T10/2026 - NV005'),
-          (N'Tiền điện',             NULL,  '2026-10-31 17:00:00',0,       N'Hóa đơn điện T10/2026 - 45tr'),
-          (N'Tiền nước',             NULL,  '2026-10-31 17:05:00',0,       N'Hóa đơn nước T10/2026 - 8.5tr'),
-          (N'Bảo trì, sửa chữa',     NULL,  '2026-10-15 10:00:00',0,       N'Sửa chữa điều hòa tầng 1-5'),
-          (N'Vật tư, đồ dùng phòng', NULL,  '2026-10-10 14:00:00',0,       N'Mua sắm đồ dùng phòng T10/2026'),
-          (N'Chi phí khác',          NULL,  '2026-10-31 18:00:00',10169800,N'Doanh thu tiền phòng T10/2026')
-     ) AS d(ten_dm, ma_nv_luong, tgian, dt, ghi_chu)
-         JOIN danh_muc_chi dc ON dc.ten_danh_muc  = d.ten_dm
-         LEFT JOIN nhan_vien    nv_l   ON nv_l.ma_nhan_vien  = d.ma_nv_luong
-         LEFT JOIN bang_luong   bl     ON bl.id_nhan_vien     = nv_l.id_nhan_vien
-    AND bl.thoi_gian_nhan   = '2026-10-25'
-         ;
+UPDATE dbo.bang_luong
+SET luong_tong = luong_co_ban + phu_cap - khau_tru
+WHERE id_bang_luong IS NOT NULL;
 
 -- =====================================================================
--- TONG HOA DON KHONG CONG VAT 10%, TRU CAC KHOAN DA THANH TOAN (BAO GOM COC)
--- Chay an toan nhieu lan; giu nguyen cac giao dich da thu de doi soat.
+-- Dong bo tong tien, da thu (tien_coc) va con phai thu tu thanh_toan.
+-- tong_tien = tien_coc + tien_thanh_toan; khong tinh VAT.
 -- ---------------------------------------------------------------------
 UPDATE dp
-SET dp.tong_tien = CASE WHEN dp.tien_phong - dp.giam_gia + COALESCE(dp.phi_dich_vu, 0) < 0
-                        THEN 0 ELSE dp.tien_phong - dp.giam_gia + COALESCE(dp.phi_dich_vu, 0) END,
-    dp.tien_coc = ROUND(dp.tien_phong * 0.30, 0),
-    dp.tien_thanh_toan = COALESCE(pay.da_thu, 0)
+SET dp.tien_coc = COALESCE(pay.da_thu, 0),
+    dp.tong_tien = CASE WHEN calc.tong_tien < COALESCE(pay.da_thu, 0)
+                        THEN COALESCE(pay.da_thu, 0) ELSE calc.tong_tien END,
+    dp.tien_thanh_toan = CASE WHEN calc.tong_tien - COALESCE(pay.da_thu, 0) < 0
+                              THEN 0 ELSE calc.tong_tien - COALESCE(pay.da_thu, 0) END
 FROM dbo.dat_phong dp
 OUTER APPLY (
     SELECT SUM(tt.tien_thanh_toan) AS da_thu
     FROM dbo.thanh_toan tt
     WHERE tt.id_dat_phong = dp.id_dat_phong
       AND tt.trang_thai IN (N'Thành công', N'THANH_CONG')
-) pay;
-
-UPDATE hd
-SET hd.tien_phong = dp.tien_phong,
-    hd.giam_gia = dp.giam_gia,
-    hd.phi_dich_vu = COALESCE(dp.phi_dich_vu, 0) + COALESCE(used.total_services, 0),
-    hd.tong_tien = CASE WHEN dp.tien_phong - dp.giam_gia + COALESCE(dp.phi_dich_vu, 0)
-                                      + COALESCE(used.total_services, 0) < 0 THEN 0
-                        ELSE dp.tien_phong - dp.giam_gia + COALESCE(dp.phi_dich_vu, 0)
-                                      + COALESCE(used.total_services, 0) END,
-    hd.da_thanh_toan = COALESCE(pay.da_thu, 0),
-    hd.con_phai_tra = CASE WHEN dp.tien_phong - dp.giam_gia + COALESCE(dp.phi_dich_vu, 0)
-                                      + COALESCE(used.total_services, 0) - COALESCE(pay.da_thu, 0) < 0 THEN 0
-                           ELSE dp.tien_phong - dp.giam_gia + COALESCE(dp.phi_dich_vu, 0)
-                                      + COALESCE(used.total_services, 0) - COALESCE(pay.da_thu, 0) END,
-    hd.ghi_chu = N'Hóa đơn không cộng thuế VAT 10%; tiền cọc và các khoản đã thanh toán được trừ khỏi tổng tiền.'
-FROM dbo.hoa_don hd
-JOIN dbo.dat_phong dp ON dp.id_dat_phong = hd.id_dat_phong
+) pay
 OUTER APPLY (
     SELECT SUM(sd.thanh_tien - COALESCE(sd.tien_giam_gia, 0)) AS total_services
     FROM dbo.su_dung_dich_vu sd
     JOIN dbo.dat_phong_chi_tiet dpct ON dpct.id_dat_phong_chi_tiet = sd.id_dat_phong_chi_tiet
     WHERE dpct.id_dat_phong = dp.id_dat_phong
 ) used
-OUTER APPLY (
-    SELECT SUM(tt.tien_thanh_toan) AS da_thu
-    FROM dbo.thanh_toan tt
-    WHERE tt.id_dat_phong = dp.id_dat_phong
-      AND tt.trang_thai IN (N'Thành công', N'THANH_CONG')
-) pay;
+CROSS APPLY (
+    SELECT CASE WHEN dp.tien_phong - dp.giam_gia + COALESCE(dp.phi_dich_vu, 0)
+                          + COALESCE(used.total_services, 0) < 0 THEN 0
+                ELSE dp.tien_phong - dp.giam_gia + COALESCE(dp.phi_dich_vu, 0)
+                          + COALESCE(used.total_services, 0) END AS tong_tien
+) calc
+WHERE dp.id_dat_phong IS NOT NULL;
 
 -- =====================================================================
 -- CAP NHAT TRANG THAI PHONG
@@ -1389,6 +1367,19 @@ WHERE ma_phong IN ('C0301','C0302','C3001','C0204','C0103','C1301');
 
 -- =====================================================================
 END;
+-- Luôn đồng bộ quy tắc hạng (kể cả khi database đã có seed từ trước).
+UPDATE dbo.hang_thanh_vien SET ten_hang_thanh_vien=N'Hội viên', so_dem_toi_thieu=1,
+    muc_nap_toi_thieu=10000000, phan_tram_giam_gia_phong=0, phan_tram_giam_gia_dich_vu=5
+WHERE ma_hang_thanh_vien='HOI_VIEN';
+UPDATE dbo.hang_thanh_vien SET ten_hang_thanh_vien=N'Bạc', so_dem_toi_thieu=10,
+    muc_nap_toi_thieu=60000000, phan_tram_giam_gia_phong=5, phan_tram_giam_gia_dich_vu=10
+WHERE ma_hang_thanh_vien='BAC';
+UPDATE dbo.hang_thanh_vien SET ten_hang_thanh_vien=N'Vàng', so_dem_toi_thieu=25,
+    muc_nap_toi_thieu=130000000, phan_tram_giam_gia_phong=20, phan_tram_giam_gia_dich_vu=25
+WHERE ma_hang_thanh_vien='VANG';
+UPDATE dbo.hang_thanh_vien SET ten_hang_thanh_vien=N'Kim Cương', so_dem_toi_thieu=50,
+    muc_nap_toi_thieu=300000000, phan_tram_giam_gia_phong=45, phan_tram_giam_gia_dich_vu=50
+WHERE ma_hang_thanh_vien='KIM_CUONG';
 COMMIT TRANSACTION;
 
 -- KIEM TRA SO LUONG SAU KHI CHAY

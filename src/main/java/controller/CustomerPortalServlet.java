@@ -37,6 +37,7 @@ public class CustomerPortalServlet extends HttpServlet {
         req.setAttribute("services", dichVuRepository.getAll().stream().limit(6).toList());
 
         if (customer != null) {
+            req.setAttribute("membershipCard", new repository.KhachHangRepository().layHoacTaoTheThanhVien(customer.getId()));
             try (Session db = HibernateConfig.getFACTORY().openSession()) {
                 req.setAttribute("bookings", db.createQuery("""
                         select dp from DatPhong dp join fetch dp.khachHang kh

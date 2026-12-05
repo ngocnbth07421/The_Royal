@@ -16,13 +16,14 @@
     <p><c:out value="${paymentResult}"/></p>
     <c:if test="${not empty payment}">
         <dl class="facts payment-result-facts">
-            <div><dt>Mã đơn</dt><dd><c:out value="${payment.datPhong.maDatPhong}"/></dd></div>
+            <c:if test="${not empty payment.datPhong}"><div><dt>Mã đơn</dt><dd><c:out value="${payment.datPhong.maDatPhong}"/></dd></div></c:if>
+            <c:if test="${empty payment.datPhong}"><div><dt>Thẻ thành viên</dt><dd><c:out value="${payment.theThanhVien.maQr}"/></dd></div></c:if>
             <div><dt>Mã thanh toán VNPay</dt><dd><strong>VNP-<c:out value="${payment.id}"/></strong></dd></div>
             <div><dt>Số tiền giao dịch</dt><dd><fmt:formatNumber value="${payment.tienThanhToan}" groupingUsed="true"/> ₫</dd></div>
             <div><dt>Trạng thái giao dịch</dt><dd><c:out value="${payment.trangThai}"/></dd></div>
         </dl>
         <div class="heading-actions">
-            <a class="btn btn-primary" href="${ctx}/dat-phong?action=chiTiet&amp;id=${payment.datPhong.id}">Quay lại đơn đặt phòng / tiếp tục check-out</a>
+            <c:choose><c:when test="${not empty payment.datPhong}"><a class="btn btn-primary" href="${ctx}/dat-phong?action=chiTiet&amp;id=${payment.datPhong.id}">Quay lại đơn đặt phòng / tiếp tục check-out</a></c:when><c:otherwise><a class="btn btn-primary" href="${ctx}/khach-hang#the-thanh-vien">Về thẻ thành viên</a></c:otherwise></c:choose>
         </div>
     </c:if>
     <c:if test="${empty payment}">

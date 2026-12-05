@@ -4,6 +4,8 @@ import controller.NghiepVuException;
 import entity.DatPhong;
 import entity.KhachHang;
 import entity.TheThanhVien;
+import entity.HangThanhVien;
+import entity.ThanhToan;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
 import util.HibernateConfig;
@@ -84,6 +86,73 @@ public class KhachHangRepository {
                     .setParameter("id", idKhachHang)
                     .list();
             return rs.isEmpty() ? null : rs.get(0);
+        }
+    }
+
+    public TheThanhVien layHoacTaoTheThanhVien(Long idKhachHang) {
+        if (idKhachHang == null) return null;
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            Transaction tx = session.beginTransaction();
+            List<TheThanhVien> existing = session.createQuery("""
+                    select t from TheThanhVien t join fetch t.hangThanhVien
+                    where t.khachHang.id=:customerId
+                    """, TheThanhVien.class).setParameter("customerId", idKhachHang).setMaxResults(1).list();
+            if (!existing.isEmpty()) {
+                HangThanhVienRepository.capNhatHangTheoNam(session, existing.get(0).getId());
+                tx.commit();
+                return existing.get(0);
+            }
+            HangThanhVien base = session.createQuery("from HangThanhVien h where h.maHangThanhVien='HOI_VIEN'", HangThanhVien.class)
+                    .setMaxResults(1).uniqueResult();
+            if (base == null) {
+                tx.rollback();
+                return null;
+            }
+            TheThanhVien card = new TheThanhVien();
+            card.setKhachHang(session.getReference(KhachHang.class, idKhachHang));
+            card.setHangThanhVien(base);
+            card.setMaQr(java.util.UUID.randomUUID().toString().replace("-", "").toUpperCase(java.util.Locale.ROOT));
+            card.setTrangThai(TheThanhVien.HOAT_DONG);
+            card.setSoDu(java.math.BigDecimal.ZERO);
+            card.setKichHoatLuc(java.time.LocalDateTime.now());
+            session.persist(card);
+            HangThanhVienRepository.capNhatHangTheoNam(session, card.getId());
+            tx.commit();
+            return card;
+        }
+    }
+
+    /** Hủy thẻ và chi trả số dư tại quầy; chỉ được gọi sau khi quản lý xác nhận. */
+    public java.math.BigDecimal huyTheVaHoanSoDuBangTienMat(Long idKhachHang) {
+        Transaction tx = null;
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            tx = session.beginTransaction();
+            TheThanhVien card = session.createQuery("from TheThanhVien t where t.khachHang.id=:customer", TheThanhVien.class)
+                    .setParameter("customer", idKhachHang).setLockMode(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+                    .setMaxResults(1).uniqueResult();
+            if (card == null) throw new NghiepVuException("Khách hàng chưa có thẻ thành viên.");
+            if (!TheThanhVien.HOAT_DONG.equals(card.getTrangThai())) throw new NghiepVuException("Thẻ này đã được đóng trước đó.");
+            java.math.BigDecimal payout = card.getSoDu() == null ? java.math.BigDecimal.ZERO : card.getSoDu();
+            if (payout.signum() > 0) {
+                ThanhToan transaction = new ThanhToan();
+                transaction.setTheThanhVien(card);
+                transaction.setPhuongThucThanhToan("Tiền mặt");
+                transaction.setTienThanhToan(payout);
+                transaction.setTrangThai("Đã hoàn");
+                transaction.setThoiGianThanhToan(java.time.LocalDateTime.now());
+                session.persist(transaction);
+                card.setSoDu(java.math.BigDecimal.ZERO);
+            }
+            card.setTrangThai(TheThanhVien.NGUNG_HOAT_DONG);
+            card.setDongTheLuc(java.time.LocalDateTime.now());
+            tx.commit();
+            return payout;
+        } catch (NghiepVuException e) {
+            if (tx != null && tx.isActive()) tx.rollback();
+            throw e;
+        } catch (RuntimeException e) {
+            if (tx != null && tx.isActive()) tx.rollback();
+            throw new RuntimeException("Không thể đóng thẻ thành viên.", e);
         }
     }
 
@@ -177,10 +246,7 @@ public class KhachHangRepository {
             KhachHang customer = session.find(KhachHang.class, id, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
             if (customer == null) throw new NghiepVuException("Không tìm thấy khách hàng.");
             customer.setTrangThai(status);
-            session.createNativeQuery("UPDATE dbo.the_thanh_vien SET trang_thai=:cardStatus, dong_the_luc=:closedAt WHERE id_khach_hang=:customerId")
-                    .setParameter("cardStatus", "BI_KHOA".equals(status) ? "Ngừng hoạt động" : "Hoạt động")
-                    .setParameter("closedAt", "BI_KHOA".equals(status) ? java.time.LocalDateTime.now() : null)
-                    .setParameter("customerId", id).executeUpdate();
+            // Khóa tài khoản khách hàng không đồng nghĩa hủy thẻ hoặc tịch thu số dư.
             transaction.commit();
         } catch (NghiepVuException e) {
             if (transaction != null && transaction.isActive()) transaction.rollback();

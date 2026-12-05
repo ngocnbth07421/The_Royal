@@ -1,6 +1,8 @@
 package entity;
 
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -33,6 +35,13 @@ public class DanhGia {
     private Boolean biAn;
     @Column(name = "ly_do_an")
     private String lyDoAn;
+    @Column(name = "thoi_gian_danh_gia", nullable = false)
+    private LocalDateTime thoiGianDanhGia;
+
+    @Transient
+    public String getNgayDanhGiaHienThi() {
+        return thoiGianDanhGia == null ? "" : thoiGianDanhGia.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+    }
 
     public Phong getPhong() { return phong; }
     public void setPhong(Phong phong) { this.phong = phong; }

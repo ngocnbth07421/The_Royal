@@ -119,12 +119,20 @@ public class DanhGiaServlet extends HttpServlet {
         dg.setLyDoAn(lyDoAn);
 
         DanhGiaRepository.add(dg);
-        resp.sendRedirect(req.getContextPath() + "/quan-ly-danh-gia/view");
+        resp.sendRedirect(req.getContextPath() + "/quan-ly-phong/detail?id=" + idPhong + "&review=success");
     }
 
     private void showAddForm(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        req.setAttribute("listPhong", DanhGiaRepository.getAllPhong());
-        req.setAttribute("listkhach_hang", DanhGiaRepository.getAllKhachHang());
+        KhachHang customer = (KhachHang) req.getSession().getAttribute("currentKhachHang");
+        String roomParam = req.getParameter("idPhong");
+        Long roomId;
+        try { roomId = Long.valueOf(roomParam); }
+        catch (Exception e) { resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "Thiếu phòng cần đánh giá."); return; }
+        if (customer == null || !DanhGiaRepository.coLichSuTraPhong(customer.getId(), roomId)) {
+            resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Chỉ khách đã check-out phòng này mới được đánh giá.");
+            return;
+        }
+        req.setAttribute("idPhong", roomId);
         req.getRequestDispatcher("/quan-ly-danh-gia/add.jsp").forward(req, resp);
     }
 
@@ -146,8 +154,14 @@ public class DanhGiaServlet extends HttpServlet {
                 resp.sendRedirect(req.getContextPath() + "/quan-ly-danh-gia/view");
             }
         } catch (Exception e) {
-            util.FlashMessage.loi(req, "Thao tác đánh giá thất bại (mỗi đơn đặt phòng chỉ có 1 đánh giá).");
-            resp.sendRedirect(req.getContextPath() + "/quan-ly-danh-gia/view");
+            String message = e.getMessage();
+            if (message == null || message.isBlank()) message = "Thao tác đánh giá thất bại.";
+            util.FlashMessage.loi(req, message);
+            String roomId = req.getParameter("idPhong");
+            if (dg.contains("add") && roomId != null && roomId.matches("\\d+"))
+                resp.sendRedirect(req.getContextPath() + "/quan-ly-phong/detail?id=" + roomId);
+            else
+                resp.sendRedirect(req.getContextPath() + "/quan-ly-danh-gia/view");
         }
     }
 

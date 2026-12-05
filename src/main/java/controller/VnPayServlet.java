@@ -50,6 +50,23 @@ public class VnPayServlet extends HttpServlet {
 
         Long idDatPhong = RequestUtil.soLong(req, "idDatPhong");
         try {
+            Long cardId = RequestUtil.soLong(req, "idTheThanhVien");
+            if (cardId != null) {
+                if (!customer || !payments.laTheCuaKhach(cardId,
+                        ((entity.KhachHang) session.getAttribute("currentKhachHang")).getId()))
+                    throw new NghiepVuException("Bạn chỉ có thể nạp tiền vào thẻ thành viên của tài khoản mình.");
+                BigDecimal amount;
+                try { amount = new BigDecimal(req.getParameter("soTienNap")); }
+                catch (RuntimeException e) { throw new NghiepVuException("Số tiền nạp không hợp lệ."); }
+                VnPayConfig config = VnPayConfig.load();
+                config.validate();
+                Long paymentId = payments.taoGiaoDichNapTheVnPay(cardId,
+                        ((entity.KhachHang) session.getAttribute("currentKhachHang")).getId(), amount);
+                ThanhToan payment = payments.findById(paymentId);
+                if (payment == null) throw new NghiepVuException("Không tải được giao dịch nạp thẻ vừa tạo.");
+                resp.sendRedirect(createPaymentUrl(req, config, payment));
+                return;
+            }
             if (idDatPhong == null) throw new NghiepVuException("Thiếu mã đơn đặt phòng.");
             if (customer && !new repository.DatPhongRepository().laDonCuaKhachHang(idDatPhong,
                     ((entity.KhachHang) session.getAttribute("currentKhachHang")).getId()))
@@ -96,7 +113,9 @@ public class VnPayServlet extends HttpServlet {
         fields.put("vnp_Amount", payment.getTienThanhToan().multiply(BigDecimal.valueOf(100)).toBigIntegerExact().toString());
         fields.put("vnp_CurrCode", "VND");
         fields.put("vnp_TxnRef", payment.getId().toString());
-        fields.put("vnp_OrderInfo", "Thanh toan VNP-" + payment.getId() + " don " + payment.getDatPhong().getMaDatPhong());
+        fields.put("vnp_OrderInfo", payment.getDatPhong() == null
+                ? "Nap the thanh vien CARD-" + payment.getTheThanhVien().getId()
+                : "Thanh toan VNP-" + payment.getId() + " don " + payment.getDatPhong().getMaDatPhong());
         fields.put("vnp_OrderType", "other");
         fields.put("vnp_Locale", "vn");
         fields.put("vnp_ReturnUrl", config.returnUrl());
@@ -178,8 +197,11 @@ public class VnPayServlet extends HttpServlet {
     }
 
     private void redirectToBooking(HttpServletRequest req, HttpServletResponse resp, Long id) throws IOException {
-        resp.sendRedirect(req.getContextPath() + (id == null
-                ? "/dat-phong" : "/dat-phong?action=chiTiet&id=" + id));
+        if (req.getParameter("idTheThanhVien") != null) {
+            resp.sendRedirect(req.getContextPath() + "/khach-hang#the-thanh-vien");
+            return;
+        }
+        resp.sendRedirect(req.getContextPath() + (id == null ? "/dat-phong" : "/dat-phong?action=chiTiet&id=" + id));
     }
 
     private String json(String value) {

@@ -87,8 +87,9 @@
             <div class="calc-row"><span>Tiền phòng</span><span><fmt:formatNumber value="${datPhong.tienPhong}" groupingUsed="true"/> ₫</span></div>
             <div class="calc-row"><span>Giảm giá</span><span>- <fmt:formatNumber value="${datPhong.giamGia}" groupingUsed="true"/> ₫</span></div>
             <div class="calc-row"><span>Phí dịch vụ</span><span><fmt:formatNumber value="${datPhong.phiDichVu}" groupingUsed="true"/> ₫</span></div>
-            <div class="calc-row total"><span>Tổng tiền</span><strong><fmt:formatNumber value="${datPhong.tongTien}" groupingUsed="true"/> ₫</strong></div>
-            <div class="calc-row"><span>Tiền cọc</span><span><fmt:formatNumber value="${datPhong.tienCoc}" groupingUsed="true"/> ₫</span></div>
+            <div class="calc-row"><span>Đã thanh toán (gồm tiền cọc)</span><span><fmt:formatNumber value="${datPhong.tienCoc}" groupingUsed="true"/> ₫</span></div>
+            <div class="calc-row"><span>Còn phải thanh toán</span><span><fmt:formatNumber value="${datPhong.tienThanhToan}" groupingUsed="true"/> ₫</span></div>
+            <div class="calc-row total"><span>Tổng tiền đơn (đã thanh toán + còn phải trả)</span><strong><fmt:formatNumber value="${datPhong.tienCoc + datPhong.tienThanhToan}" groupingUsed="true"/> ₫</strong></div>
         </div>
         <c:if test="${coTheThanhToanCoc}">
             <form class="panel payment-panel" method="post" action="${ctx}/vnpay/create">

@@ -1,7 +1,5 @@
 package controller;
 
-import entity.GiaoDichQuy;
-import entity.TaiKhoanTaiChinh;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -13,6 +11,7 @@ import util.RequestUtil;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.YearMonth;
 
 @WebServlet("/quan-ly-tai-chinh")
 public class QuanLyTaiChinhServlet extends HttpServlet {
@@ -29,8 +28,25 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
     @Override protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         if (!allowed(req, resp)) return;
         FlashMessage.nap(req);
-        req.setAttribute("taiKhoanTaiChinh", repository.layTaiKhoan());
-        req.setAttribute("giaoDichQuy", repository.layGiaoDich());
+        try {
+            repository.tuDongTongKetDoanhThuThangDaDong();
+            YearMonth month = parseMonth(req.getParameter("thang"));
+            req.setAttribute("thangBaoCao", month.toString());
+            req.setAttribute("doanhThuThang", repository.layDoanhThuThang(month));
+            req.setAttribute("chiPhiThuCongThang", repository.layChiPhiThuCongThang(month));
+            req.setAttribute("luongDaXacNhanThang", repository.layLuongDaXacNhanThang(month));
+            req.setAttribute("bangLuongThang", repository.layBangLuongThang(month));
+        } catch (java.time.format.DateTimeParseException e) {
+            YearMonth month = YearMonth.now();
+            req.setAttribute("thangBaoCao", month.toString());
+            req.setAttribute("doanhThuThang", repository.layDoanhThuThang(month));
+            req.setAttribute("chiPhiThuCongThang", repository.layChiPhiThuCongThang(month));
+            req.setAttribute("luongDaXacNhanThang", repository.layLuongDaXacNhanThang(month));
+            req.setAttribute("bangLuongThang", repository.layBangLuongThang(month));
+        }
+        req.setAttribute("danhMucThuChi", repository.layDanhMucChiPhiNhapTay());
+        req.setAttribute("giaoDichThuChi", repository.layGiaoDich());
+        req.setAttribute("thongKeThanhToan", repository.layThongKeThanhToan());
         req.getRequestDispatcher("/quan-ly-tai-chinh/view.jsp").forward(req, resp);
     }
 
@@ -39,30 +55,27 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
         if (!allowed(req, resp)) return;
         try {
             String action = RequestUtil.chuoi(req, "action");
-            if ("taoTaiKhoan".equals(action)) {
-                TaiKhoanTaiChinh a = new TaiKhoanTaiChinh();
-                a.setTenTaiKhoan(RequestUtil.chuoi(req, "tenTaiKhoan"));
-                a.setLoaiTaiKhoan("NGAN_HANG");
-                a.setTenNganHang(RequestUtil.chuoi(req, "tenNganHang"));
-                a.setSoTaiKhoan(RequestUtil.chuoi(req, "soTaiKhoan"));
-                a.setSoDuDauKy(new BigDecimal(RequestUtil.chuoi(req, "soDuDauKy")));
-                repository.taoTaiKhoan(a);
-                FlashMessage.thanhCong(req, "Đã thêm tài khoản ngân hàng.");
-            } else if ("ghiNhan".equals(action)) {
-                Long id = RequestUtil.soLong(req, "idTaiKhoan");
+            if ("ghiNhanChiPhi".equals(action)) {
+                Long id = RequestUtil.soLong(req, "idDanhMuc");
                 BigDecimal amount = new BigDecimal(RequestUtil.chuoi(req, "soTien"));
-                repository.ghiNhan(id, RequestUtil.chuoi(req, "loaiGiaoDich"), amount, RequestUtil.chuoi(req, "ghiChu"));
-                FlashMessage.thanhCong(req, "Đã ghi nhận khoản thu chi.");
-            } else if ("doiTrangThai".equals(action)) {
-                repository.doiTrangThai(RequestUtil.soLong(req, "id"), RequestUtil.chuoi(req, "trangThai"));
-                FlashMessage.thanhCong(req, "Đã cập nhật trạng thái tài khoản.");
+                YearMonth month = YearMonth.parse(RequestUtil.chuoi(req, "thang"));
+                boolean updated = repository.ghiNhanChiPhi(id, month, amount, RequestUtil.chuoi(req, "ghiChu"));
+                FlashMessage.thanhCong(req, updated
+                        ? "Đã cập nhật tổng chi phí tháng cho danh mục này."
+                        : "Đã ghi nhận khoản chi phí theo tháng.");
             } else throw new NghiepVuException("Thao tác không hợp lệ.");
         } catch (NghiepVuException | NumberFormatException e) {
             FlashMessage.loi(req, e instanceof NghiepVuException ? e.getMessage() : "Số tiền hoặc số dư không hợp lệ.");
+        } catch (java.time.format.DateTimeParseException e) {
+            FlashMessage.loi(req, "Vui lòng chọn tháng hợp lệ.");
         } catch (RuntimeException e) {
             log("Không ghi được thông tin tài chính", e);
             FlashMessage.loi(req, "Không ghi được thông tin. Kiểm tra kết nối cơ sở dữ liệu và thử lại.");
         }
         resp.sendRedirect(req.getContextPath() + "/quan-ly-tai-chinh");
+    }
+
+    private YearMonth parseMonth(String value) {
+        return value == null || value.isBlank() ? YearMonth.now() : YearMonth.parse(value);
     }
 }

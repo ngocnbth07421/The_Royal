@@ -42,7 +42,7 @@ public class HomeServlet extends HttpServlet {
         resp.setDateHeader("Expires", 0);
 
         HttpSession session = req.getSession(false);
-        if (session == null || session.getAttribute("currentUser") == null) {
+        if (!laNhanVienDaDangNhap(session)) {
             resp.sendRedirect(req.getContextPath() + "/index.jsp?msg=require_login");
             return;
         }
@@ -245,7 +245,7 @@ public class HomeServlet extends HttpServlet {
         resp.setCharacterEncoding("UTF-8");
 
         HttpSession session = req.getSession(false);
-        if (session == null || session.getAttribute("currentUser") == null) {
+        if (!laNhanVienDaDangNhap(session)) {
             resp.sendRedirect(req.getContextPath() + "/index.jsp?msg=require_login");
             return;
         }
@@ -299,6 +299,16 @@ public class HomeServlet extends HttpServlet {
 
         Object employeeValue = session == null ? null : session.getAttribute("currentUser");
         return employeeValue instanceof NhanVien employee && laVaiTroDatPhongNhanh(employee.getVaiTro());
+    }
+
+    private boolean laNhanVienDaDangNhap(HttpSession session) {
+        if (session == null) return false;
+        Object account = session.getAttribute("currentNguoiDung");
+        Object roleValue = session.getAttribute("currentRole");
+        VaiTro role = roleValue instanceof VaiTro currentRole ? currentRole :
+                account instanceof NguoiDung user ? user.getVaiTro() : null;
+        if (!(account instanceof NguoiDung) || role == null || role.getMaVaiTro() == null) return false;
+        return !"KHACH_HANG".equalsIgnoreCase(role.getMaVaiTro());
     }
 
     private boolean laVaiTroDatPhongNhanh(VaiTro role) {

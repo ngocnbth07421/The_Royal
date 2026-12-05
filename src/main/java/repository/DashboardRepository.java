@@ -116,9 +116,9 @@ public class DashboardRepository {
             stats.put("totalServices", count(session, "select count(d.id_dich_vu) from DichVu d"));
             stats.put("serviceUses", count(session, "select count(s.id_su_dung_dich_vu) from SuDungDichVu s"));
             stats.put("successfulPayments", count(session,
-                    "select count(tt.id) from ThanhToan tt where tt.trangThai in ('Thành công', 'THANH_CONG')"));
+                    "select count(tt.id) from ThanhToan tt where tt.datPhong is not null and tt.trangThai in ('Thành công', 'THANH_CONG')"));
             stats.put("revenueCollected", sum(session,
-                    "select sum(tt.tienThanhToan) from ThanhToan tt where tt.trangThai in ('Thành công', 'THANH_CONG')"));
+                    "select sum(tt.tienThanhToan) from ThanhToan tt where tt.datPhong is not null and tt.trangThai in ('Thành công', 'THANH_CONG')"));
             stats.put("activeMemberCards", count(session,
                     "select count(t.id) from TheThanhVien t where t.trangThai in ('Hoạt động', 'HOAT_DONG')"));
             stats.put("memberBalance", sum(session,

@@ -37,6 +37,7 @@
                                 <tr><th>Số dư:</th><td class="text-danger fw-bold"><fmt:formatNumber value="${theThanhVien.soDu}" type="number"/> đ</td></tr>
                                 <tr><th>Trạng thái:</th><td>${theThanhVien.trangThai}</td></tr>
                             </table>
+                            <c:if test="${theThanhVien.trangThai == 'Hoạt động'}"><form method="post" action="${pageContext.request.contextPath}/quan-ly-khach-hang/cancel-card" onsubmit="return confirm('Quản lý xác nhận hủy thẻ và chi trả toàn bộ số dư hiện tại bằng tiền mặt?');"><input type="hidden" name="id" value="${kh.id}"><input type="hidden" name="xacNhanQuanLy" value="true"><button class="btn btn-outline-danger" type="submit">Xác nhận hủy thẻ và chi trả số dư</button></form></c:if>
                         </c:when>
                         <c:otherwise><p class="text-muted">Khách hàng chưa có thẻ thành viên.</p></c:otherwise>
                     </c:choose>

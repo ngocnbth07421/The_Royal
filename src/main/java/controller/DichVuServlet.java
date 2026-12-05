@@ -58,8 +58,11 @@ public class DichVuServlet extends HttpServlet {
         req.setAttribute("listServiceCoupons", maGiamGiaRepository.findCurrentlyUsable());
     }
 
-    private BigDecimal calculateServiceDiscount(Long couponId, BigDecimal subtotal) {
-        if (couponId == null || couponId == 0) return BigDecimal.ZERO;
+    private BigDecimal calculateServiceDiscount(Long couponId, BigDecimal subtotal, Long idKhachHang) {
+        int tierPercent = new repository.HangThanhVienRepository().phanTramGiamDichVuCuaKhach(idKhachHang);
+        BigDecimal tierDiscount = subtotal.multiply(BigDecimal.valueOf(tierPercent))
+                .divide(BigDecimal.valueOf(100), 0, java.math.RoundingMode.HALF_UP);
+        if (couponId == null || couponId == 0) return tierDiscount.min(subtotal);
         MaGiamGia coupon = maGiamGiaRepository.findById(couponId);
         if (coupon == null || coupon.getSoLuotConDung() == null || coupon.getSoLuotConDung() <= 0
                 || coupon.getBatDauLuc().isAfter(LocalDateTime.now())
@@ -67,11 +70,12 @@ public class DichVuServlet extends HttpServlet {
                 || !("Hoạt động".equalsIgnoreCase(coupon.getTrangThai()) || "HOAT_DONG".equalsIgnoreCase(coupon.getTrangThai()))) {
             throw new IllegalArgumentException("Mã giảm giá không còn hiệu lực.");
         }
-        BigDecimal discount = coupon.getLoaiGiamGia().toUpperCase().contains("PHAN_TRAM")
+        BigDecimal couponDiscount = coupon.getLoaiGiamGia().toUpperCase().contains("PHAN_TRAM")
                 || coupon.getLoaiGiamGia().toLowerCase().contains("phần trăm")
-                ? subtotal.multiply(coupon.getGiaTri()).divide(new BigDecimal("100"), 0, java.math.RoundingMode.DOWN)
+                ? subtotal.multiply(coupon.getGiaTri()).divide(new BigDecimal("100"), 0, java.math.RoundingMode.HALF_UP)
                 : coupon.getGiaTri();
-        return discount.min(subtotal).max(BigDecimal.ZERO);
+        // Quyền lợi hạng và mã ưu đãi không cộng dồn; chỉ lấy mức giảm cao hơn.
+        return tierDiscount.max(couponDiscount).min(subtotal).max(BigDecimal.ZERO);
     }
 
     private void showPage(HttpServletRequest req,
@@ -395,6 +399,7 @@ public class DichVuServlet extends HttpServlet {
         usage.setId_dich_vu(serviceId);
         usage.setSo_luong(quantity);
         usage.setThanh_tien(subtotal);
-        usage.setTien_giam_gia(calculateServiceDiscount(couponId, subtotal));
+        usage.setTien_giam_gia(calculateServiceDiscount(couponId, subtotal,
+                bookingRoom.getDatPhong().getKhachHang().getId()));
     }
 }

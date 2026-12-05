@@ -24,8 +24,8 @@
     <form class="card shadow-sm mb-4" method="get" action="${pageContext.request.contextPath}/thanh-toan">
         <div class="card-body row g-2 align-items-end">
             <div class="col-md-4">
-                <label class="form-label fw-bold">Mã đặt phòng</label>
-                <input type="text" class="form-control" name="tuKhoa" value="<c:out value='${tuKhoa}'/>" placeholder="VD: DP2026001">
+                <label class="form-label fw-bold">Mã đặt phòng / mã QR thẻ</label>
+                <input type="text" class="form-control" name="tuKhoa" value="<c:out value='${tuKhoa}'/>" placeholder="VD: DP2026001 hoặc mã QR">
             </div>
             <div class="col-md-3">
                 <label class="form-label fw-bold">Phương thức</label>
@@ -89,9 +89,12 @@
                         <select class="form-select" name="idTheThanhVien">
                             <option value="">-- Chọn thẻ --</option>
                             <c:forEach var="ttv" items="${dsTheThanhVien}">
-                                <option value="${ttv.id}">QR: ${ttv.maQr} - Số dư: <fmt:formatNumber value="${ttv.soDu}" type="number"/> đ</option>
+                                <option value="${ttv.id}" data-qr="${ttv.maQr}">QR: ${ttv.maQr} - Số dư: <fmt:formatNumber value="${ttv.soDu}" type="number"/> đ</option>
                             </c:forEach>
                         </select>
+                        <button type="button" class="btn btn-outline-secondary btn-sm mt-2" id="scanMemberCard">Quét QR bằng camera</button>
+                        <video id="memberCardCamera" class="mt-2" style="display:none;width:100%;max-width:320px;border-radius:12px" playsinline></video>
+                        <small id="memberCardScanMessage" class="d-block text-muted mt-1"></small>
                     </div>
                     <div class="col-md-4 mb-3">
                         <label class="form-label fw-bold">Trạng thái</label>
@@ -134,7 +137,13 @@
                     <c:forEach var="tt" items="${dsThanhToan}">
                         <tr>
                             <td>${tt.id}</td>
-                            <td class="fw-bold">${tt.datPhong.maDatPhong}</td>
+                            <td class="fw-bold">
+                                <c:choose>
+                                    <c:when test="${not empty tt.datPhong}">${tt.datPhong.maDatPhong}</c:when>
+                                    <c:when test="${not empty tt.theThanhVien}">Thẻ ${tt.theThanhVien.maQr}</c:when>
+                                    <c:otherwise>—</c:otherwise>
+                                </c:choose>
+                            </td>
                             <td>${tt.phuongThucThanhToan}</td>
                             <td class="text-danger fw-bold"><fmt:formatNumber value="${tt.tienThanhToan}" type="number"/> đ</td>
                             <td>
@@ -180,5 +189,33 @@
         var pt = document.getElementById('phuongThuc').value;
         document.getElementById('theThanhVienDiv').style.display = (pt === 'Thẻ') ? 'block' : 'none';
     }
+    (function () {
+        var button = document.getElementById('scanMemberCard');
+        if (!button) return;
+        button.addEventListener('click', async function () {
+            var video = document.getElementById('memberCardCamera');
+            var message = document.getElementById('memberCardScanMessage');
+            if (!('BarcodeDetector' in window)) { message.textContent = 'Trình duyệt này chưa hỗ trợ quét QR bằng camera.'; return; }
+            try {
+                var detector = new BarcodeDetector({ formats: ['qr_code'] });
+                var stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                video.srcObject = stream; video.style.display = 'block'; await video.play();
+                message.textContent = 'Đưa mã QR thẻ vào khung hình.';
+                var scan = async function () {
+                    if (!video.srcObject) return;
+                    var codes = await detector.detect(video);
+                    if (codes.length) {
+                        var option = Array.from(document.querySelector('[name="idTheThanhVien"]').options).find(function (item) { return item.dataset.qr === codes[0].rawValue; });
+                        if (option) { option.selected = true; message.textContent = 'Đã nhận diện thẻ thành viên.'; }
+                        else message.textContent = 'Mã QR này chưa có thẻ hoạt động trong danh sách.';
+                        video.srcObject.getTracks().forEach(function (track) { track.stop(); }); video.srcObject = null; video.style.display = 'none';
+                        return;
+                    }
+                    requestAnimationFrame(scan);
+                };
+                scan();
+            } catch (error) { message.textContent = 'Không mở được camera. Hãy cấp quyền camera cho trang web.'; }
+        });
+    })();
 </script>
 <%@ include file="/layout/footer.jspf" %>

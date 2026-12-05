@@ -46,4 +46,13 @@ public class BangLuong {
 
     @Column(name = "trang_thai", length = 25, nullable = false)
     private String trangThai = CHO_CAP_NHAT;
+
+    @PrePersist
+    @PreUpdate
+    private void tinhLuongTong() {
+        BigDecimal base = luongCoBan == null ? BigDecimal.ZERO : luongCoBan;
+        BigDecimal allowance = phuCap == null ? BigDecimal.ZERO : phuCap;
+        BigDecimal deduction = khauTru == null ? BigDecimal.ZERO : khauTru;
+        luongTong = base.add(allowance).subtract(deduction);
+    }
 }

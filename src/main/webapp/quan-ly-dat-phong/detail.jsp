@@ -162,13 +162,14 @@
             <div class="calc-row"><span>Giảm giá</span><span>- <fmt:formatNumber value="${datPhong.giamGia}" groupingUsed="true"/> ₫</span></div>
             <div class="calc-row"><span>Phụ thu trẻ em / dịch vụ đặt trước</span><span><fmt:formatNumber value="${phiDichVuKhac}" groupingUsed="true"/> ₫</span></div>
             <c:if test="${phuThuThoiGian gt 0}"><div class="calc-row"><span>Phụ thu nhận/trả phòng sớm hoặc muộn</span><span><fmt:formatNumber value="${phuThuThoiGian}" groupingUsed="true"/> ₫</span></div></c:if>
-            <div class="calc-row total"><span>Tổng tiền</span><strong><fmt:formatNumber value="${datPhong.tongTien}" groupingUsed="true"/> ₫</strong></div>
-            <div class="calc-row"><span>Tiền cọc</span><span><fmt:formatNumber value="${datPhong.tienCoc}" groupingUsed="true"/> ₫</span></div>
-            <p class="field-hint">Không cộng VAT 10%; tiền cọc và các khoản đã thanh toán sẽ được trừ trên hóa đơn. Check-in tiêu chuẩn 14:00, check-out tiêu chuẩn 12:00.</p>
+            <div class="calc-row"><span>Đã thanh toán (gồm tiền cọc)</span><span><fmt:formatNumber value="${datPhong.tienCoc}" groupingUsed="true"/> ₫</span></div>
+            <div class="calc-row"><span>Còn phải thanh toán</span><span><fmt:formatNumber value="${datPhong.tienThanhToan}" groupingUsed="true"/> ₫</span></div>
+            <div class="calc-row total"><span>Tổng tiền đơn (đã thanh toán + còn phải trả)</span><strong><fmt:formatNumber value="${datPhong.tienCoc + datPhong.tienThanhToan}" groupingUsed="true"/> ₫</strong></div>
+            <p class="field-hint">Không cộng VAT 10%. Check-in tiêu chuẩn 14:00, check-out tiêu chuẩn 12:00.</p>
         </div>
         <c:if test="${datPhong.trangThai eq 'Khách đang ở'}">
             <a class="btn btn-primary" href="${ctx}/hoa-don?id=${datPhong.id}"><i class='bx bx-receipt'></i> Lập / xem hóa đơn trước checkout</a>
-            <p class="payment-guidance">Check-out chỉ thực hiện được sau khi lập hóa đơn và thanh toán đủ số dư của đơn.</p>
+            <p class="payment-guidance">Check-out thực hiện được khi số tiền còn phải thanh toán bằng 0.</p>
         </c:if>
         <c:if test="${datPhong.trangThai eq 'Chưa xác nhận'}">
             <p class="payment-guidance is-pending">Đơn đang chờ xác nhận. Cần thanh toán đủ tiền cọc trước hạn hiển thị để hệ thống xác nhận đơn và mở check-in.</p>

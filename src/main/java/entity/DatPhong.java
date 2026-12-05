@@ -156,8 +156,9 @@ public class DatPhong {
     public void setGiamGia(BigDecimal v) { this.giamGia = v; }
     public BigDecimal getPhiDichVu() { return phiDichVu; }
     public void setPhiDichVu(BigDecimal v) { this.phiDichVu = v; }
-    /** Total booking amount before later stay-service usage, always excluding VAT. */
+    /** Total booking amount, including recorded services and fees, always excluding VAT. */
     public BigDecimal getTongTien() {
+        if (tongTien != null) return tongTien;
         BigDecimal room = tienPhong == null ? BigDecimal.ZERO : tienPhong;
         BigDecimal discount = giamGia == null ? BigDecimal.ZERO : giamGia;
         BigDecimal fees = phiDichVu == null ? BigDecimal.ZERO : phiDichVu;
@@ -167,6 +168,12 @@ public class DatPhong {
     public void setTongTien(BigDecimal v) { this.tongTien = v; }
     public BigDecimal getTienCoc() { return tienCoc; }
     public void setTienCoc(BigDecimal v) { this.tienCoc = v; }
+    /** Required 30% deposit, derived from room charges; tien_coc stores collected payments. */
+    @Transient
+    public BigDecimal getTienCocYeuCau() {
+        BigDecimal room = tienPhong == null ? BigDecimal.ZERO : tienPhong;
+        return room.multiply(new BigDecimal("0.30")).setScale(0, java.math.RoundingMode.HALF_UP);
+    }
     public BigDecimal getTienThanhToan() { return tienThanhToan; }
     public void setTienThanhToan(BigDecimal v) { this.tienThanhToan = v; }
     public List<DatPhongChiTiet> getChiTiet() { return chiTiet; }
