@@ -13,7 +13,7 @@
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <header class="site-header"><a class="brand" href="${ctx}/khach-hang"><img src="${ctx}/assets/logo-royal.png" alt=""><span><b>THE ROYAL</b><small>HOTEL & RESORT</small></span></a>
     <nav><a href="#phong">Phòng nghỉ</a><a href="#trai-nghiem">Trải nghiệm</a><a href="#lien-he">Liên hệ</a></nav>
-    <div class="header-actions"><c:choose><c:when test="${isCustomer}"><a class="btn btn-outline" href="#don-cua-toi">Đơn của tôi</a><a class="btn btn-outline" href="${ctx}/logout">Đăng xuất</a></c:when><c:otherwise><a class="btn btn-outline" href="${ctx}/index.jsp">Đăng nhập</a><a class="btn btn-gold" href="${ctx}/index.jsp?modal=register">Tạo tài khoản</a></c:otherwise></c:choose></div>
+    <div class="header-actions"><c:choose><c:when test="${isCustomer}"><a class="btn btn-outline" href="#the-thanh-vien">Thẻ hội viên / Nạp tiền</a><a class="btn btn-outline" href="#don-cua-toi">Đơn của tôi</a><a class="btn btn-outline" href="${ctx}/logout">Đăng xuất</a></c:when><c:otherwise><a class="btn btn-outline" href="${ctx}/index.jsp">Đăng nhập</a><a class="btn btn-gold" href="${ctx}/index.jsp?modal=register">Tạo tài khoản</a></c:otherwise></c:choose></div>
 </header>
 <main>
     <c:if test="${not empty thongBao}"><div class="site-notice"><c:out value="${thongBao}"/></div></c:if><c:if test="${not empty loi}"><div class="site-notice site-error"><c:out value="${loi}"/></div></c:if>

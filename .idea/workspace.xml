@@ -11,49 +11,9 @@
   <component name="ChangeListManager">
     <list default="true" id="219e690d-f5b9-434e-90a3-d8112b6539cd" name="Default Changelist" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/controller/CustomerPortalServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/CustomerPortalServlet.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/controller/DanhGiaServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/DanhGiaServlet.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/controller/DashboardServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/DashboardServlet.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/controller/DatPhongServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/DatPhongServlet.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/controller/DichVuServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/DichVuServlet.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/controller/HomeServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/HomeServlet.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/controller/KhachHangServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/KhachHangServlet.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/controller/PhongServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/PhongServlet.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/controller/QuanLyTaiChinhServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/QuanLyTaiChinhServlet.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/controller/VnPayServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/VnPayServlet.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/entity/BangLuong.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/entity/BangLuong.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/entity/BangThuChi.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/entity/BangThuChi.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/entity/DanhGia.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/entity/DanhGia.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/entity/DatPhong.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/entity/DatPhong.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/entity/GiaoDichQuy.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/entity/HoaDon.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/entity/HoaDon.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/entity/TaiKhoanTaiChinh.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/entity/ThanhToan.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/entity/ThanhToan.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/repository/DanhGiaRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/DanhGiaRepository.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/repository/DashboardRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/DashboardRepository.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/repository/DatPhongRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/DatPhongRepository.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/repository/HangThanhVienRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/HangThanhVienRepository.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/repository/HoaDonRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/HoaDonRepository.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/repository/KhachHangRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/KhachHangRepository.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/repository/QuanLyTaiChinhRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/QuanLyTaiChinhRepository.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/repository/SuDungDichVuRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/SuDungDichVuRepository.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/repository/ThanhToanRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/ThanhToanRepository.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/util/HibernateConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/util/HibernateConfig.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/util/HibernateLifecycleListener.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/util/HibernateLifecycleListener.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/util/SupabaseDataSource.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/util/SupabaseDataSource.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/util/SupabaseSyncService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/util/SupabaseSyncService.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/the_royal_sqlserver.sql" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/the_royal_sqlserver.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/controller/ThanhToanServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/ThanhToanServlet.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/webapp/khach-hang/index.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/khach-hang/index.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/layout/sidebar.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/layout/sidebar.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-danh-gia/add.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-danh-gia/add.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-danh-gia/view.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-danh-gia/view.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-dat-phong/chi-tiet.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-dat-phong/chi-tiet.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-dat-phong/detail.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-dat-phong/detail.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-khach-hang/detail.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-khach-hang/detail.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-phong/detail.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-phong/detail.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-tai-chinh/view.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-tai-chinh/view.jsp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-thanh-toan/view.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-thanh-toan/view.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/vnpay-result.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/vnpay-result.jsp" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -188,24 +148,24 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "Database Script.the_royal_sqlserver.sql.executor": "Run",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "Tomcat Server.Tomcat 10.1.611.executor": "Run",
-    "git-widget-placeholder": "temp",
-    "kotlin-language-version-configured": "true",
-    "node.js.detected.package.eslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "project.structure.last.edited": "Modules",
-    "project.structure.proportion": "0.0",
-    "project.structure.side.proportion": "0.2",
-    "settings.editor.selected.configurable": "configurable.group.appearance"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;Database Script.the_royal_sqlserver.sql.executor&quot;: &quot;Run&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;Tomcat Server.Tomcat 10.1.611.executor&quot;: &quot;Run&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;temp&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;project.structure.last.edited&quot;: &quot;SDKs&quot;,
+    &quot;project.structure.proportion&quot;: &quot;0.0&quot;,
+    &quot;project.structure.side.proportion&quot;: &quot;0.2&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;configurable.group.appearance&quot;
   }
-}]]></component>
+}</component>
   <component name="RunManager" selected="Unknown.Tomcat 10.1.611280908865">
     <configuration name="the_royal_sqlserver.sql" type="DatabaseScript" editBeforeRun="true" temporary="true" nameIsGenerated="true">
       <script-file value="$PROJECT_DIR$/src/main/resources/the_royal_sqlserver.sql" />
