@@ -44,13 +44,14 @@
             background: #f7f9f8;
         }
         .content {
-            padding: 24px 32px 48px;
+            width: 100%; min-width: 0; padding: 24px 32px 48px;
             flex: 1;
             max-width: 100%;
             box-sizing: border-box;
             overflow-x: hidden;
         }
         .room-function-card {
+            box-sizing: border-box; width: 100%; min-width: 0;
             background: #fff;
             border: 1px solid #e5ebe7;
             border-radius: 14px;
@@ -135,7 +136,7 @@
         }
         .view-ocean { background: #e0f7fa; color: #006064; border-color: #b2ebf2; }
         .view-city { background: #ede7f6; color: #4527a0; border-color: #d1c4e9; }
-        .view-mountain { background: #f1f8e9; color: #33691e; border-color: #dcedc8; }
+        .view-mountain { background: #f1f8e9; color: #33691e; border-color: #c5e1a5; }
         
         .action-btns {
             display: flex;
@@ -155,18 +156,29 @@
             transition: all 0.2s;
         }
         .action-btn-edit { width: auto; gap: 5px; font-size: 12px; font-weight: 600; }
-        .room-list-wrap { width: 100%; max-width: 100%; overflow: hidden; }
-        .room-list-table { width: 100%; min-width: 0 !important; table-layout: fixed; border-collapse: collapse; }
-        .room-list-table th, .room-list-table td { padding: 9px 8px !important; overflow-wrap: anywhere; white-space: normal; }
+        .room-list-wrap { width: 100%; max-width: 100%; overflow-x: auto; padding: 0 16px 14px; box-sizing: border-box; }
+        .room-list-table { width: 100%; min-width: 1240px !important; table-layout: fixed; border-collapse: collapse; }
+        .room-list-table th, .room-list-table td { padding: 10px 9px !important; overflow-wrap: anywhere; white-space: normal; }
+        .room-list-table td { vertical-align: middle; }
         .room-list-table th:nth-child(1) { width: 4%; }
         .room-list-table th:nth-child(2) { width: 8%; }
-        .room-list-table th:nth-child(3) { width: 18%; }
-        .room-list-table th:nth-child(4) { width: 24%; }
-        .room-list-table th:nth-child(5) { width: 10%; }
-        .room-list-table th:nth-child(6) { width: 14%; }
-        .room-list-table th:nth-child(7) { width: 9%; }
-        .room-list-table th:nth-child(8) { width: 13%; }
-        .room-list-table .action-btns { flex-wrap: wrap; justify-content: center; }
+        .room-list-table th:nth-child(3) { width: 15%; }
+        .room-list-table th:nth-child(4) { width: 19%; }
+        .room-list-table th:nth-child(5) { width: 8%; }
+        .room-list-table th:nth-child(6) { width: 16%; }
+        .room-list-table th:nth-child(7) { width: 12%; }
+        .room-list-table th:nth-child(8) { width: 18%; min-width: 190px; }
+        .room-list-table .action-btns { flex-wrap: nowrap; justify-content: center; }
+        .room-list-table td:last-child { overflow: visible; }
+        .room-list-table td:nth-child(6) { text-align: center; }
+        .room-list-table td:nth-child(7) { text-align: center; }
+        .view-pill { box-sizing:border-box; width:164px; height:40px; justify-content:center; font-size:13px; }
+        .room-status-pill { display:inline-flex; align-items:center; justify-content:center; width:120px; height:40px; box-sizing:border-box; padding:6px 10px; border:1px solid transparent; border-radius:999px; font-size:13px; line-height:1.2; font-weight:700; white-space:nowrap; }
+        .room-status-ready { background:#e8f5e9; color:#2e7d32; border-color:#c8e6c9; }
+        .room-status-hold { background:#f3e5f5; color:#7b1fa2; border-color:#e1bee7; }
+        .room-status-occupied { background:#e3f2fd; color:#1565c0; border-color:#bbdefb; }
+        .room-status-cleaning { background:#fff8e1; color:#a65b00; border-color:#ffe082; }
+        .room-status-maintain { background:#ffebee; color:#c62828; border-color:#ffcdd2; }
         .btn-view-detail { background: #f0f4f2; color: #557c56; }
         .btn-view-detail:hover { background: #557c56; color: #fff; }
         .btn-view-edit { background: #fff8e1; color: #f57f17; }
@@ -185,6 +197,28 @@
         }
         .alert-success { background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; }
         .alert-danger { background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; }
+        .room-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+        .room-toolbar h1 { margin:0; color:#17324d; font:700 22px Georgia,serif; }
+        .room-filter { display:grid; grid-template-columns:minmax(220px,2fr) repeat(5,minmax(125px,1fr)); gap:14px; padding:18px; margin-bottom:14px; border:1px solid #e5ebe7; border-radius:12px; background:#fff; align-items:start; }
+        .room-filter label { display:block; min-height:18px; margin-bottom:7px; color:#55645d; font-size:12px; font-weight:700; line-height:1.4; }
+        .room-price-range { grid-column:span 2; min-width:0; }
+        .room-price-values { display:flex; align-items:center; gap:8px; margin-bottom:4px; color:#34423a; font-size:12px; font-weight:700; }
+        .room-price-values output { flex:1; min-width:0; min-height:36px; display:flex; align-items:center; justify-content:flex-end; padding:6px 9px; border:1px solid #d4ddd7; border-radius:8px; background:#fff; text-align:right; white-space:nowrap; box-sizing:border-box; }
+        .room-price-slider { position:relative; height:20px; margin:0 10px; }
+        .room-price-track { position:absolute; top:7px; right:0; left:0; height:6px; border-radius:6px; background:#dce5df; }
+        .room-price-slider input[type="range"] { position:absolute; inset:0; width:100%; height:20px; margin:0; padding:0; border:0; outline:0; appearance:none; pointer-events:none; background:transparent; box-shadow:none; }
+        .room-price-slider input[type="range"]:focus { outline:0; box-shadow:none; }
+        .room-price-slider input[type="range"]::-webkit-slider-runnable-track,.room-price-slider input[type="range"]::-moz-range-track { height:5px; background:transparent; }
+        .room-price-slider input[type="range"]::-webkit-slider-thumb { width:18px; height:18px; margin-top:-6px; appearance:none; pointer-events:auto; border:2px solid #fff; border-radius:50%; background:#557c56; box-shadow:0 1px 5px #0003; cursor:pointer; }
+        .room-price-slider input[type="range"]::-moz-range-thumb { width:16px; height:16px; pointer-events:auto; border:2px solid #fff; border-radius:50%; background:#557c56; box-shadow:0 1px 5px #0003; cursor:pointer; }
+        .room-price-slider input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow:0 0 0 4px rgba(85,124,86,.2),0 1px 5px #0003; }
+        .room-price-slider input[type="range"]:focus-visible::-moz-range-thumb { box-shadow:0 0 0 4px rgba(85,124,86,.2),0 1px 5px #0003; }
+        .room-group-row td { padding:10px 12px!important; background:#f1f6f3; color:#416958; font-weight:700; }
+        .room-list-pager { display:flex; justify-content:flex-end; align-items:center; gap:8px; padding:0 16px 16px; color:#68766f; font-size:12px; }
+        .room-list-pager button,.room-list-pager select { padding:6px 9px; border:1px solid #d6dfda; border-radius:7px; background:#fff; color:#34423a; }
+        .room-list-pager button:disabled { opacity:.5; }
+        @media(max-width:1100px) { .room-filter { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+        @media(max-width:600px) { .room-filter { grid-template-columns:1fr; } .room-price-range { grid-column:span 1; } .room-toolbar { align-items:flex-start; flex-direction:column; } }
     </style>
 </head>
 
@@ -204,6 +238,10 @@
 
             <!-- Nội dung chính -->
             <section class="content" style="padding: 28px;">
+                <div class="room-toolbar">
+                    <h1>Quản lý phòng</h1>
+                    <a class="btn btn-primary" href="${pageContext.request.contextPath}/quan-ly-phong/add"><i class='bx bx-plus'></i> Tạo phòng mới</a>
+                </div>
                 <!-- Thông báo -->
                 <c:if test="${param.success == 'add'}">
                     <div class="alert-msg alert-success"><i class='bx bx-check-circle'></i> Thêm phòng mới thành công!</div>
@@ -220,88 +258,21 @@
                 <c:if test="${param.error == 'delete_failed'}">
                     <div class="alert-msg alert-danger"><i class='bx bx-error-circle'></i> Chưa thể thu hồi tiện nghi hoặc xóa phòng. Dữ liệu vẫn được giữ nguyên; vui lòng liên hệ quản lý để xử lý.</div>
                 </c:if>
-                <c:if test="${param.error == 'duplicate_maphong'}">
-                    <div class="alert-msg alert-danger"><i class='bx bx-error-circle'></i> Mã phòng đã tồn tại trên hệ thống. Vui lòng chọn mã khác!</div>
-                </c:if>
-
-                <!-- CARD 1: FORM THÊM PHÒNG MỚI -->
-                <div class="room-function-card" style="padding: 22px; margin-bottom: 20px;">
-                    <div class="card-header" style="border-bottom: 1px solid #eef2ef; padding-bottom: 14px; margin-bottom: 18px;">
-                        <h3 style="font-size: 16px; font-weight: 700; color: #222831; display: flex; align-items: center; gap: 8px;">
-                            <i class='bx bx-plus-circle' style="color: #557c56; font-size: 20px;"></i> Thêm Phòng Mới Vào Hệ Thống
-                        </h3>
-                    </div>
-
-                    <form action="${pageContext.request.contextPath}/quan-ly-phong/add" method="post">
-                        <div class="form-grid">
-                            <div class="form-group">
-                                <label>Mã phòng <span style="color:red">*</span></label>
-                                <input type="text" name="maPhong" class="form-control" placeholder="VD: CL-0101, WN-0205..." required>
-                            </div>
-
-                            <div class="form-group">
-                                <label>Tòa nhà & Tầng <span style="color:red">*</span></label>
-                                <select name="idTang" class="form-control" required>
-                                    <c:forEach items="${listTang}" var="tang">
-                                        <c:set var="tNha" value="${mapToaNha[tang.idToaNha]}" />
-                                        <option value="${tang.idTang}">
-                                            Tòa ${tNha != null ? tNha.ten : 'Chung'} — Tầng ${tang.soTang}
-                                        </option>
-                                    </c:forEach>
-                                </select>
-                            </div>
-
-                            <div class="form-group">
-                                <label>Hạng & Loại phòng <span style="color:red">*</span></label>
-                                <select name="idLoaiPhong" class="form-control" required>
-                                    <c:forEach items="${listLoaiPhong}" var="lp">
-                                        <option value="${lp.idLoaiPhong}">
-                                            ${lp.ten} (<fmt:formatNumber value="${lp.giaMoiDem}" type="currency" currencySymbol="₫" maxFractionDigits="0"/>)
-                                        </option>
-                                    </c:forEach>
-                                </select>
-                            </div>
-
-                            <div class="form-group">
-                                <label>Tầm nhìn (View) <span style="color:red">*</span></label>
-                                <select name="ghiChu" class="form-control" required>
-                                    <option value="Ocean View">🌊 Hướng biển</option>
-                                    <option value="City View">🏙️ Hướng thành phố</option>
-                                    <option value="Mountain View">⛰️ Hướng núi</option>
-                                </select>
-                            </div>
-
-                            <div class="form-group">
-                                <label>Trạng thái ban đầu</label>
-                                <select name="trangThai" class="form-control">
-                                    <option value="SAN_SANG">Sẵn sàng đón khách</option>
-                                    <option value="GIU_CHO">Giữ chỗ (Đã đặt trước)</option>
-                                    <option value="DANG_O">Đang ở</option>
-                                    <option value="CAN_DON">Cần dọn</option>
-                                    <option value="BAO_TRI">Bảo trì</option>
-                                </select>
-                            </div>
-
-                            <div class="form-group">
-                                <label>Đường dẫn ảnh phòng</label>
-                                <input type="text" name="hinhAnhPhong" class="form-control" value="assets/rooms/default.jpg" placeholder="assets/rooms/...">
-                            </div>
-                        </div>
-
-                        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px;">
-                            <button type="reset" class="btn btn-ghost"><i class='bx bx-reset'></i> Nhập lại</button>
-                            <button type="submit" class="btn btn-primary"><i class='bx bx-check'></i> Lưu Phòng Mới</button>
-                        </div>
-                    </form>
-                </div>
-
-                <!-- CARD 2: BẢNG DANH SÁCH PHÒNG -->
+                <!-- BẢNG DANH SÁCH PHÒNG -->
                 <div class="room-function-card" style="padding: 0; overflow: hidden;">
                     <div style="padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eef2ef;">
                         <div>
                             <h3 style="font-size: 16px; font-weight: 700; color: #222831; margin-bottom: 4px;">Danh Sách Phòng</h3>
                             <small style="color: #6b7a70;">Tổng cộng ${listPhong.size()} phòng</small>
                         </div>
+                    </div>
+
+                    <div class="room-filter" aria-label="Lọc và tìm phòng">
+                        <div><label for="roomSearch">Tìm mã phòng hoặc loại phòng</label><input id="roomSearch" class="form-control" type="search" placeholder="Nhập mã phòng, loại phòng..."></div>
+                        <div><label for="roomBuilding">Tòa nhà</label><select id="roomBuilding" class="form-control"><option value="">Tất cả tòa</option></select></div>
+                        <div><label for="roomFloor">Tầng</label><select id="roomFloor" class="form-control"><option value="">Tất cả tầng</option></select></div>
+                        <div><label for="roomStatus">Trạng thái</label><select id="roomStatus" class="form-control"><option value="">Tất cả trạng thái</option><option value="sẵn sàng">Sẵn sàng</option><option value="giữ chỗ">Giữ chỗ</option><option value="đang ở">Đang ở</option><option value="cần dọn">Cần dọn</option><option value="bảo trì">Bảo trì</option></select></div>
+                        <div class="room-price-range"><label>Giá phòng mỗi đêm</label><div class="room-price-values"><output id="roomMinPriceLabel">0 ₫</output><span>–</span><output id="roomMaxPriceLabel">Không giới hạn</output></div><div class="room-price-slider" id="roomPriceSlider"><div class="room-price-track"></div><input id="roomMinPrice" type="range" min="0" max="100000000" step="1000" value="0" aria-label="Giá tối thiểu"><input id="roomMaxPrice" type="range" min="0" max="100000000" step="1000" value="100000000" aria-label="Giá tối đa"></div></div>
                     </div>
 
                     <div class="room-list-wrap">
@@ -318,12 +289,12 @@
                                 <th style="padding: 12px 16px; font-size: 12px; font-weight: 700; color: #49584e; text-align: center;">THAO TÁC</th>
                             </tr>
                             </thead>
-                            <tbody>
+                            <tbody data-no-pagination="true" id="roomRows">
                             <c:forEach items="${listPhong}" var="p" varStatus="loop">
                                 <c:set var="t" value="${mapTang[p.idTang]}" />
                                 <c:set var="tn" value="${t != null ? mapToaNha[t.idToaNha] : null}" />
                                 <c:set var="lp" value="${mapLoaiPhong[p.idLoaiPhong]}" />
-                                <tr style="border-bottom: 1px solid #f0f4f2; transition: background 0.15s;">
+                                <tr data-room="${p.maPhong} ${lp.ten}" data-building="${tn != null ? tn.ten : 'Chưa gán'}" data-floor="${t != null ? t.soTang : 'N/A'}" data-status="${p.trangThai}" data-price="${lp != null ? lp.giaMoiDem : ''}" data-id="${p.id}" style="border-bottom: 1px solid #f0f4f2; transition: background 0.15s;">
                                     <td style="padding: 12px 16px; font-size: 13px; color: #6b7a70;">
                                         ${loop.index + 1}
                                     </td>
@@ -335,20 +306,20 @@
                                         Tòa ${tn != null ? tn.ten : 'Chưa gán'} — Tầng ${t != null ? t.soTang : 'N/A'}
                                     </td>
                                     <td style="padding: 12px 16px; font-size: 13px; font-weight: 600; color: #2b3a33;">
-                                        ${lp != null ? lp.ten : 'Loại phòng ' += p.idLoaiPhong}
+                                        ${lp != null ? lp.ten : 'Chưa phân loại'}
                                     </td>
                                     <td style="padding: 12px 16px; font-size: 13px; font-weight: 700; color: #b78103;">
-                                        <fmt:formatNumber value="${lp != null ? lp.giaMoiDem : 0}" type="currency" currencySymbol="₫" maxFractionDigits="0"/>
+                                        <c:choose><c:when test="${lp != null}"><fmt:formatNumber value="${lp.giaMoiDem}" type="currency" currencySymbol="₫" maxFractionDigits="0"/></c:when><c:otherwise>—</c:otherwise></c:choose>
                                     </td>
                                     <td style="padding: 12px 16px; font-size: 13px;">
                                         <c:choose>
-                                            <c:when test="${p.ghiChu == 'Ocean View'}">
+                                            <c:when test="${p.ghiChu == 'Ocean View' || p.ghiChu == 'Hướng biển (Ocean View)' || p.ghiChu == 'Hướng biển'}">
                                                 <span class="view-pill view-ocean"><i class='bx bx-water'></i> Hướng biển</span>
                                             </c:when>
-                                            <c:when test="${p.ghiChu == 'City View'}">
-                                                <span class="view-pill view-city"><i class='bx bx-buildings'></i> Hướng phố</span>
+                                            <c:when test="${p.ghiChu == 'City View' || p.ghiChu == 'Hướng thành phố (City View)' || p.ghiChu == 'Hướng phố'}">
+                                                <span class="view-pill view-city"><i class='bx bx-buildings'></i> Hướng thành phố</span>
                                             </c:when>
-                                            <c:when test="${p.ghiChu == 'Mountain View'}">
+                                            <c:when test="${p.ghiChu == 'Mountain View' || p.ghiChu == 'Hướng núi (Mountain View)' || p.ghiChu == 'Hướng núi'}">
                                                 <span class="view-pill view-mountain"><i class='bx bx-landscape'></i> Hướng núi</span>
                                             </c:when>
                                             <c:otherwise>
@@ -356,25 +327,25 @@
                                             </c:otherwise>
                                         </c:choose>
                                     </td>
-                                    <td style="padding: 12px 16px; font-size: 12px;">
+                                    <td class="room-status-cell" style="padding: 12px 16px;">
                                         <c:choose>
                                             <c:when test="${p.trangThai == 'SAN_SANG' || p.trangThai == 'Sẵn sàng'}">
-                                                <span class="badge badge-ready">Sẵn sàng</span>
+                                                <span class="room-status-pill room-status-ready">Sẵn sàng</span>
                                             </c:when>
                                             <c:when test="${p.trangThai == 'GIU_CHO' || p.trangThai == 'Giữ chỗ'}">
-                                                <span class="badge" style="background:#f3e5f5; color:#8e24aa;">Giữ chỗ</span>
+                                                <span class="room-status-pill room-status-hold">Giữ chỗ</span>
                                             </c:when>
                                             <c:when test="${p.trangThai == 'DANG_O' || p.trangThai == 'Đang ở'}">
-                                                <span class="badge badge-occupied">Đang ở</span>
+                                                <span class="room-status-pill room-status-occupied">Đang ở</span>
                                             </c:when>
                                             <c:when test="${p.trangThai == 'CAN_DON' || p.trangThai == 'Cần dọn'}">
-                                                <span class="badge badge-cleaning">Cần dọn</span>
+                                                <span class="room-status-pill room-status-cleaning">Cần dọn</span>
                                             </c:when>
                                             <c:when test="${p.trangThai == 'BAO_TRI' || p.trangThai == 'Bảo trì'}">
-                                                <span class="badge badge-maintain">Bảo trì</span>
+                                                <span class="room-status-pill room-status-maintain">Đang bảo trì kỹ thuật</span>
                                             </c:when>
                                             <c:otherwise>
-                                                <span class="badge">${p.trangThai}</span>
+                                                <span class="room-status-pill room-status-ready"><c:out value="${p.trangThai}"/></span>
                                             </c:otherwise>
                                         </c:choose>
                                     </td>
@@ -396,6 +367,7 @@
                             </tbody>
                         </table>
                     </div>
+                    <nav class="room-list-pager royal-table-pagination" id="roomPager" aria-label="Phân trang danh sách phòng"></nav>
 
                 </div>
             </section>
@@ -404,5 +376,103 @@
             <jsp:include page="/layout/footer.jsp" />
         </main>
     </div>
+    <script>
+        (() => {
+            const tbody = document.getElementById('roomRows');
+            if (!tbody) return;
+            const rooms = Array.from(tbody.querySelectorAll('tr[data-id]'));
+            const building = document.getElementById('roomBuilding');
+            const floor = document.getElementById('roomFloor');
+            const unique = (values) => [...new Set(values)].sort((a,b) => a.localeCompare(b,'vi',{numeric:true}));
+            unique(rooms.map(r => r.dataset.building)).forEach(v => building.add(new Option(v,v)));
+            unique(rooms.map(r => r.dataset.floor)).sort((a,b)=>Number(a)-Number(b)).forEach(v => floor.add(new Option('Tầng '+v,v)));
+            const search = document.getElementById('roomSearch'), status = document.getElementById('roomStatus'), pager = document.getElementById('roomPager');
+            const minPrice = document.getElementById('roomMinPrice'), maxPrice = document.getElementById('roomMaxPrice');
+            const minPriceLabel = document.getElementById('roomMinPriceLabel'), maxPriceLabel = document.getElementById('roomMaxPriceLabel');
+            const priceTrack = document.querySelector('#roomPriceSlider .room-price-track');
+            const roomPrices = rooms.map(r => Number(r.dataset.price || 0)).filter(price => price > 0);
+            const observedPriceMax = Math.ceil(Math.max(0, ...roomPrices) / 1000) * 1000;
+            const priceScaleMax = Math.max(1000, observedPriceMax);
+            minPrice.max = maxPrice.max = String(priceScaleMax);
+            maxPrice.value = String(priceScaleMax);
+            minPrice.style.zIndex = '2';
+            maxPrice.style.zIndex = '1';
+            let page = 1, pageSize = 10;
+            function renderPriceRange(changed) {
+                if (Number(minPrice.value) > Number(maxPrice.value)) {
+                    if (changed === minPrice) minPrice.value = maxPrice.value;
+                    else maxPrice.value = minPrice.value;
+                }
+                const minPercent = Number(minPrice.value) / priceScaleMax * 100;
+                const maxPercent = Number(maxPrice.value) / priceScaleMax * 100;
+                minPriceLabel.value = Number(minPrice.value).toLocaleString('vi-VN') + ' ₫';
+                maxPriceLabel.value = Number(maxPrice.value) >= priceScaleMax && observedPriceMax > 0
+                    ? observedPriceMax.toLocaleString('vi-VN') + ' ₫'
+                    : Number(maxPrice.value).toLocaleString('vi-VN') + ' ₫';
+                priceTrack.style.background = `linear-gradient(to right, #dce5df ${minPercent}%, #557c56 ${minPercent}%, #557c56 ${maxPercent}%, #dce5df ${maxPercent}%)`;
+            }
+            function render() {
+                const q = search.value.trim().toLocaleLowerCase('vi');
+                const selectedBuilding = building.value, selectedFloor = floor.value, selectedStatus = status.value;
+                const min = minPrice.value === '' ? null : Number(minPrice.value);
+                const max = maxPrice.value === '' ? null : Number(maxPrice.value);
+                const visible = rooms.filter(r => {
+                    const price = r.dataset.price === '' ? null : Number(r.dataset.price);
+                    let normalizedStatus = r.dataset.status.toLocaleLowerCase('vi').replaceAll('_',' ');
+                    normalizedStatus = normalizedStatus.replace('san sang','sẵn sàng').replace('giu cho','giữ chỗ').replace('dang o','đang ở').replace('can don','cần dọn').replace('bao tri','bảo trì');
+                    return (!q || r.dataset.room.toLocaleLowerCase('vi').includes(q))
+                    && (!selectedBuilding || r.dataset.building === selectedBuilding)
+                    && (!selectedFloor || r.dataset.floor === selectedFloor)
+                    && (!selectedStatus || normalizedStatus.includes(selectedStatus))
+                    && (min === null || (price !== null && price >= min))
+                    && (max === null || (price !== null && price <= max));
+                });
+                const groups = new Map();
+                visible.forEach(r => { const key = r.dataset.building+'|'+r.dataset.floor; if (!groups.has(key)) groups.set(key,[]); groups.get(key).push(r); });
+                const ordered = [...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0],'vi',{numeric:true}));
+                ordered.forEach(([, rows]) => rows.sort((a,b)=>Number(b.dataset.id)-Number(a.dataset.id)));
+                const sorted = ordered.flatMap(([,rows])=>rows);
+                const pages = Math.max(1,Math.ceil(sorted.length/pageSize)); page = Math.min(page,pages);
+                const start=(page-1)*pageSize, end=start+pageSize, pageRows=new Set(sorted.slice(start,end));
+                tbody.replaceChildren();
+                let currentGroup = null;
+                let visibleIndex = start;
+                for (const row of sorted) {
+                    if (!pageRows.has(row)) continue;
+                    const key=row.dataset.building+'|'+row.dataset.floor;
+                    if (key !== currentGroup) {
+                        currentGroup=key;
+                        const heading=document.createElement('tr'); heading.className='room-group-row';
+                        const cell=document.createElement('td'); cell.colSpan=8; cell.textContent='Tòa '+row.dataset.building+' · Tầng '+row.dataset.floor;
+                        heading.append(cell); tbody.append(heading);
+                    }
+                    row.cells[0].textContent = String(++visibleIndex);
+                    tbody.append(row);
+                }
+                pager.replaceChildren();
+                const summary=document.createElement('span'); summary.textContent=sorted.length ? (String(start+1)+'–'+String(Math.min(end,sorted.length))+' / '+String(sorted.length)+' phòng') : 'Không tìm thấy phòng'; pager.append(summary);
+                const viewLabel=document.createElement('span'); viewLabel.textContent='Xem'; pager.append(viewLabel);
+                const size=document.createElement('select'); [10,50,100].forEach(n=>size.add(new Option(String(n),n))); size.value=String(pageSize);
+                size.addEventListener('change',()=>{pageSize=Number(size.value);page=1;render();}); pager.append(size);
+                const itemLabel=document.createElement('span'); itemLabel.textContent='mục'; pager.append(itemLabel);
+                const prev=document.createElement('button'); prev.type='button'; prev.textContent='Trước'; prev.disabled=page<=1; prev.onclick=()=>{page--;render();}; pager.append(prev);
+                const pageButtons=document.createElement('span'); pageButtons.className='royal-page-buttons';
+                const first=Math.max(1,Math.min(page-2,pages-4)), last=Math.min(pages,first+4);
+                if (first>1) pageButtons.append(document.createTextNode('… '));
+                for(let p=first;p<=last;p++){const button=document.createElement('button');button.type='button';button.textContent=String(p);if(p===page)button.classList.add('is-current');button.setAttribute('aria-current',p===page?'page':'false');button.onclick=()=>{page=p;render();};pageButtons.append(button);}
+                if(last<pages) pageButtons.append(document.createTextNode(' …'));
+                pager.append(pageButtons);
+                const next=document.createElement('button'); next.type='button'; next.textContent='Tiếp'; next.disabled=page>=pages; next.onclick=()=>{page++;render();}; pager.append(next);
+            }
+            search.addEventListener('input',()=>{page=1;render();});
+            minPrice.addEventListener('pointerdown',()=>{minPrice.style.zIndex='3';maxPrice.style.zIndex='2';});
+            maxPrice.addEventListener('pointerdown',()=>{maxPrice.style.zIndex='3';minPrice.style.zIndex='2';});
+            minPrice.addEventListener('input',()=>{renderPriceRange(minPrice);page=1;render();});
+            maxPrice.addEventListener('input',()=>{renderPriceRange(maxPrice);page=1;render();});
+            [building,floor,status].forEach(el=>el.addEventListener('change',()=>{page=1;render();}));
+            renderPriceRange();
+            render();
+        })();
+    </script>
 </body>
 </html>

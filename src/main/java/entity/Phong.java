@@ -32,8 +32,8 @@ public class Phong {
     @Column(name = "id_tang", insertable = false, updatable = false)
     private Long idTang;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "id_loai_phong", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(name = "id_loai_phong", nullable = true)
     private LoaiPhong loaiPhong;
 
     @Column(name = "ma_phong", nullable = false, length = 10, unique = true)
@@ -75,8 +75,12 @@ public class Phong {
     public void setMaPhong(String maPhong) { this.maPhong = maPhong; }
     public String getHinhAnhPhong() { return hinhAnhPhong; }
     public void setHinhAnhPhong(String hinhAnhPhong) { this.hinhAnhPhong = hinhAnhPhong; }
-    public String getTrangThai() { return trangThai; }
+    public String getTrangThai() { return loaiPhong == null ? BAO_TRI : trangThai; }
     public void setTrangThai(String trangThai) {
+        if (loaiPhong == null) {
+            this.trangThai = BAO_TRI;
+            return;
+        }
         if (trangThai == null || trangThai.isBlank()) {
             this.trangThai = SAN_SANG;
             return;

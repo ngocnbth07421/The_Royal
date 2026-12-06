@@ -109,9 +109,9 @@
 
         .filter-grid {
             display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-template-columns: repeat(5, minmax(0, 1fr));
             gap: 16px;
-            align-items: end;
+            align-items: start;
         }
 
         .filter-group {
@@ -150,6 +150,7 @@
         .filter-actions {
             display: flex;
             align-items: end;
+            align-self: end;
             gap: 8px;
         }
 
@@ -166,10 +167,30 @@
             justify-content: center;
         }
 
+        .price-range-filter { grid-column: span 3; min-width:0; display:grid; grid-template-columns:minmax(0,1fr) 42px; column-gap:12px; align-items:end; }
+        .price-range-filter > label, .price-range-values, .price-range-slider { grid-column:1; }
+        .price-range-filter > label { grid-row:1; }
+        .price-range-values { grid-row:2; }
+        .price-range-slider { grid-row:3; }
+        .price-range-filter .filter-actions { grid-column:2; grid-row:1 / 4; align-self:start; margin-top:26px; padding-bottom:0; }
+        .price-range-values { display:flex; align-items:center; gap:8px; margin-bottom:4px; color:#222831; font-size:12px; font-weight:700; }
+        .price-range-values output { flex:1; min-width:0; min-height:36px; display:flex; align-items:center; justify-content:flex-end; padding:6px 9px; border:1px solid #d4ddd7; border-radius:8px; background:#fff; text-align:right; white-space:nowrap; box-sizing:border-box; }
+        .price-range-slider { position:relative; height:20px; margin:0 10px; }
+        .price-range-track { position:absolute; top:7px; right:0; left:0; height:6px; border-radius:6px; background:#dce5df; }
+        .price-range-slider input[type="range"] { position:absolute; inset:0; width:100%; height:20px; margin:0; padding:0; border:0; outline:0; appearance:none; pointer-events:none; background:transparent; box-shadow:none; }
+        .price-range-slider input[type="range"]:focus { outline:0; box-shadow:none; }
+        .price-range-slider input[type="range"]::-webkit-slider-runnable-track { height:5px; background:transparent; }
+        .price-range-slider input[type="range"]::-moz-range-track { height:5px; background:transparent; }
+        .price-range-slider input[type="range"]::-webkit-slider-thumb { width:18px; height:18px; margin-top:-6px; appearance:none; pointer-events:auto; border:2px solid #fff; border-radius:50%; background:#557c56; box-shadow:0 1px 5px #0003; cursor:pointer; }
+        .price-range-slider input[type="range"]::-moz-range-thumb { width:16px; height:16px; pointer-events:auto; border:2px solid #fff; border-radius:50%; background:#557c56; box-shadow:0 1px 5px #0003; cursor:pointer; }
+        .price-range-slider input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow:0 0 0 4px rgba(85,124,86,.2),0 1px 5px #0003; }
+        .price-range-slider input[type="range"]:focus-visible::-moz-range-thumb { box-shadow:0 0 0 4px rgba(85,124,86,.2),0 1px 5px #0003; }
+
         @media (max-width: 1100px) {
             .filter-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
             }
+            .price-range-filter { grid-column:span 2; }
         }
 
         @media (max-width: 768px) {
@@ -183,6 +204,8 @@
                 grid-template-columns: 1fr;
                 gap: 12px;
             }
+
+            .price-range-filter { grid-column:span 1; grid-template-columns:minmax(0,1fr) 42px; }
 
             .filter-card {
                 padding: 16px;
@@ -817,13 +840,19 @@
                                 <input type="text" name="search" class="form-input-sm" placeholder="VD: CL-0101..." value="${searchKeyword}">
                             </div>
 
-                            <div class="filter-actions">
-                                <button type="submit" class="btn btn-primary">
-                                    <i class='bx bx-search'></i> Lọc &amp; Check
-                                </button>
-                                <a href="${pageContext.request.contextPath}/so-do-phong?building=${selectedBuildingCode}" class="btn btn-ghost" title="Xóa bộ lọc về mặc định">
-                                    <i class='bx bx-reset'></i>
-                                </a>
+                            <div class="filter-group price-range-filter">
+                                <label>Giá phòng mỗi đêm</label>
+                                <div class="price-range-values"><output id="mapMinPriceLabel">0 ₫</output><span>–</span><output id="mapMaxPriceLabel">Không giới hạn</output></div>
+                                <div class="price-range-slider" id="mapPriceSlider">
+                                    <div class="price-range-track"></div>
+                                    <input type="range" name="minPrice" id="mapMinPrice" min="0" max="100000000" step="1000" value="${empty minPrice ? 0 : minPrice}" aria-label="Giá tối thiểu">
+                                    <input type="range" name="maxPrice" id="mapMaxPrice" min="0" max="100000000" step="1000" value="${empty maxPrice ? 100000000 : maxPrice}" aria-label="Giá tối đa">
+                                </div>
+                                <div class="filter-actions">
+                                    <button type="button" id="resetMapFilters" class="btn btn-ghost" title="Đặt lại bộ lọc tại chỗ, giữ nguyên ngày nhận/trả phòng">
+                                        <i class='bx bx-reset'></i>
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </form>
@@ -883,7 +912,7 @@
                                 <div class="floor-rooms">
                                     <c:forEach items="${entry.value}" var="room">
                                         <c:set var="lpInfo" value="${mapLoaiPhong[room.idLoaiPhong]}" />
-                                        <c:set var="roomTypeName" value="${lpInfo != null ? lpInfo.ten : 'Phòng tiêu chuẩn'}" />
+                                        <c:set var="roomTypeName" value="${lpInfo != null ? lpInfo.ten : 'Chưa phân loại'}" />
                                         <c:set var="roomDescription" value="${lpInfo != null ? lpInfo.moTa : ''}" />
                                         <c:set var="stClass" value="st-ready" />
                                         <c:set var="stBadge" value="badge-ready" />
@@ -912,7 +941,7 @@
                                                 <c:set var="stClass" value="st-maintain" />
                                                 <c:set var="stBadge" value="badge-maintain" />
                                                 <c:set var="stIcon" value="bx-wrench" />
-                                                <c:set var="stText" value="Bảo trì" />
+                                                <c:set var="stText" value="Đang bảo trì kỹ thuật" />
                                             </c:when>
                                         </c:choose>
 
@@ -1064,7 +1093,7 @@
                     </div>
 
                     <div id="drawerCustomerEmailGroup" style="display:none;margin-bottom:10px;">
-                        <label for="drawerCustomerEmail" style="display:block;font-size:12px;font-weight:700;color:#2b3a33;margin-bottom:4px;">Email khách hàng mới <span style="color:red">*</span></label>
+                        <label id="drawerCustomerEmailLabel" for="drawerCustomerEmail" style="display:block;font-size:12px;font-weight:700;color:#2b3a33;margin-bottom:4px;">Email khách hàng mới <span style="color:red">*</span></label>
                         <input type="email" name="emailKhach" id="drawerCustomerEmail" class="form-input-sm" placeholder="email@example.com" maxlength="150" autocomplete="email">
                         <small id="drawerCustomerLookupMessage" class="field-hint">Số điện thoại chưa có trong quản lý khách hàng. Nhập email để tạo hồ sơ mới.</small>
                     </div>
@@ -1145,12 +1174,16 @@
         let customerLookupTimer = null;
         let customerLookupRequest = null;
         const customerLookupUrl = "${pageContext.request.contextPath}/so-do-phong/kiem-tra-khach-hang";
-        function showNewCustomerEmail(show, message, requireEmail) {
+        function showNewCustomerEmail(show, message, requireEmail, readOnly = false) {
             const group = document.getElementById('drawerCustomerEmailGroup');
             const email = document.getElementById('drawerCustomerEmail');
             const hint = document.getElementById('drawerCustomerLookupMessage');
             group.style.display = show ? 'block' : 'none';
             email.required = !!requireEmail;
+            email.readOnly = !!readOnly;
+            document.getElementById('drawerCustomerEmailLabel').innerHTML = readOnly
+                ? 'Email trong hồ sơ khách hàng'
+                : requireEmail ? 'Email khách hàng mới <span style="color:red">*</span>' : 'Email khách hàng';
             hint.textContent = message;
         }
         async function checkDrawerCustomerPhone() {
@@ -1158,6 +1191,7 @@
             const phone = phoneInput.value.trim();
             if (!phone) {
                 showNewCustomerEmail(false, '', false);
+                document.getElementById('drawerCustomerEmail').value = '';
                 return;
             }
             if (customerLookupRequest) customerLookupRequest.abort();
@@ -1171,9 +1205,14 @@
                 const result = await response.json();
                 if (phoneInput.value.trim() !== phone) return;
                 if (result.exists) {
-                    showNewCustomerEmail(false, '', false);
-                    document.getElementById('drawerCustomerEmail').value = '';
+                    const savedEmail = result.email || '';
+                    const hint = savedEmail
+                        ? 'Email đã được tự động lấy từ hồ sơ khách hàng hiện có.'
+                        : 'Khách hàng đã có hồ sơ nhưng chưa lưu email.';
+                    showNewCustomerEmail(true, hint, false, true);
+                    document.getElementById('drawerCustomerEmail').value = savedEmail;
                 } else {
+                    document.getElementById('drawerCustomerEmail').value = '';
                     showNewCustomerEmail(true, 'Số điện thoại chưa có trong quản lý khách hàng. Nhập email để tạo hồ sơ mới.', true);
                 }
             } catch (error) {
@@ -1291,7 +1330,12 @@
                 || room.classList.contains('st-ready');
             if (isReadyRoom) {
                 badgeEl.innerHTML = '<span class="badge" style="background:#e8f5e9; color:#2e7d32; padding:4px 10px; border-radius:12px; font-weight:700;">Sẵn sàng (Trống)</span>';
-                if (roomMap.dataset.canQuickBook === 'true') {
+                if (!room.dataset.roomTypeId) {
+                    bookingSection.style.display = 'none';
+                    otherSection.style.display = 'block';
+                    otherMsg.textContent = 'Phòng chưa được phân loại nên chưa thể tạo đặt phòng. Vui lòng gán loại phòng trước.';
+                    actionBtns.replaceChildren();
+                } else if (roomMap.dataset.canQuickBook === 'true') {
                     bookingSection.style.display = 'block';
                     otherSection.style.display = 'none';
                     requestDrawerRoomHold();
@@ -1345,15 +1389,21 @@
                     </button>
                 `;
             } else if (['BAO_TRI', 'DANG_BAO_TRI'].includes(roomState)) {
-                badgeEl.innerHTML = '<span class="badge" style="background:#ffebee; color:#c62828; padding:4px 10px; border-radius:12px; font-weight:700;">Đang bảo trì</span>';
+                const chuaPhanLoai = !room.dataset.roomTypeId;
+                badgeEl.innerHTML = '<span class="badge" style="background:#ffebee; color:#c62828; padding:4px 10px; border-radius:12px; font-weight:700;">Đang bảo trì kỹ thuật</span>';
                 bookingSection.style.display = 'none';
                 otherSection.style.display = 'block';
-                otherMsg.innerHTML = "<b>Phòng đang trong quy trình bảo trì / sửa chữa thiết bị.</b> Khi hoàn tất kỹ thuật, bấm nút dưới để đưa vào hoạt động:";
-                actionBtns.innerHTML = `
+                if (chuaPhanLoai) {
+                    otherMsg.innerHTML = '<b>Phòng chưa được phân loại.</b> Hệ thống tạm khóa phòng như đang bảo trì kỹ thuật. Hãy gán loại phòng trước khi mở lại để nhận đặt phòng.';
+                    actionBtns.replaceChildren();
+                } else {
+                    otherMsg.innerHTML = "<b>Phòng đang trong quy trình bảo trì / sửa chữa thiết bị.</b> Khi hoàn tất kỹ thuật, bấm nút dưới để đưa vào hoạt động:";
+                    actionBtns.innerHTML = `
                     <button type="button" class="btn btn-success" style="padding:10px; font-size:13px; font-weight:700;" onclick="submitStatusChange('SAN_SANG')">
                         <i class='bx bx-wrench'></i> Hoàn Tất Sửa Chữa -> Sẵn Sàng Đón Khách
                     </button>
-                `;
+                    `;
+                }
             } else {
                 badgeEl.innerHTML = '<span class="badge" style="background:#fff8e1;color:#8a6100;padding:4px 10px;border-radius:12px;font-weight:700;">Chưa xác định trạng thái</span>';
                 bookingSection.style.display = 'none';
@@ -1448,6 +1498,10 @@
             const view = value('view');
             const status = value('trangThai');
             const search = normalizeRoomFilter(value('search'));
+            const minPriceValue = value('minPrice');
+            const maxPriceValue = value('maxPrice');
+            const minPrice = minPriceValue === '' ? null : Number(minPriceValue);
+            const maxPrice = maxPriceValue === '' ? null : Number(maxPriceValue);
             const cards = document.querySelectorAll('.room-box');
             cards.forEach(card => {
                 const cardFloor = parseInt(card.dataset.roomFloor || '0', 10);
@@ -1455,11 +1509,14 @@
                     const [min, max] = activeFloorRange.split('-').map(Number);
                     return cardFloor >= min && cardFloor <= max;
                 })();
+                const price = Number(card.dataset.roomPrice || 0);
                 const matches = floorRangeMatch
                     && (floor === 'ALL' || !floor || card.dataset.roomFloor === floor)
                     && (type === 'ALL' || !type || card.dataset.roomTypeId === type)
                     && (view === 'ALL' || !view || normalizeRoomFilter(card.dataset.roomView).includes(normalizeRoomFilter(view)))
                     && roomStatusMatches(status, card.dataset.roomStatus)
+                    && (minPrice === null || price >= minPrice)
+                    && (maxPrice === null || price <= maxPrice)
                     && (!search || normalizeRoomFilter(card.dataset.roomCode).includes(search));
                 card.hidden = !matches;
             });
@@ -1495,6 +1552,62 @@
             }));
             const search = form.querySelector('[name="search"]');
             if (search) search.addEventListener('input', applyRoomMapFilters);
+            const minPrice = form.querySelector('[name="minPrice"]');
+            const maxPrice = form.querySelector('[name="maxPrice"]');
+            const minLabel = document.getElementById('mapMinPriceLabel');
+            const maxLabel = document.getElementById('mapMaxPriceLabel');
+            const priceTrack = document.querySelector('#mapPriceSlider .price-range-track');
+            if (minPrice && maxPrice) {
+                const prices = [...document.querySelectorAll('.room-box')]
+                    .map(card => Number(card.dataset.roomPrice || 0)).filter(price => price > 0);
+                const urlParams = new URLSearchParams(window.location.search);
+                const selectedMax = Number(maxPrice.value || 0);
+                const observedMax = Math.ceil(Math.max(0, ...prices) / 1000) * 1000;
+                const scaleMax = Math.max(1000, observedMax);
+                minPrice.max = maxPrice.max = String(scaleMax);
+                if (!urlParams.has('maxPrice') || selectedMax > scaleMax) maxPrice.value = String(scaleMax);
+                minPrice.value = String(Math.min(Number(minPrice.value || 0), Number(maxPrice.value)));
+                minPrice.style.zIndex = '2';
+                maxPrice.style.zIndex = '1';
+
+                const formatPrice = value => Number(value).toLocaleString('vi-VN') + ' ₫';
+                const renderPriceRange = changed => {
+                    if (Number(minPrice.value) > Number(maxPrice.value)) {
+                        if (changed === minPrice) minPrice.value = maxPrice.value;
+                        else maxPrice.value = minPrice.value;
+                    }
+                    const minPercent = Number(minPrice.value) / scaleMax * 100;
+                    const maxPercent = Number(maxPrice.value) / scaleMax * 100;
+                    if (minLabel) minLabel.value = formatPrice(minPrice.value);
+                    if (maxLabel) maxLabel.value = Number(maxPrice.value) >= scaleMax && observedMax > 0 ? formatPrice(observedMax) : formatPrice(maxPrice.value);
+                    if (priceTrack) priceTrack.style.background = `linear-gradient(to right, #dce5df ${minPercent}%, #557c56 ${minPercent}%, #557c56 ${maxPercent}%, #dce5df ${maxPercent}%)`;
+                    applyRoomMapFilters();
+                };
+                minPrice.addEventListener('pointerdown', () => { minPrice.style.zIndex = '3'; maxPrice.style.zIndex = '2'; });
+                maxPrice.addEventListener('pointerdown', () => { maxPrice.style.zIndex = '3'; minPrice.style.zIndex = '2'; });
+                minPrice.addEventListener('input', () => renderPriceRange(minPrice));
+                maxPrice.addEventListener('input', () => renderPriceRange(maxPrice));
+                renderPriceRange();
+            }
+            const resetButton = document.getElementById('resetMapFilters');
+            if (resetButton) resetButton.addEventListener('click', () => {
+                ['tang', 'loaiPhong', 'view', 'trangThai'].forEach(name => {
+                    const control = form.elements[name];
+                    if (control) control.value = 'ALL';
+                });
+                if (search) search.value = '';
+                if (minPrice && maxPrice) {
+                    minPrice.value = '0';
+                    maxPrice.value = maxPrice.max;
+                    minPrice.style.zIndex = '2';
+                    maxPrice.style.zIndex = '1';
+                    minPrice.dispatchEvent(new Event('input', { bubbles: true }));
+                    maxPrice.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+                activeFloorRange = 'ALL';
+                document.querySelectorAll('.floor-tab-btn').forEach((button, index) => button.classList.toggle('active', index === 0));
+                applyRoomMapFilters();
+            });
             form.addEventListener('submit', event => {
                 if ((checkIn.value && !checkOut.value) || (!checkIn.value && checkOut.value)) {
                     event.preventDefault();
@@ -1515,18 +1628,6 @@
             }
         });
 
-        // Re-fetch persisted room changes when returning to this map from another tab/page.
-        let roomMapWasHidden = false;
-        document.addEventListener('visibilitychange', function () {
-            if (document.hidden) {
-                roomMapWasHidden = true;
-            } else if (roomMapWasHidden) {
-                window.location.reload();
-            }
-        });
-        window.addEventListener('pageshow', function (event) {
-            if (event.persisted) window.location.reload();
-        });
     </script>
 </body>
 </html>

@@ -58,7 +58,7 @@
                     <c:forEach var="ct" items="${datPhong.chiTiet}">
                         <tr>
                             <td><b><c:out value="${ct.phong.maPhong}"/></b></td>
-                            <td><c:out value="${ct.phong.loaiPhong.ten}"/></td>
+                            <td><c:choose><c:when test="${not empty ct.phong.loaiPhong}"><c:out value="${ct.phong.loaiPhong.ten}"/></c:when><c:otherwise>Chưa phân loại</c:otherwise></c:choose></td>
                             <td class="num">${ct.soNguoiLon}</td>
                             <td class="num">${ct.soTreEmDuoi6}</td>
                             <td class="num">${ct.soTreEmTu6Tuoi}</td>

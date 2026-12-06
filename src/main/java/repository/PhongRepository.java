@@ -17,6 +17,22 @@ public class PhongRepository {
         return HibernateConfig.getFACTORY().openSession();
     }
 
+    /** Unclassified rooms are unavailable for sale and must stay in technical maintenance. */
+    public void capNhatTrangThaiPhongChuaPhanLoai() {
+        try (Session session = getSession()) {
+            Transaction transaction = session.beginTransaction();
+            try {
+                session.createNativeQuery("UPDATE dbo.phong SET trang_thai = N'Bảo trì' " +
+                        "WHERE id_loai_phong IS NULL AND trang_thai NOT IN (N'Bảo trì', N'BAO_TRI')")
+                        .executeUpdate();
+                transaction.commit();
+            } catch (RuntimeException e) {
+                if (transaction.isActive()) transaction.rollback();
+                throw e;
+            }
+        }
+    }
+
     public List<Phong> getAll() {
         try (Session session = getSession()) {
             return session.createQuery(
@@ -155,12 +171,21 @@ public class PhongRepository {
         Transaction tx = null;
         try (Session session = getSession()) {
             tx = session.beginTransaction();
+            if (phong.getIdTang() == null || phong.getIdLoaiPhong() == null)
+                throw new IllegalArgumentException("Vui lòng chọn tòa/tầng và loại phòng.");
+            phong.setTang(session.getReference(entity.Tang.class, phong.getIdTang()));
+            phong.setLoaiPhong(session.getReference(entity.LoaiPhong.class, phong.getIdLoaiPhong()));
             session.persist(phong);
             tx.commit();
         } catch (RuntimeException e) {
-            if (tx != null && tx.isActive()) tx.rollback();
+            rollbackSafely(tx, e);
             throw e;
         }
+    }
+
+    private void rollbackSafely(Transaction tx, RuntimeException original) {
+        if (tx == null || !tx.isActive()) return;
+        try { tx.rollback(); } catch (RuntimeException rollbackError) { original.addSuppressed(rollbackError); }
     }
 
     public void update(Phong phong) {
@@ -170,14 +195,17 @@ public class PhongRepository {
             Phong managed = session.find(Phong.class, phong.getId());
             if (managed == null) throw new IllegalArgumentException("Không tìm thấy phòng cần cập nhật.");
             managed.setMaPhong(phong.getMaPhong());
-            managed.setIdTang(phong.getIdTang());
-            managed.setIdLoaiPhong(phong.getIdLoaiPhong());
+            if (phong.getIdTang() == null)
+                throw new IllegalArgumentException("Vui lòng chọn tòa/tầng.");
+            managed.setTang(session.getReference(entity.Tang.class, phong.getIdTang()));
+            managed.setLoaiPhong(phong.getIdLoaiPhong() == null ? null
+                    : session.getReference(entity.LoaiPhong.class, phong.getIdLoaiPhong()));
             managed.setHinhAnhPhong(phong.getHinhAnhPhong());
             managed.setTrangThai(phong.getTrangThai());
             managed.setGhiChu(phong.getGhiChu());
             tx.commit();
         } catch (RuntimeException e) {
-            if (tx != null && tx.isActive()) tx.rollback();
+            rollbackSafely(tx, e);
             throw e;
         }
     }

@@ -23,7 +23,7 @@ public class TheThanhVien {
 
     // Quan hệ: Nhiều thẻ thành viên - 1 hạng thành viên
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_hang_thanh_vien", referencedColumnName = "id_hang_thanh_vien", nullable = false)
+    @JoinColumn(name = "id_hang_thanh_vien", referencedColumnName = "id_hang_thanh_vien", nullable = true)
     private HangThanhVien hangThanhVien;
 
     @Column(name = "ma_qr", nullable = false, unique = true, length = 64)

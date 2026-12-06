@@ -100,7 +100,7 @@ public class EmailUtil {
                     + "</div>"
                     + "<div style=\"border-top: 1px solid #eee; padding-top: 16px; text-align: center; color: #999; font-size: 12px;\">"
                     + "<p style=\"margin: 2px 0;\">The Royal Hotel Management System</p>"
-                    + "<p style=\"margin: 2px 0;\">Hotline: 1900 8888 | Email hỗ trợ: support@theroyal.com</p>"
+                    + "<p style=\"margin: 2px 0;\">Hotline: 1900 8888 | Email hỗ trợ: theroyalhotel.support@gmail.com</p>"
                     + "</div>"
                     + "</div>";
 

@@ -60,6 +60,7 @@ public class HomeServlet extends HttpServlet {
         List<ToaNha> listToaNha = toaNhaRepository.getAll();
         List<Tang> listTang = tangRepository.getAll();
         List<LoaiPhong> listLoaiPhong = loaiPhongRepository.getAll();
+        phongRepository.capNhatTrangThaiPhongChuaPhanLoai();
         List<Phong> allRooms = phongRepository.getAll();
         List<TienNghiPhong> allTienNghi = tienNghiPhongRepository.getAll();
 
@@ -82,6 +83,8 @@ public class HomeServlet extends HttpServlet {
         String filterTrangThai = req.getParameter("trangThai");
         String filterView = req.getParameter("view");
         String searchKeyword = req.getParameter("search");
+        String minPrice = req.getParameter("minPrice");
+        String maxPrice = req.getParameter("maxPrice");
         String checkInDate = req.getParameter("checkInDate");
         String checkOutDate = req.getParameter("checkOutDate");
         LocalDate selectedCheckIn = null;
@@ -118,6 +121,7 @@ public class HomeServlet extends HttpServlet {
         long countMaintain = 0;
 
         for (Phong p : allRooms) {
+            if (p.getLoaiPhong() == null) p.setTrangThai(Phong.BAO_TRI);
             String bookingStatus = bookingRoomStatuses.get(p.getId());
             // Keep maintenance/cleaning flags managed by staff; derive ready/reserved/occupied
             // from active booking rows so a newly saved booking immediately updates the map.
@@ -224,6 +228,8 @@ public class HomeServlet extends HttpServlet {
         req.setAttribute("filterTrangThai", filterTrangThai);
         req.setAttribute("filterView", filterView);
         req.setAttribute("searchKeyword", searchKeyword);
+        req.setAttribute("minPrice", minPrice);
+        req.setAttribute("maxPrice", maxPrice);
         req.setAttribute("checkInDate", checkInDate);
         req.setAttribute("checkOutDate", checkOutDate);
         req.setAttribute("filterError", filterError);
@@ -426,9 +432,16 @@ public class HomeServlet extends HttpServlet {
         resp.setContentType("application/json;charset=UTF-8");
         resp.setHeader("Cache-Control", "no-store");
         String phone = req.getParameter("soDienThoai");
-        boolean exists = phone != null && !phone.isBlank()
-                && khachHangRepository.findBySoDienThoai(phone.trim()) != null;
-        resp.getWriter().write("{\"exists\":" + exists + "}");
+        KhachHang customer = phone == null || phone.isBlank()
+                ? null : khachHangRepository.findBySoDienThoai(phone.trim());
+        String email = customer == null || customer.getEmail() == null ? "null"
+                : "\"" + escapeJson(customer.getEmail()) + "\"";
+        resp.getWriter().write("{\"exists\":" + (customer != null) + ",\"email\":" + email + "}");
+    }
+
+    private String escapeJson(String value) {
+        return value.replace("\\", "\\\\").replace("\"", "\\\"")
+                .replace("\r", "\\r").replace("\n", "\\n").replace("\t", "\\t");
     }
 
     private int parseInt(String value, int fallback) {
@@ -452,7 +465,7 @@ public class HomeServlet extends HttpServlet {
             Long idPhong = Long.valueOf(idPhongStr);
             Phong phong = phongRepository.getOne(idPhong);
             if (phong != null) {
-                phong.setTrangThai(trangThaiMoi.trim());
+                phong.setTrangThai(phong.getLoaiPhong() == null ? Phong.BAO_TRI : trangThaiMoi.trim());
                 phongRepository.update(phong);
             }
         }

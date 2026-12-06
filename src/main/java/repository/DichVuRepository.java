@@ -7,6 +7,7 @@ import org.hibernate.Transaction;
 import util.HibernateConfig;
 
 import java.util.List;
+import java.math.BigDecimal;
 
 public class DichVuRepository {
 
@@ -48,6 +49,7 @@ public class DichVuRepository {
     }
 
     public void add(DichVu dv) {
+        validatePrice(dv);
         Transaction transaction = null;
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             transaction = session.beginTransaction();
@@ -60,6 +62,7 @@ public class DichVuRepository {
     }
 
     public void update(DichVu dv) {
+        validatePrice(dv);
         Transaction transaction = null;
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             transaction = session.beginTransaction();
@@ -68,6 +71,16 @@ public class DichVuRepository {
         } catch (RuntimeException e) {
             if (transaction != null && transaction.isActive()) transaction.rollback();
             throw e;
+        }
+    }
+
+    private void validatePrice(DichVu dv) {
+        BigDecimal price = dv == null ? null : dv.getDon_gia();
+        if (price == null || price.signum() < 0) {
+            throw new NghiepVuException("Đơn giá dịch vụ phải là số không âm.");
+        }
+        if (price.remainder(new BigDecimal("1000")).compareTo(BigDecimal.ZERO) != 0) {
+            throw new NghiepVuException("Đơn giá dịch vụ phải chia hết cho 1.000 đ.");
         }
     }
 

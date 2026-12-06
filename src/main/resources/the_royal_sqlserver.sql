@@ -146,13 +146,22 @@ BEGIN
 CREATE TABLE phong (
                        id_phong       BIGINT        IDENTITY(1,1) PRIMARY KEY,
                        id_tang        BIGINT        NOT NULL REFERENCES tang(id_tang),
-                       id_loai_phong  BIGINT        NOT NULL REFERENCES loai_phong(id_loai_phong),
+                       id_loai_phong  BIGINT        NULL REFERENCES loai_phong(id_loai_phong),
                        ma_phong       VARCHAR(10)   NOT NULL UNIQUE,
                        hinh_anh_phong VARCHAR(500),
                        trang_thai     NVARCHAR(20)  NOT NULL DEFAULT N'Sẵn sàng'
                            CHECK (trang_thai IN (N'Sẵn sàng', N'Giữ chỗ', N'Đang ở', N'Cần dọn', N'Bảo trì')),
                        ghi_chu        NVARCHAR(255)
 );
+END;
+
+-- Cho phép phòng vẫn tồn tại và hiển thị là "Chưa phân loại" sau khi xóa loại phòng.
+IF EXISTS (
+    SELECT 1 FROM sys.columns
+    WHERE object_id = OBJECT_ID(N'dbo.phong') AND name = N'id_loai_phong' AND is_nullable = 0
+)
+BEGIN
+    ALTER TABLE dbo.phong ALTER COLUMN id_loai_phong BIGINT NULL;
 END;
 
 -- Chuan hoa du lieu phong cu ve ten trang thai tieng Viet.
@@ -229,7 +238,7 @@ BEGIN
 CREATE TABLE the_thanh_vien (
                                 id_the_thanh_vien  BIGINT        IDENTITY(1,1) PRIMARY KEY,
                                 id_khach_hang      BIGINT        NOT NULL UNIQUE REFERENCES khach_hang(id_khach_hang),
-                                id_hang_thanh_vien BIGINT        NOT NULL REFERENCES hang_thanh_vien(id_hang_thanh_vien),
+                                id_hang_thanh_vien BIGINT        NULL REFERENCES hang_thanh_vien(id_hang_thanh_vien),
                                 ma_qr              VARCHAR(64)   NOT NULL UNIQUE,
                                 trang_thai         NVARCHAR(20)  NOT NULL DEFAULT N'Hoạt động'
                                     CHECK (trang_thai IN (N'Hoạt động', N'Ngừng hoạt động', 'HOAT_DONG', 'NGUNG_HOAT_DONG')),
@@ -237,6 +246,12 @@ CREATE TABLE the_thanh_vien (
                                 kich_hoat_luc      DATETIME2     NOT NULL DEFAULT GETDATE(),
                                 dong_the_luc       DATETIME2
 );
+END;
+
+-- Thẻ có thể được tạo trước khi khách đủ điều kiện xếp hạng.
+IF COL_LENGTH(N'dbo.the_thanh_vien', N'id_hang_thanh_vien') IS NOT NULL
+BEGIN
+    ALTER TABLE dbo.the_thanh_vien ALTER COLUMN id_hang_thanh_vien BIGINT NULL;
 END;
 
 -- ---------------------------------------------------------------------

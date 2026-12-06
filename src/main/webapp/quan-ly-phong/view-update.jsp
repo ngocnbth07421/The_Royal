@@ -94,6 +94,10 @@
             </jsp:include>
 
             <section class="content" style="padding: 28px;">
+                <c:if test="${param.error == 'update'}"><div class="alert alert-danger">Chưa cập nhật được phòng. Hãy kiểm tra mã phòng, tòa/tầng, loại phòng và trạng thái.</div></c:if>
+                <c:if test="${param.error == 'duplicate_maphong'}"><div class="alert alert-danger">Mã phòng này đã được sử dụng cho phòng khác.</div></c:if>
+                <c:if test="${param.success == 'amenity'}"><div class="alert alert-success">Đã lưu tiện nghi cho phòng.</div></c:if>
+                <c:if test="${param.error == 'amenity'}"><div class="alert alert-danger">Chưa lưu được tiện nghi. Hãy kiểm tra danh mục và thử lại.</div></c:if>
                 <div class="page-heading">
                     <div>
                         <div class="eyebrow" style="font-size: 11px; font-weight: 700; color: #557c56; letter-spacing: 2px;">CHỈNH SỬA THÔNG TIN PHÒNG</div>
@@ -109,7 +113,7 @@
 
                 <div class="card">
                     <form action="${pageContext.request.contextPath}/quan-ly-phong/update" method="post">
-                        <input type="hidden" name="id" value="${phong.idPhong}">
+                        <input type="hidden" name="id" value="${phong.id}">
 
                         <div class="form-grid">
                             <div class="form-group">
@@ -131,7 +135,8 @@
 
                             <div class="form-group">
                                 <label>Loại phòng & Đơn giá <span style="color:red">*</span></label>
-                                <select name="idLoaiPhong" class="form-control" required>
+                                <select name="idLoaiPhong" class="form-control">
+                                    <option value="" ${empty phong.idLoaiPhong ? 'selected' : ''}>Chưa phân loại</option>
                                     <c:forEach items="${listLoaiPhong}" var="lp">
                                         <option value="${lp.idLoaiPhong}" ${lp.idLoaiPhong == phong.idLoaiPhong ? 'selected' : ''}>
                                             ${lp.ten} (<fmt:formatNumber value="${lp.giaMoiDem}" type="currency" currencySymbol="₫" maxFractionDigits="0"/>/đêm)
@@ -143,9 +148,9 @@
                             <div class="form-group">
                                 <label>Tầm nhìn (View) <span style="color:red">*</span></label>
                                 <select name="ghiChu" class="form-control" required>
-                                    <option value="Ocean View" ${phong.ghiChu == 'Ocean View' ? 'selected' : ''}>🌊 Hướng biển</option>
-                                    <option value="City View" ${phong.ghiChu == 'City View' ? 'selected' : ''}>🏙️ Hướng thành phố</option>
-                                    <option value="Mountain View" ${phong.ghiChu == 'Mountain View' ? 'selected' : ''}>⛰️ Hướng núi</option>
+                                    <option value="Ocean View" ${phong.ghiChu == 'Ocean View' || phong.ghiChu == 'Hướng biển (Ocean View)' || phong.ghiChu == 'Hướng biển' ? 'selected' : ''}>🌊 Hướng biển</option>
+                                    <option value="City View" ${phong.ghiChu == 'City View' || phong.ghiChu == 'Hướng thành phố (City View)' || phong.ghiChu == 'Hướng phố' ? 'selected' : ''}>🏙️ Hướng thành phố</option>
+                                    <option value="Mountain View" ${phong.ghiChu == 'Mountain View' || phong.ghiChu == 'Hướng núi (Mountain View)' || phong.ghiChu == 'Hướng núi' ? 'selected' : ''}>⛰️ Hướng núi</option>
                                 </select>
                             </div>
 
@@ -172,6 +177,24 @@
                         </div>
                     </form>
                 </div>
+
+                <section class="card" style="margin-top:18px;padding:22px">
+                    <h2 style="margin:0 0 6px;color:#17324d;font:700 19px Georgia,serif">Tiện nghi phòng ${phong.maPhong}</h2>
+                    <p style="margin:0 0 16px;color:#718078;font-size:13px">Chọn các tiện nghi được trang bị trong phòng này. Bỏ chọn để gỡ tiện nghi khỏi phòng.</p>
+                    <form method="post" action="${pageContext.request.contextPath}/quan-ly-phong/tien-nghi">
+                        <input type="hidden" name="idPhong" value="${phong.id}">
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:16px">
+                            <c:forEach items="${danhSachTienNghi}" var="amenity">
+                                <label style="display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid #e0e8e3;border-radius:9px;background:#fbfdfb">
+                                    <input type="checkbox" name="idTienNghi" value="${amenity.id}" ${tienNghiDaGan.contains(amenity.id) ? 'checked' : ''}>
+                                    <span><c:out value="${amenity.tenTienNghi}"/></span>
+                                </label>
+                            </c:forEach>
+                            <c:if test="${empty danhSachTienNghi}"><span>Chưa có tiện nghi trong danh mục. Hãy tạo tiện nghi trước.</span></c:if>
+                        </div>
+                        <button class="btn btn-primary" type="submit"><i class='bx bx-save'></i> Lưu tiện nghi phòng</button>
+                    </form>
+                </section>
             </section>
 
             <!-- FOOTER DÙNG CHUNG -->

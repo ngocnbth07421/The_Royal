@@ -20,6 +20,7 @@
 
 <form class="panel" method="get" action="${ctx}/dat-phong" style="margin-bottom:18px">
     <input type="hidden" name="action" value="timPhong">
+    <c:if test="${not empty idPhongChiDinh}"><input type="hidden" name="idPhong" value="${idPhongChiDinh}"></c:if>
     <div class="filter-bar">
         <div class="field">
             <label for="nhanPhong">Ngày nhận phòng</label>
@@ -71,7 +72,6 @@
                 <input type="hidden" name="action" value="formDat">
                 <input type="hidden" name="nhanPhong" value="<c:out value='${nhanPhong}'/>">
                 <input type="hidden" name="traPhong" value="<c:out value='${traPhong}'/>">
-
                 <div class="table-panel">
                     <div class="table-scroll">
                         <table>
@@ -79,7 +79,7 @@
                             <tbody>
                             <c:forEach var="p" items="${dsPhongTrong}">
                                 <tr>
-                                    <td class="check"><input type="checkbox" name="idPhong" value="${p.id}" aria-label="Chọn phòng ${p.maPhong}"></td>
+                                    <td class="check"><input type="checkbox" name="idPhong" value="${p.id}" aria-label="Chọn phòng ${p.maPhong}" ${idPhongChiDinh eq p.id ? 'checked' : ''}></td>
                                     <td><b><c:out value="${p.maPhong}"/></b></td>
                                     <td><span class="tag-badge tag-quality"><c:out value="${p.loaiPhong.hangPhong.maHangPhong}"/></span></td>
                                     <td><c:out value="${p.loaiPhong.ten}"/></td>

@@ -16,6 +16,11 @@
     <style>
         .content > .card { background:#fff; border:1px solid #e5ebe7; border-radius:14px; box-shadow:0 3px 12px rgba(34,40,49,.05); }
         .detail-layout > .card { background:#fff; border:1px solid #e5ebe7; border-radius:14px; padding:20px; box-shadow:0 3px 12px rgba(34,40,49,.05); }
+        .view-pill { display:inline-flex; align-items:center; gap:6px; padding:7px 12px; border:1px solid transparent; border-radius:999px; font-size:13px; font-weight:600; }
+        .view-ocean { background:#e0f7fa; color:#006064; border-color:#b2ebf2; }
+        .view-mountain { background:#f1f8e9; color:#33691e; border-color:#c5e1a5; }
+        .view-city { background:#ede7f6; color:#4527a0; border-color:#d1c4e9; }
+        .heading-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:10px; }
         html, body {
             margin: 0;
             padding: 0;
@@ -162,6 +167,9 @@
                         <a href="${pageContext.request.contextPath}/quan-ly-phong/view" class="btn btn-ghost">
                             <i class='bx bx-arrow-back'></i> Quay lại
                         </a>
+                        <a href="${pageContext.request.contextPath}/dat-phong?action=timPhong&amp;idPhong=${phong.id}" class="btn btn-success">
+                            <i class='bx bx-calendar-plus'></i> Tạo đặt phòng
+                        </a>
                         <a href="${pageContext.request.contextPath}/quan-ly-phong/view-update?id=${phong.id}" class="btn btn-primary">
                             <i class='bx bx-edit-alt'></i> Sửa thông tin
                         </a>
@@ -189,17 +197,22 @@
                         </div>
                         <div class="info-row">
                             <span class="info-label">Loại phòng:</span>
-                            <span class="info-val">${loaiPhong != null ? loaiPhong.ten : 'Tiêu chuẩn'}</span>
+                            <span class="info-val">${loaiPhong != null ? loaiPhong.ten : 'Chưa phân loại'}</span>
                         </div>
                         <div class="info-row">
                             <span class="info-label">Giá niêm yết mỗi đêm:</span>
                             <span class="info-val" style="color: #b78103; font-size: 16px;">
-                                <fmt:formatNumber value="${loaiPhong != null ? loaiPhong.giaMoiDem : 0}" type="currency" currencySymbol="₫" maxFractionDigits="0"/>
+                                <c:choose><c:when test="${loaiPhong != null}"><fmt:formatNumber value="${loaiPhong.giaMoiDem}" type="currency" currencySymbol="₫" maxFractionDigits="0"/></c:when><c:otherwise>—</c:otherwise></c:choose>
                             </span>
                         </div>
                         <div class="info-row">
                             <span class="info-label">Tầm nhìn (View):</span>
-                            <span class="info-val" style="color: #006064;">${phong.ghiChu}</span>
+                            <c:choose>
+                                <c:when test="${phong.ghiChu == 'Mountain View' || phong.ghiChu == 'Hướng núi (Mountain View)' || phong.ghiChu == 'Hướng núi'}"><span class="view-pill view-mountain"><i class='bx bx-landscape'></i> Hướng núi</span></c:when>
+                                <c:when test="${phong.ghiChu == 'City View' || phong.ghiChu == 'Hướng thành phố (City View)' || phong.ghiChu == 'Hướng phố'}"><span class="view-pill view-city"><i class='bx bx-buildings'></i> Hướng thành phố</span></c:when>
+                                <c:when test="${phong.ghiChu == 'Ocean View' || phong.ghiChu == 'Hướng biển (Ocean View)' || phong.ghiChu == 'Hướng biển'}"><span class="view-pill view-ocean"><i class='bx bx-water'></i> Hướng biển</span></c:when>
+                                <c:otherwise><span class="info-val">${phong.ghiChu}</span></c:otherwise>
+                            </c:choose>
                         </div>
                         <div class="info-row" style="border-bottom: none;">
                             <span class="info-label">Trạng thái hiện tại:</span>
@@ -294,16 +307,6 @@
                             <td><a class="btn btn-ghost" href="${pageContext.request.contextPath}/dat-phong?action=chiTiet&id=${ct.datPhong.id}">Chi tiết đơn</a></td>
                         </tr></c:forEach><c:if test="${empty lichDatPhong}"><tr><td colspan="6">Chưa có lịch đặt phòng.</td></tr></c:if></tbody>
                     </table></div>
-                </div>
-
-                <div class="card" style="margin-top:24px; padding:20px;">
-                    <h3 style="margin-bottom:14px; color:#222831;">Đặt phòng này</h3>
-                    <form action="${pageContext.request.contextPath}/dat-phong" method="get" class="form-grid">
-                        <input type="hidden" name="action" value="formDat"><input type="hidden" name="idPhong" value="${phong.id}">
-                        <div class="form-group"><label>Ngày nhận phòng</label><input class="form-control" type="date" name="nhanPhong" required></div>
-                        <div class="form-group"><label>Ngày trả phòng</label><input class="form-control" type="date" name="traPhong" required></div>
-                        <div class="form-group" style="align-self:end"><button class="btn btn-primary" type="submit">Kiểm tra và tiếp tục đặt</button></div>
-                    </form>
                 </div>
 
                 <div class="card" style="margin-top:24px; padding:20px;">

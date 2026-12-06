@@ -40,7 +40,7 @@ public class DatPhongServlet extends HttpServlet {
         FlashMessage.nap(req);
         String action = req.getParameter("action") == null ? "danhSach" : req.getParameter("action");
         var existingSession = req.getSession(false);
-        boolean staff = existingSession != null && existingSession.getAttribute("currentUser") instanceof entity.NhanVien;
+        boolean staff = coQuyenNhanVien(existingSession);
         boolean customer = existingSession != null && existingSession.getAttribute("currentKhachHang") instanceof entity.KhachHang;
         Long requestedId = RequestUtil.soLong(req, "id");
         Long customerId = customer ? ((entity.KhachHang) existingSession.getAttribute("currentKhachHang")).getId() : null;
@@ -68,13 +68,13 @@ public class DatPhongServlet extends HttpServlet {
             return;
         }
         boolean customer = session.getAttribute("currentKhachHang") instanceof entity.KhachHang;
-        boolean employee = session.getAttribute("currentUser") instanceof entity.NhanVien;
+        boolean staff = coQuyenNhanVien(session);
         Long bookingId = RequestUtil.soLong(req, "id");
         boolean customerOwnsBooking = customer && service.laDonCuaKhachHang(bookingId,
                 ((entity.KhachHang) session.getAttribute("currentKhachHang")).getId());
-        if ("dat".equals(action) ? (!customer && !employee)
-                : "huy".equals(action) ? (!employee && !customerOwnsBooking)
-                : !employee) {
+        if ("dat".equals(action) ? (!customer && !staff)
+                : "huy".equals(action) ? (!staff && !customerOwnsBooking)
+                : !staff) {
             resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Tài khoản không có quyền thực hiện thao tác này.");
             return;
         }
@@ -142,8 +142,7 @@ public class DatPhongServlet extends HttpServlet {
                 req.setAttribute("thoiGianDatPhongHienThi", history.getThoiGianDatPhong()
                         .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
             }
-            req.setAttribute("laNhanVien", req.getSession(false) != null
-                    && req.getSession(false).getAttribute("currentUser") instanceof entity.NhanVien);
+            req.setAttribute("laNhanVien", coQuyenNhanVien(req.getSession(false)));
             req.setAttribute("lichSuDichVu", new repository.SuDungDichVuRepository().getBookingServiceHistory(id));
             req.setAttribute("dsGiaoDich", new repository.ThanhToanRepository().findByBookingId(id));
             BigDecimal phuThuThoiGian = dp.getChiTiet().stream()
@@ -176,21 +175,27 @@ public class DatPhongServlet extends HttpServlet {
         req.setAttribute("dsLoaiGiuong", service.layLoaiGiuong());
         for (String k : new String[]{"nhanPhong", "traPhong", "idHangPhong", "idLoaiGiuong", "soNguoi"})
             req.setAttribute(k, req.getParameter(k));
+        Long idPhongChiDinh = RequestUtil.soLong(req, "idPhong");
+        req.setAttribute("idPhongChiDinh", idPhongChiDinh);
 
         // Chưa bấm "Tìm" (chưa có ngày) -> chỉ hiện form
         if (RequestUtil.chuoi(req, "nhanPhong") != null || RequestUtil.chuoi(req, "traPhong") != null) {
             try {
-                req.setAttribute("dsPhongTrong", service.traCuuPhongTrong(
+                var dsPhongTrong = service.traCuuPhongTrong(
                         RequestUtil.ngay(req, "nhanPhong"), RequestUtil.ngay(req, "traPhong"),
                         RequestUtil.soLong(req, "idHangPhong"), RequestUtil.soLong(req, "idLoaiGiuong"),
-                        RequestUtil.soInt(req, "soNguoi", 1)));
+                        RequestUtil.soInt(req, "soNguoi", 1));
+                if (idPhongChiDinh != null)
+                    dsPhongTrong = dsPhongTrong.stream()
+                            .filter(phong -> idPhongChiDinh.equals(phong.getId())).toList();
+                req.setAttribute("dsPhongTrong", dsPhongTrong);
                 req.setAttribute("daTim", true);
             } catch (NghiepVuException e) {
                 req.setAttribute("loi", e.getMessage());
             }
         }
         var session = req.getSession(false);
-        boolean staff = session != null && session.getAttribute("currentUser") instanceof entity.NhanVien;
+        boolean staff = coQuyenNhanVien(session);
         req.getRequestDispatcher(staff ? VIEW + "tim-phong.jsp" : "/khach-hang/rooms.jsp").forward(req, resp);
     }
 
@@ -198,7 +203,7 @@ public class DatPhongServlet extends HttpServlet {
     private void hienFormDat(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         var session = req.getSession(false);
         if (session == null || (session.getAttribute("currentKhachHang") == null
-                && session.getAttribute("currentUser") == null)) {
+                && !coQuyenNhanVien(session))) {
             if (session == null) session = req.getSession(true);
             List<Long> pendingRooms = RequestUtil.danhSachLong(req, "idPhong");
             String pendingCheckIn = RequestUtil.chuoi(req, "nhanPhong");
@@ -322,12 +327,30 @@ public class DatPhongServlet extends HttpServlet {
         return RequestUtil.soLong(req, "idKhachHang");
     }
 
+    /**
+     * Tài khoản quản trị có thể không có hồ sơ trong bảng nhan_vien.
+     * Các vai trò vận hành được xác định bằng vai trò đăng nhập; nhân viên khác
+     * vẫn được nhận diện theo hồ sơ hiện có.
+     */
+    private boolean coQuyenNhanVien(jakarta.servlet.http.HttpSession session) {
+        if (session == null) return false;
+        if (session.getAttribute("currentUser") instanceof entity.NhanVien) return true;
+        Object roleValue = session.getAttribute("currentRole");
+        if (!(roleValue instanceof entity.VaiTro)) {
+            Object userValue = session.getAttribute("currentNguoiDung");
+            if (userValue instanceof entity.NguoiDung user) roleValue = user.getVaiTro();
+        }
+        if (!(roleValue instanceof entity.VaiTro role)) return false;
+        String code = role.getMaVaiTro();
+        return code != null && Set.of("ADMIN", "QUAN_LY", "LE_TAN").contains(code.trim().toUpperCase(java.util.Locale.ROOT));
+    }
+
     // ================================================================= HỦY PHÒNG
     private void huy(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         Long id = null;
         try {
             id = RequestUtil.soLong(req, "id");
-            boolean staff = req.getSession(false) != null && req.getSession(false).getAttribute("currentUser") instanceof entity.NhanVien;
+            boolean staff = coQuyenNhanVien(req.getSession(false));
             String loaiHuy = staff ? req.getParameter("loaiHuy") : DatPhong.KHACH_HUY;
             var ls = service.huyDatPhong(id, loaiHuy, RequestUtil.chuoi(req, "ghiChu"));
             FlashMessage.thanhCong(req, "Đã hủy đơn đặt phòng. Số tiền giao dịch: " + ls.getSoTienGiaoDich().toPlainString() + " VNĐ.");
@@ -363,8 +386,9 @@ public class DatPhongServlet extends HttpServlet {
             Long roomId = RequestUtil.soLong(req, "idPhongMoi");
             if (bookingId == null || detailId == null || roomId == null)
                 throw new NghiepVuException("Thiếu thông tin đơn hoặc phòng cần đổi.");
-            NhanVien staff = (NhanVien) req.getSession(false).getAttribute("currentUser");
-            service.doiPhong(detailId, roomId, staff.getIdNhanVien(), RequestUtil.chuoi(req, "lyDo"));
+            Object currentUser = req.getSession(false).getAttribute("currentUser");
+            Long staffId = currentUser instanceof NhanVien staff ? staff.getIdNhanVien() : null;
+            service.doiPhong(detailId, roomId, staffId, RequestUtil.chuoi(req, "lyDo"));
             FlashMessage.thanhCong(req, "Đã đổi phòng và lưu lịch sử vào đơn.");
         } catch (NghiepVuException e) { FlashMessage.loi(req, e.getMessage()); }
         catch (RuntimeException e) { log("Không thể đổi phòng", e); FlashMessage.loi(req, "Không thể đổi phòng: " + loiGoc(e)); }

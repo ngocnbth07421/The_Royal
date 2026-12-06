@@ -159,20 +159,14 @@
                             Đơn giá (VNĐ)
                         </label>
 
-                        <select class="form-select mb-2" id="servicePricePreset">
-                            <option value="">${not empty dv ? 'Nhập đơn giá khác…' : '-- Chọn đơn giá --'}</option>
-                            <c:forEach var="price" begin="1" end="40">
-                                <option value="${price * 50000}"><fmt:formatNumber value="${price * 50000}" type="number"/> đ</option>
-                            </c:forEach>
-                        </select>
                         <input type="number"
                                min="0"
-                               step="1"
+                               step="1000"
                                class="form-control"
                                name="don_gia"
                                id="servicePrice"
                                value="${dv.don_gia}"
-                               placeholder="Nhập số tiền tùy chỉnh"
+                               placeholder="Nhập đơn giá, bội số của 1.000 đ"
                                required>
 
                     </div>
@@ -370,22 +364,6 @@
 
 
     </c:if>
-
-    <script>
-        (function () {
-            const preset = document.getElementById('servicePricePreset');
-            const price = document.getElementById('servicePrice');
-            if (!preset || !price) return;
-            preset.addEventListener('change', function () {
-                if (this.value) price.value = this.value;
-                else if (!price.value) price.focus();
-            });
-            if (price.value) {
-                const matching = Array.from(preset.options).find(option => option.value === price.value);
-                if (matching) preset.value = matching.value;
-            }
-        })();
-    </script>
 
     <c:if test="${serviceTab eq 'usage'}">
     <!-- ================================================== -->

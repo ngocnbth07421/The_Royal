@@ -187,6 +187,10 @@ public final class SupabaseSyncService {
             for (ColumnPlan column : table.columns) {
                 statement.execute("ALTER TABLE public." + quotePg(table.name) + " ADD COLUMN IF NOT EXISTS "
                         + quotePg(column.name) + " " + column.type);
+                if (column.nullable) {
+                    statement.execute("ALTER TABLE public." + quotePg(table.name) + " ALTER COLUMN "
+                            + quotePg(column.name) + " DROP NOT NULL");
+                }
             }
         }
     }

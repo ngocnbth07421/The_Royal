@@ -7,6 +7,13 @@
 <%@ include file="/layout/header.jspf" %>
 <div class="container-fluid legacy-page py-3">
 
+    <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
+        <h3 class="mb-0">Quản lý loại phòng</h3>
+        <a class="btn btn-primary" href="${pageContext.request.contextPath}/loai-phong?action=them">
+            <i class="fa-solid fa-plus"></i> Thêm loại phòng
+        </a>
+    </div>
+
     <c:if test="${not empty thongBao}">
         <div class="alert alert-success alert-dismissible fade show">
             <i class="fa-solid fa-check-circle"></i> ${thongBao}
@@ -22,71 +29,37 @@
 
     <!-- TÌM KIẾM -->
     <form class="card shadow-sm mb-4" method="get" action="${pageContext.request.contextPath}/loai-phong">
-        <div class="card-body row g-2 align-items-end">
-            <div class="col-md-8">
+        <div class="card-body row g-3 align-items-end loai-phong-filter">
+            <div class="col-lg-4 col-md-6">
                 <label class="form-label fw-bold">Tìm kiếm loại phòng</label>
                 <input type="text" class="form-control" name="tuKhoa" value="<c:out value='${tuKhoa}'/>" placeholder="Nhập tên loại phòng hoặc hạng phòng...">
             </div>
-            <div class="col-md-4 text-end">
+            <div class="col-lg-3 col-md-6">
+                <label class="form-label fw-bold">Hạng phòng</label>
+                <select class="form-select" name="idHangPhong">
+                    <option value="">Tất cả hạng phòng</option>
+                    <c:forEach var="hp" items="${dsHangPhong}">
+                        <option value="${hp.id}" ${idHangPhongLoc == hp.id ? 'selected' : ''}><c:out value="${hp.moTa}"/></option>
+                    </c:forEach>
+                </select>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <label class="form-label fw-bold">Loại giường</label>
+                <select class="form-select" name="idLoaiGiuong">
+                    <option value="">Tất cả loại giường</option>
+                    <c:forEach var="lg" items="${dsLoaiGiuong}">
+                        <option value="${lg.id}" ${idLoaiGiuongLoc == lg.id ? 'selected' : ''}><c:out value="${lg.ten}"/></option>
+                    </c:forEach>
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-6">
+                <div class="filter-actions">
                 <button type="submit" class="btn btn-primary"><i class="fa-solid fa-search"></i> Tìm kiếm</button>
                 <a href="${pageContext.request.contextPath}/loai-phong" class="btn btn-secondary">Xóa lọc</a>
+                </div>
             </div>
         </div>
     </form>
-
-    <!-- FORM THÊM MỚI -->
-    <div class="card shadow-sm mb-4">
-        <div class="card-header bg-primary text-white">
-            <h5 class="mb-0"><i class="fa-solid fa-plus-circle"></i> Thêm loại phòng mới</h5>
-        </div>
-        <div class="card-body">
-            <form action="${pageContext.request.contextPath}/loai-phong" method="POST">
-                <input type="hidden" name="action" value="luu">
-                <div class="row">
-                    <div class="col-md-4 mb-3">
-                        <label class="form-label fw-bold">Tên loại phòng <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control" name="ten" placeholder="VD: Phòng Deluxe - Giường Đôi" required>
-                    </div>
-                    <div class="col-md-4 mb-3">
-                        <label class="form-label fw-bold">Hạng phòng <span class="text-danger">*</span></label>
-                        <select class="form-select" name="idHangPhong" required>
-                            <option value="">-- Chọn hạng --</option>
-                            <c:forEach var="hp" items="${dsHangPhong}">
-                                <option value="${hp.id}">${hp.moTa} (${hp.maHangPhong})</option>
-                            </c:forEach>
-                        </select>
-                    </div>
-                    <div class="col-md-4 mb-3">
-                        <label class="form-label fw-bold">Loại giường <span class="text-danger">*</span></label>
-                        <select class="form-select" name="idLoaiGiuong" required>
-                            <option value="">-- Chọn loại giường --</option>
-                            <c:forEach var="lg" items="${dsLoaiGiuong}">
-                                <option value="${lg.id}">${lg.ten} (sức chứa: ${lg.sucChua})</option>
-                            </c:forEach>
-                        </select>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-4 mb-3">
-                        <label class="form-label fw-bold">Giá mỗi đêm (VNĐ) <span class="text-danger">*</span></label>
-                        <select class="form-select" name="giaMoiDem" required>
-                            <option value="" selected disabled>-- Chọn giá (mỗi bước 500.000 đ) --</option>
-                            <c:forEach var="gia" begin="500000" end="20000000" step="500000">
-                                <option value="${gia}"><fmt:formatNumber value="${gia}" groupingUsed="true"/> đ</option>
-                            </c:forEach>
-                        </select>
-                    </div>
-                    <div class="col-md-8 mb-3">
-                        <label class="form-label fw-bold">Mô tả</label>
-                        <input type="text" class="form-control" name="moTa" placeholder="Mô tả ngắn (không bắt buộc)">
-                    </div>
-                </div>
-                <div class="text-end">
-                    <button type="submit" class="btn btn-success"><i class="fa-solid fa-floppy-disk"></i> Thêm mới</button>
-                </div>
-            </form>
-        </div>
-    </div>
 
     <!-- BẢNG DANH SÁCH -->
     <div class="card shadow-sm">
@@ -145,4 +118,10 @@
         </div>
     </div>
 </div>
+<style>
+    .loai-phong-filter .form-control,.loai-phong-filter .form-select { min-height:48px; }
+    .filter-actions { display:flex; min-height:48px; align-items:stretch; gap:8px; }
+    .filter-actions .btn { flex:1 1 auto; white-space:nowrap; }
+    @media(max-width:767px) { .filter-actions { justify-content:flex-start; } .filter-actions .btn { flex:0 1 auto; } }
+</style>
 <%@ include file="/layout/footer.jspf" %>

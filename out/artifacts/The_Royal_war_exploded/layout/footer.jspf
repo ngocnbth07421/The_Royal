@@ -1,0 +1,82 @@
+<%@ page pageEncoding="UTF-8" %>
+        </section>
+
+        <footer>
+            <div>© 2026 THE ROYAL HOTEL MANAGEMENT SYSTEM. Bảo lưu mọi quyền.</div>
+        </footer>
+    </main>
+</div>
+
+<div class="toast ${not empty thongBao ? 'show' : ''}" id="toast" role="status"><c:if test="${not empty thongBao}"><i class='bx bx-check-circle'></i> <c:out value="${thongBao}"/></c:if></div>
+
+<c:if test="${useBootstrap}"><script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script></c:if>
+
+<style>
+    .royal-table-pagination { display:flex; justify-content:flex-end; align-items:center; gap:7px; flex-wrap:wrap; padding:12px 4px; color:#536273; font-size:12px; }
+    .royal-table-pagination select,.royal-table-pagination button { border:1px solid #d7dee7; border-radius:4px; background:#fff; color:#344054; padding:5px 8px; font:inherit; }
+    .royal-table-pagination button { cursor:pointer; min-width:28px; }
+    .royal-table-pagination button:disabled { opacity:.45; cursor:default; }
+    .royal-table-pagination button.is-current { background:#557c56; border-color:#557c56; color:#fff; }
+    .royal-table-pagination .royal-page-gap { padding:0 3px; }
+</style>
+<script>
+    (function () {
+        document.querySelectorAll('table tbody').forEach(function (tbody) {
+            if (tbody.dataset.noPagination === 'true' || tbody.dataset.paginationReady === 'true') return;
+            var rows = Array.from(tbody.querySelectorAll(':scope > tr'));
+            if (rows.length <= 10) return;
+            tbody.dataset.paginationReady = 'true';
+            var pageSize = 10, page = 1, pages = Math.ceil(rows.length / pageSize);
+            var nav = document.createElement('nav');
+            nav.className = 'royal-table-pagination';
+            nav.setAttribute('aria-label', 'Phân trang danh sách');
+            nav.innerHTML = '<span>Xem</span><select aria-label="Số dòng mỗi trang"><option value="10">10</option><option value="50">50</option><option value="100">100</option></select><span>mục</span><button type="button" data-page="prev">Trước</button><span class="royal-page-buttons"></span><button type="button" data-page="next">Tiếp</button>';
+            var table = tbody.closest('table');
+            table.insertAdjacentElement('afterend', nav);
+            var select = nav.querySelector('select'), pageButtons = nav.querySelector('.royal-page-buttons');
+            function paint() {
+                pageSize = Number(select.value);
+                pages = Math.max(1, Math.ceil(rows.length / pageSize));
+                page = Math.min(page, pages);
+                rows.forEach(function (row, index) { row.hidden = index < (page - 1) * pageSize || index >= page * pageSize; });
+                nav.querySelector('[data-page="prev"]').disabled = page <= 1;
+                nav.querySelector('[data-page="next"]').disabled = page >= pages;
+                var first = Math.max(1, Math.min(page - 2, pages - 4)), last = Math.min(pages, first + 4), html = '';
+                if (first > 1) html += '<span class="royal-page-gap">…</span>';
+                for (var p = first; p <= last; p++) html += '<button type="button" data-number="' + p + '" class="' + (p === page ? 'is-current' : '') + '" aria-current="' + (p === page ? 'page' : 'false') + '">' + p + '</button>';
+                if (last < pages) html += '<span class="royal-page-gap">…</span>';
+                pageButtons.innerHTML = html;
+            }
+            select.addEventListener('change', function () { page = 1; paint(); });
+            nav.addEventListener('click', function (event) {
+                var button = event.target.closest('button');
+                if (!button || button.disabled) return;
+                if (button.dataset.page === 'prev') page--;
+                else if (button.dataset.page === 'next') page++;
+                else if (button.dataset.number) page = Number(button.dataset.number);
+                paint();
+            });
+            paint();
+        });
+    })();
+</script>
+
+<script>
+    (function () {
+        var menu = document.getElementById('mobileMenu'), side = document.getElementById('sidebar');
+        if (menu) menu.addEventListener('click', function () { side.classList.toggle('open'); });
+        var themeIcon = document.getElementById('themeIcon');
+        function applyTheme(isDark) {
+            document.body.classList.toggle('dark-mode', isDark);
+            if (themeIcon) themeIcon.className = isDark ? 'bx bx-sun' : 'bx bx-moon';
+        }
+        applyTheme(localStorage.getItem('royal_theme') === 'dark');
+        document.querySelectorAll('[data-today]').forEach(function (e) {
+            e.textContent = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
+        });
+        var t = document.getElementById('toast');
+        if (t && t.classList.contains('show')) setTimeout(function () { t.classList.remove('show'); }, 5000);
+    })();
+</script>
+</body>
+</html>

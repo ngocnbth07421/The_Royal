@@ -24,6 +24,7 @@ resp.setCharacterEncoding("UTF-8");
         FlashMessage.nap(req);
         String action = req.getParameter("action") == null ? "danhSach" : req.getParameter("action");
         switch (action) {
+            case "them" -> hienTrangThem(req, resp);
             case "form" -> hienForm(req, resp);
             default -> hienDanhSach(req, resp);
         }
@@ -48,8 +49,12 @@ resp.setCharacterEncoding("UTF-8");
 
     private void hienDanhSach(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String tuKhoa = RequestUtil.chuoi(req, "tuKhoa");
+        Long idHangPhong = RequestUtil.soLong(req, "idHangPhong");
+        Long idLoaiGiuong = RequestUtil.soLong(req, "idLoaiGiuong");
         req.setAttribute("tuKhoa", tuKhoa);
-        req.setAttribute("dsLoaiPhong", service.layDanhSach(tuKhoa));
+        req.setAttribute("idHangPhongLoc", idHangPhong);
+        req.setAttribute("idLoaiGiuongLoc", idLoaiGiuong);
+        req.setAttribute("dsLoaiPhong", service.layDanhSach(tuKhoa, idHangPhong, idLoaiGiuong));
         req.setAttribute("dsHangPhong", service.layDanhSachHangPhong());
         req.setAttribute("dsLoaiGiuong", service.layDanhSachLoaiGiuong());
         req.getRequestDispatcher(VIEW + "view.jsp").forward(req, resp);
@@ -63,6 +68,12 @@ resp.setCharacterEncoding("UTF-8");
         req.setAttribute("dsHangPhong", service.layDanhSachHangPhong());
         req.setAttribute("dsLoaiGiuong", service.layDanhSachLoaiGiuong());
         req.getRequestDispatcher(VIEW + "view-update.jsp").forward(req, resp);
+    }
+
+    private void hienTrangThem(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        req.setAttribute("dsHangPhong", service.layDanhSachHangPhong());
+        req.setAttribute("dsLoaiGiuong", service.layDanhSachLoaiGiuong());
+        req.getRequestDispatcher(VIEW + "add.jsp").forward(req, resp);
     }
 
     private void luu(HttpServletRequest req, HttpServletResponse resp) throws IOException {
@@ -87,8 +98,11 @@ resp.setCharacterEncoding("UTF-8");
 
     private void xoa(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         Long id = RequestUtil.soLong(req, "id");
-        service.xoaLoaiPhong(id);
-        FlashMessage.thanhCong(req, "Đã xóa loại phòng.");
+        int soPhongChuyenChuaPhanLoai = service.xoaLoaiPhong(id);
+        String thongBao = "Đã xóa loại phòng.";
+        if (soPhongChuyenChuaPhanLoai > 0)
+            thongBao += " " + soPhongChuyenChuaPhanLoai + " phòng đã chuyển sang trạng thái chưa phân loại.";
+        FlashMessage.thanhCong(req, thongBao);
         resp.sendRedirect(req.getContextPath() + "/loai-phong");
     }
 }

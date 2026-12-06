@@ -42,6 +42,7 @@ public class HangThanhVienRepository {
 
     /** Tính hạng theo số đêm đã checkout hoặc tổng nạp trong năm hiện tại. */
     public static void capNhatHangTheoNam(Session session, Long idThe) {
+        if (session == null || idThe == null) return;
         TheThanhVien card = session.find(TheThanhVien.class, idThe);
         if (card == null || card.getKhachHang() == null) return;
         int year = java.time.Year.now().getValue();
@@ -56,14 +57,49 @@ public class HangThanhVienRepository {
                   and p.phuongThucThanhToan in ('VNPay','VNPAY') and p.trangThai in ('Thành công','THANH_CONG')
                   and year(p.thoiGianThanhToan)=:year
                 """, BigDecimal.class).setParameter("card", idThe).setParameter("year", year).getSingleResult();
+        Long paidBookings = session.createQuery("""
+                        select count(p.id) from ThanhToan p
+                        where p.datPhong.khachHang.id=:customer and p.tienThanhToan > 0
+                          and p.trangThai in ('Thành công','THANH_CONG')
+                          and year(p.thoiGianThanhToan)=:year
+                        """, Long.class)
+                .setParameter("customer", card.getKhachHang().getId()).setParameter("year", year).getSingleResult();
+        Long completedServiceCharges = session.createQuery("""
+                        select count(s.id_su_dung_dich_vu) from SuDungDichVu s
+                        where s.datPhongChiTiet.datPhong.khachHang.id=:customer and s.thanh_tien > 0
+                          and s.thoi_gian_su_dung is not null
+                          and s.trang_thai in ('DA_HOAN_THANH','Đã hoàn thành')
+                          and year(s.thoi_gian_su_dung)=:year
+                        """, Long.class)
+                .setParameter("customer", card.getKhachHang().getId()).setParameter("year", year).getSingleResult();
         List<HangThanhVien> tiers = session.createQuery("from HangThanhVien h order by h.soDemToiThieu desc", HangThanhVien.class).list();
-        HangThanhVien chosen = tiers.isEmpty() ? null : tiers.get(tiers.size()-1);
+        // Thẻ chưa từng được xếp hạng tiếp tục NULL nếu chưa đạt điều kiện;
+        // thẻ đã có hạng sẽ hạ về Hội viên khi không còn đạt tiêu chí hạng cao.
+        HangThanhVien chosen = card.getHangThanhVien() == null || tiers.isEmpty()
+                ? null : tiers.get(tiers.size()-1);
         for (HangThanhVien tier : tiers) {
             boolean byNights = nights != null && nights >= tier.getSoDemToiThieu();
             boolean byTopups = topups != null && topups.compareTo(tier.getMucNapToiThieu()) >= 0;
-            if (byNights || byTopups) { chosen = tier; break; }
+            boolean baseTierActivity = "HOI_VIEN".equalsIgnoreCase(tier.getMaHangThanhVien())
+                    && ((paidBookings != null && paidBookings > 0)
+                    || (completedServiceCharges != null && completedServiceCharges > 0));
+            if (byNights || byTopups || baseTierActivity) { chosen = tier; break; }
         }
         if (chosen != null && !chosen.getIdHangThanhVien().equals(card.getIdHangThanhVien()))
             card.setHangThanhVien(chosen);
+    }
+
+    /** Xét lại toàn bộ thẻ đang hoạt động theo số đêm/nạp tiền của năm hiện tại. */
+    public static int capNhatTatCaHangTheoNam() {
+        try (Session session = util.HibernateConfig.getFACTORY().openSession()) {
+            var tx = session.beginTransaction();
+            List<Long> cardIds = session.createQuery(
+                            "select t.id from TheThanhVien t where t.trangThai in ('Hoạt động','HOAT_DONG')",
+                            Long.class)
+                    .getResultList();
+            for (Long cardId : cardIds) capNhatHangTheoNam(session, cardId);
+            tx.commit();
+            return cardIds.size();
+        }
     }
 }

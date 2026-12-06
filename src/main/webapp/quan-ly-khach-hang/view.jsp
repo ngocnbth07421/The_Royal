@@ -42,92 +42,6 @@
         </div>
     </form>
 
-    <!-- FORM THÊM / SỬA KHÁCH HÀNG -->
-    <div class="card shadow-sm mb-4">
-        <div class="card-header bg-primary text-white">
-            <h5 class="mb-0">
-                <i class="fa-solid fa-user-pen"></i>
-                ${kh != null ? "Cập nhật thông tin khách hàng" : "Thêm khách hàng mới"}
-            </h5>
-        </div>
-
-        <div class="card-body">
-
-            <c:choose>
-            <c:when test="${kh != null}">
-            <form action="${pageContext.request.contextPath}/quan-ly-khach-hang/update?id=${kh.id_khach_hang}" method="POST">
-                </c:when>
-                <c:otherwise>
-                <form action="${pageContext.request.contextPath}/quan-ly-khach-hang/add" method="POST">
-                    </c:otherwise>
-                    </c:choose>
-
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold">Họ Tên:</label>
-                            <input type="text" class="form-control"
-                                   name="ho_ten"
-                                   value="${kh.ho_ten}"
-                                   required
-                                   placeholder="Nhập họ tên khách hàng...">
-                        </div>
-
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold">Số Điện thoại:</label>
-                            <input type="text" class="form-control"
-                                   name="so_dien_thoai"
-                                   value="${kh.so_dien_thoai}"
-                                   required
-                                   placeholder="Nhập số điện thoại...">
-                        </div>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold">Email:</label>
-                            <input type="email" class="form-control"
-                                   name="email"
-                                   value="${kh.email}"
-                                   required
-                                   placeholder="Nhập địa chỉ email...">
-                        </div>
-
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label fw-bold">Trạng Thái:</label>
-                            <select class="form-select" name="trang_thai">
-                                <option value="HOAT_DONG"
-                                ${kh.trang_thai == 'HOAT_DONG' ? 'selected' : ''}>
-                                    Đang hoạt động
-                                </option>
-
-                                <option value="BI_KHOA"
-                                ${kh.trang_thai == 'BI_KHOA' ? 'selected' : ''}>
-                                    Khóa
-                                </option>
-                            </select>
-
-                        </div>
-                    </div>
-
-                    <div class="text-end">
-                        <c:if test="${kh != null}">
-                            <a href="${pageContext.request.contextPath}/quan-ly-khach-hang/view"
-                               class="btn btn-secondary me-2">
-                                Hủy
-                            </a>
-                        </c:if>
-
-                        <button type="submit" class="btn btn-success">
-                            <i class="fa-solid fa-floppy-disk"></i>
-                            ${kh != null ? "Cập Nhật" : "Thêm Mới"}
-                        </button>
-                    </div>
-
-                </form>
-
-        </div>
-    </div>
-
     <!-- BẢNG DANH SÁCH KHÁCH HÀNG -->
     <div class="card shadow-sm">
         <div class="card-header bg-secondary text-white">
@@ -173,12 +87,6 @@
                             </td>
 
                             <td>
-                                <a href="${pageContext.request.contextPath}/quan-ly-khach-hang/view-update?id=${item.id_khach_hang}"
-                                   class="btn btn-warning btn-sm"
-                                   title="Sửa">
-                                    <i class="fa-solid fa-pen"></i>
-                                </a>
-
                                 <a href="${pageContext.request.contextPath}/quan-ly-khach-hang/detail?id=${item.id_khach_hang}"
                                    class="btn btn-info btn-sm text-white"
                                    title="Chi tiết">

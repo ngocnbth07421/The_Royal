@@ -13,6 +13,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import repository.DatPhongRepository;
+import repository.HangThanhVienRepository;
 import repository.QuanLyTaiChinhRepository;
 
 /** Closes application-owned Hibernate resources when Tomcat stops or redeploys the webapp. */
@@ -21,6 +22,7 @@ public class HibernateLifecycleListener implements ServletContextListener {
     private static volatile boolean hibernateInitialized;
     private ScheduledExecutorService bookingLifecycle;
     private volatile LocalDate lastRevenueSummaryCheck;
+    private volatile Integer lastMembershipTierReviewYear;
 
     public static void markHibernateInitialized() {
         hibernateInitialized = true;
@@ -40,6 +42,15 @@ public class HibernateLifecycleListener implements ServletContextListener {
             runLifecycleStep(event, "Could not expire pending VNPay transactions",
                     () -> new repository.ThanhToanRepository().hetHanGiaoDichVnPay());
             LocalDate today = LocalDate.now();
+            int currentYear = today.getYear();
+            if (lastMembershipTierReviewYear == null || lastMembershipTierReviewYear != currentYear) {
+                try {
+                    HangThanhVienRepository.capNhatTatCaHangTheoNam();
+                    lastMembershipTierReviewYear = currentYear;
+                } catch (RuntimeException e) {
+                    event.getServletContext().log("Could not automatically review membership tiers", e);
+                }
+            }
             if (!today.equals(lastRevenueSummaryCheck)) {
                 try {
                     new QuanLyTaiChinhRepository().tuDongTongKetDoanhThuThangDaDong();

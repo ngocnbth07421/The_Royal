@@ -371,8 +371,10 @@ public class DichVuServlet extends HttpServlet {
             if (url.startsWith("/quan-ly-dich-vu/sddv-")) {
                 req.setAttribute("serviceTab", "usage");
             }
-            showError(req, resp,
-                    "Thao tác thất bại! Kiểm tra dữ liệu nhập và khóa ngoại trong database.");
+            String errorMessage = e instanceof NghiepVuException && e.getMessage() != null
+                    ? e.getMessage()
+                    : "Thao tác thất bại! Kiểm tra dữ liệu nhập và khóa ngoại trong database.";
+            showError(req, resp, errorMessage);
         }
     }
 

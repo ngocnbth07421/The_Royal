@@ -329,9 +329,10 @@ public class ThanhToanRepository {
                         tx.commit();
                         return false;
                     }
-                    card.setSoDu((card.getSoDu() == null ? BigDecimal.ZERO : card.getSoDu()).add(tt.getTienThanhToan()));
-                    HangThanhVienRepository.capNhatHangTheoNam(session, card.getId());
                     tt.setThoiGianThanhToan(completedAt);
+                    card.setSoDu((card.getSoDu() == null ? BigDecimal.ZERO : card.getSoDu()).add(tt.getTienThanhToan()));
+                    session.flush();
+                    HangThanhVienRepository.capNhatHangTheoNam(session, card.getId());
                 }
                 tx.commit();
                 return true;

@@ -380,7 +380,8 @@ public class DatPhongRepository {
     public boolean phongDatDuoc(Long idPhong, LocalDate nhan, LocalDate tra, String maPhienGiuCho) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             Phong phong = s.find(Phong.class, idPhong);
-            if (phong == null || Phong.BAO_TRI.equals(phong.getTrangThai()) || phongBiTrung(s, idPhong, nhan, tra)) return false;
+            if (phong == null || phong.getLoaiPhong() == null || Phong.BAO_TRI.equals(phong.getTrangThai())
+                    || phongBiTrung(s, idPhong, nhan, tra)) return false;
             if (!bangGiuChoPhongTonTai(s))
                 throw new NghiepVuException("Cơ sở dữ liệu chưa có bảng giữ phòng. Hãy chạy src/main/resources/the_royal_sqlserver.sql rồi thử lại.");
             String sql = "SELECT COUNT(*) FROM dbo.giu_cho_phong WHERE id_phong=:room AND thoi_gian_het_han>:now AND thoi_gian_nhan<:checkout AND thoi_gian_tra>:checkin";
@@ -406,7 +407,10 @@ public class DatPhongRepository {
             s.createNativeQuery("DELETE FROM dbo.giu_cho_phong WHERE thoi_gian_het_han<=:now OR ma_phien=:token")
                     .setParameter("now", now).setParameter("token", sessionToken).executeUpdate();
             for (Long roomId : roomIds.stream().distinct().sorted().toList()) {
-                timPhongVaKhoa(s, roomId);
+                Phong room = timPhongVaKhoa(s, roomId);
+                if (room == null) throw new NghiepVuException("Phòng không tồn tại hoặc đã bị gỡ khỏi hệ thống.");
+                if (room.getLoaiPhong() == null || Phong.BAO_TRI.equals(room.getTrangThai()))
+                    throw new NghiepVuException("Phòng " + room.getMaPhong() + " chưa phân loại hoặc đang bảo trì nên không thể đặt.");
                 if (phongBiTrung(s, roomId, checkIn, checkOut)) throw new NghiepVuException("Phòng đã được đặt trong khoảng ngày này.");
                 Number conflicts = (Number) s.createNativeQuery("""
                         SELECT COUNT(*) FROM dbo.giu_cho_phong
@@ -472,11 +476,23 @@ public class DatPhongRepository {
             tx.commit();
             return dp;
         } catch (NghiepVuException e) {
-            if (tx != null && tx.isActive()) tx.rollback();
+            rollbackDatPhongSafely(tx, e);
             throw e;
         } catch (RuntimeException e) {
-            if (tx != null && tx.isActive()) tx.rollback();
-            throw chuyenLoiTrigger(e);
+            rollbackDatPhongSafely(tx, e);
+            RuntimeException translated = chuyenLoiTrigger(e);
+            if (translated != e) translated.addSuppressed(e);
+            throw translated;
+        }
+    }
+
+    /** Keep rollback failures from hiding the database error that caused the booking to fail. */
+    private void rollbackDatPhongSafely(Transaction tx, RuntimeException original) {
+        if (tx == null || !tx.isActive()) return;
+        try {
+            tx.rollback();
+        } catch (RuntimeException rollbackError) {
+            original.addSuppressed(rollbackError);
         }
     }
 
@@ -505,6 +521,8 @@ public class DatPhongRepository {
             if (Phong.BAO_TRI.equals(p.getTrangThai()))
                 throw new NghiepVuException("Phòng " + p.getMaPhong() + " đang bảo trì.");
 
+            if (p.getLoaiPhong() == null)
+                throw new NghiepVuException("Phòng " + p.getMaPhong() + " chưa được phân loại nên chưa thể đặt.");
             int sucChua = p.getLoaiPhong().getLoaiGiuong().getSucChuaNguoiLon();
             if (pyc.soTreEmDuoi6() + pyc.soTreEmTu6Tuoi() > 2)
                 throw new NghiepVuException("Mỗi phòng chỉ nhận tối đa 2 trẻ em dưới 12 tuổi.");
@@ -664,18 +682,14 @@ public class DatPhongRepository {
     private void hoanTienVaoTheThanhVien(Session session, DatPhong booking, BigDecimal amount) {
         if (amount == null || amount.signum() <= 0) return;
         TheThanhVien card = session.createQuery("""
-                        select t from TheThanhVien t join fetch t.hangThanhVien
+                        select t from TheThanhVien t left join fetch t.hangThanhVien
                         where t.khachHang.id=:customer and t.trangThai in ('Hoạt động','HOAT_DONG')
                         """, TheThanhVien.class)
                 .setParameter("customer", booking.getKhachHang().getId())
                 .setMaxResults(1).uniqueResult();
         if (card == null) {
-            HangThanhVien baseTier = session.createQuery("from HangThanhVien h where h.maHangThanhVien='HOI_VIEN'", HangThanhVien.class)
-                    .setMaxResults(1).uniqueResult();
-            if (baseTier == null) throw new NghiepVuException("Không thể hoàn tiền: khách chưa có thẻ thành viên và thiếu hạng Hội viên.");
             card = new TheThanhVien();
             card.setKhachHang(booking.getKhachHang());
-            card.setHangThanhVien(baseTier);
             card.setMaQr(UUID.randomUUID().toString().replace("-", "").toUpperCase(Locale.ROOT));
             card.setTrangThai(TheThanhVien.HOAT_DONG);
             card.setSoDu(BigDecimal.ZERO);
@@ -751,6 +765,8 @@ public class DatPhongRepository {
                 throw new NghiepVuException("Chỉ đổi được phòng đang có khách lưu trú.");
             DatPhong dp = s.find(DatPhong.class, ct.getDatPhong().getId(), LockModeType.PESSIMISTIC_WRITE);
             Phong oldRoom = ct.getPhong();
+            if (oldRoom.getLoaiPhong() == null)
+                throw new NghiepVuException("Phòng hiện tại chưa được phân loại; không thể tính chênh lệch giá khi đổi phòng.");
             Phong newRoom = s.find(Phong.class, idPhongMoi, LockModeType.PESSIMISTIC_WRITE);
             if (newRoom == null || newRoom.getId().equals(oldRoom.getId()) || !Phong.SAN_SANG.equals(newRoom.getTrangThai()))
                 throw new NghiepVuException("Phòng mới không hợp lệ, chưa sẵn sàng hoặc đang bảo trì.");
@@ -797,8 +813,10 @@ public class DatPhongRepository {
             long nights = ChronoUnit.DAYS.between(dp.getThoiGianNhanPhong().toLocalDate(), ngayTraMoi);
             if (nights > 30) throw new NghiepVuException("Mỗi đơn đặt phòng tối đa 30 đêm.");
             List<DatPhongChiTiet> details = s.createQuery("select c from DatPhongChiTiet c join fetch c.phong p " +
-                            "join fetch p.loaiPhong where c.datPhong.id=:id", DatPhongChiTiet.class)
+                            "left join fetch p.loaiPhong where c.datPhong.id=:id", DatPhongChiTiet.class)
                     .setParameter("id", idDatPhong).getResultList();
+            if (details.stream().anyMatch(c -> c.getPhong().getLoaiPhong() == null))
+                throw new NghiepVuException("Có phòng chưa được phân loại nên không thể tính giá gia hạn. Hãy gán lại loại phòng trước.");
             if (details.isEmpty() || details.stream().anyMatch(c -> !DatPhongChiTiet.KHACH_DANG_O.equals(c.getTrangThai())))
                 throw new NghiepVuException("Chỉ gia hạn khi tất cả phòng trong đơn đã check-in.");
             LocalDateTime newCheckout = ngayTraMoi.atTime(GIO_TRA_PHONG);
