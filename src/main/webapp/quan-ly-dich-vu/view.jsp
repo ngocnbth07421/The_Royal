@@ -421,11 +421,11 @@
                             ID đặt phòng
                         </label>
 
-                        <select class="form-select" name="id_dat_phong_chi_tiet" required>
-                            <option value="">-- Chọn mã đặt phòng / phòng --</option>
-                            <c:forEach var="bookingRoom" items="${listBookingRooms}">
-                                <option value="${bookingRoom.id}" ${sddv.id_dat_phong eq bookingRoom.id ? 'selected' : ''}>
-                                    ${bookingRoom.datPhong.maDatPhong} · ${bookingRoom.phong.maPhong} · ${bookingRoom.datPhong.khachHang.hoTen}
+                        <select class="form-select" name="id_dat_phong" required>
+                            <option value="">-- Chọn đơn đặt phòng đang lưu trú --</option>
+                            <c:forEach var="booking" items="${listBookings}">
+                                <option value="${booking.id}" ${sddv.id_dat_phong eq booking.id ? 'selected' : ''}>
+                                    ${booking.maDatPhong} · ${booking.khachHang.hoTen}
                                 </option>
                             </c:forEach>
                         </select>

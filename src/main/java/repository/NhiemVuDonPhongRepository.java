@@ -10,6 +10,8 @@ import org.hibernate.Transaction;
 import util.HibernateConfig;
 
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 
 public class NhiemVuDonPhongRepository {
     private Session getSession() {
@@ -17,14 +19,29 @@ public class NhiemVuDonPhongRepository {
     }
 
     public static void phanCongBuongPhong(Session session, NhiemVuDonPhong task) {
-        NhanVien employee = session.createQuery("""
-                select nv from NhanVien nv join fetch nv.vaiTro role left join fetch nv.nguoiDung nd
+        List<NhanVien> employees = session.createQuery("""
+                select distinct nv from NhanVien nv join fetch nv.vaiTro role left join fetch nv.nguoiDung nd
                 where role.maVaiTro = 'BUONG_PHONG'
                   and (nd.idNguoiDung is null or nd.trangThai in ('Hoạt động', 'HOAT_DONG'))
-                order by (select count(openTask.idNhiemVu) from NhiemVuDonPhong openTask
-                          where openTask.nhanVien = nv and openTask.trangThai in ('CHO_XU_LY','DANG_LAM','Chờ xử lý','Đang làm')),
-                         nv.idNhanVien
-                """, NhanVien.class).setMaxResults(1).uniqueResult();
+                order by nv.idNhanVien
+                """, NhanVien.class).getResultList();
+        if (employees.isEmpty()) return;
+
+        List<Long> employeeIds = employees.stream().map(NhanVien::getIdNhanVien).toList();
+        Map<Long, Long> workload = new HashMap<>();
+        List<Object[]> counts = session.createQuery("""
+                select task.nhanVien.idNhanVien, count(task.idNhiemVu)
+                from NhiemVuDonPhong task
+                where task.nhanVien.idNhanVien in :employeeIds
+                  and task.trangThai in ('CHO_XU_LY','DANG_LAM','Chờ xử lý','Đang làm')
+                group by task.nhanVien.idNhanVien
+                """, Object[].class).setParameter("employeeIds", employeeIds).getResultList();
+        for (Object[] row : counts)
+            workload.put(((Number) row[0]).longValue(), ((Number) row[1]).longValue());
+
+        NhanVien employee = employees.stream()
+                .min(java.util.Comparator.comparingLong(nv -> workload.getOrDefault(nv.getIdNhanVien(), 0L)))
+                .orElse(null);
         if (employee != null) task.setNhanVien(employee);
     }
 
@@ -136,8 +153,13 @@ public class NhiemVuDonPhongRepository {
             tx = session.beginTransaction();
             NhiemVuDonPhong managed = session.find(NhiemVuDonPhong.class, task.getIdNhiemVu(), LockModeType.PESSIMISTIC_WRITE);
             if (managed == null) throw new IllegalArgumentException("Không tìm thấy nhiệm vụ.");
-            if (managed.getSuDungDichVu() != null && !managed.getIdDatPhongChiTiet().equals(task.getIdDatPhongChiTiet()))
-                throw new IllegalArgumentException("Không thể đổi phòng của yêu cầu dọn gắn với lượt sử dụng dịch vụ.");
+            if (managed.getSuDungDichVu() != null) {
+                Long serviceBookingId = managed.getSuDungDichVu().getDatPhong().getId();
+                Long targetBookingId = session.createQuery("select c.datPhong.id from DatPhongChiTiet c where c.id=:id", Long.class)
+                        .setParameter("id", task.getIdDatPhongChiTiet()).uniqueResult();
+                if (!java.util.Objects.equals(serviceBookingId, targetBookingId))
+                    throw new IllegalArgumentException("Yêu cầu dọn phải gắn với phòng thuộc đúng đơn đặt dịch vụ.");
+            }
             managed.setDatPhongChiTiet(session.getReference(DatPhongChiTiet.class, task.getIdDatPhongChiTiet()));
             managed.setNhanVien(task.getIdNhanVien() == null ? null : session.getReference(NhanVien.class, task.getIdNhanVien()));
             managed.setTrangThai(task.getTrangThai());
@@ -150,6 +172,10 @@ public class NhiemVuDonPhongRepository {
     }
 
     public void updateStatus(Long taskId, Long employeeId, String status) {
+        updateStatus(taskId, employeeId, status, false);
+    }
+
+    public void updateStatus(Long taskId, Long employeeId, String status, boolean managerOverride) {
         if (!List.of("DANG_LAM", "HOAN_THANH").contains(status))
             throw new IllegalArgumentException("Trạng thái cập nhật nhiệm vụ không hợp lệ.");
         Transaction tx = null;
@@ -163,9 +189,10 @@ public class NhiemVuDonPhongRepository {
                     """, NhiemVuDonPhong.class).setParameter("id", taskId)
                     .setLockMode(LockModeType.PESSIMISTIC_WRITE).uniqueResult();
             if (task == null) throw new IllegalArgumentException("Không tìm thấy nhiệm vụ.");
-            if (task.getIdNhanVien() != null && !task.getIdNhanVien().equals(employeeId))
+            if (!managerOverride && task.getIdNhanVien() != null && !task.getIdNhanVien().equals(employeeId))
                 throw new IllegalArgumentException("Nhiệm vụ này đã được giao cho nhân viên khác.");
-            if (task.getIdNhanVien() == null) task.setNhanVien(session.getReference(NhanVien.class, employeeId));
+            if (!managerOverride && task.getIdNhanVien() == null)
+                task.setNhanVien(session.getReference(NhanVien.class, employeeId));
             if ("HOAN_THANH".equals(task.getTrangThai()))
                 throw new IllegalArgumentException("Nhiệm vụ này đã hoàn thành.");
             task.setTrangThai(status);

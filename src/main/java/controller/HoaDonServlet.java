@@ -9,20 +9,28 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import repository.DatPhongRepository;
 import repository.HoaDonRepository;
+import entity.VaiTro;
+import repository.ThanhToanRepository;
+import util.FlashMessage;
+import util.RequestUtil;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 
 @WebServlet("/hoa-don")
 public class HoaDonServlet extends HttpServlet {
     private final HoaDonRepository invoices = new HoaDonRepository();
     private final DatPhongRepository bookings = new DatPhongRepository();
+    private final ThanhToanRepository payments = new ThanhToanRepository();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        FlashMessage.nap(req);
         var session = req.getSession(false);
-        boolean staff = session != null && session.getAttribute("currentUser") instanceof NhanVien;
+        boolean staff = coQuyenNhanVien(session);
+        req.setAttribute("laNhanVien", staff);
         boolean customer = session != null && session.getAttribute("currentKhachHang") instanceof KhachHang;
-        Long id = util.RequestUtil.soLong(req, "id");
+        Long id = RequestUtil.soLong(req, "id");
         Long customerId = customer ? ((KhachHang) session.getAttribute("currentKhachHang")).getId() : null;
         if (!staff && !(customer && bookings.laDonCuaKhachHang(id, customerId))) {
             resp.sendError(HttpServletResponse.SC_FORBIDDEN);
@@ -31,9 +39,54 @@ public class HoaDonServlet extends HttpServlet {
         try {
             req.setAttribute("datPhong", bookings.layChiTiet(id));
             req.setAttribute("hoaDon", invoices.lapHoaDon(id));
+            req.setAttribute("dsThanhToan", payments.layTheoDatPhong(id));
             req.getRequestDispatcher("/quan-ly-thanh-toan/hoa-don.jsp").forward(req, resp);
         } catch (NghiepVuException e) {
             resp.sendError(HttpServletResponse.SC_NOT_FOUND, e.getMessage());
         }
+    }
+
+    @Override
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        req.setCharacterEncoding("UTF-8");
+        var session = req.getSession(false);
+        if (!coQuyenNhanVien(session)) {
+            resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Chỉ nhân viên được ghi nhận thanh toán tại hóa đơn.");
+            return;
+        }
+        Long id = RequestUtil.soLong(req, "idDatPhong");
+        try {
+            if (!"ghiNhanThanhToan".equals(req.getParameter("action")))
+                throw new NghiepVuException("Thao tác hóa đơn không hợp lệ.");
+            String method = RequestUtil.chuoi(req, "phuongThuc");
+            if (!"Tiền mặt".equals(method) && !"Chuyển khoản".equals(method))
+                throw new NghiepVuException("Chọn Tiền mặt hoặc Chuyển khoản.");
+            String rawAmount = RequestUtil.chuoi(req, "soTien");
+            BigDecimal amount;
+            try { amount = new BigDecimal(rawAmount); }
+            catch (RuntimeException e) { throw new NghiepVuException("Số tiền thanh toán không hợp lệ."); }
+            payments.taoGiaoDichThanhToan(id, null, method, amount, "Thành công");
+            FlashMessage.thanhCong(req, "Đã ghi nhận thanh toán " + amount.toPlainString() + " ₫ bằng " + method + ".");
+        } catch (NghiepVuException e) {
+            FlashMessage.loi(req, e.getMessage());
+        } catch (RuntimeException e) {
+            log("Không thể ghi nhận thanh toán hóa đơn", e);
+            FlashMessage.loi(req, "Không thể ghi nhận thanh toán. Vui lòng thử lại hoặc kiểm tra log máy chủ.");
+        }
+        resp.sendRedirect(req.getContextPath() + (id == null ? "/dat-phong" : "/hoa-don?id=" + id));
+    }
+
+    /** Match operational staff permissions, including admin accounts without an employee profile. */
+    private boolean coQuyenNhanVien(jakarta.servlet.http.HttpSession session) {
+        if (session == null) return false;
+        if (session.getAttribute("currentUser") instanceof NhanVien) return true;
+        Object roleValue = session.getAttribute("currentRole");
+        if (!(roleValue instanceof VaiTro)) {
+            Object userValue = session.getAttribute("currentNguoiDung");
+            if (userValue instanceof entity.NguoiDung user) roleValue = user.getVaiTro();
+        }
+        if (!(roleValue instanceof VaiTro role) || role.getMaVaiTro() == null) return false;
+        return java.util.Set.of("ADMIN", "QUAN_LY", "LE_TAN")
+                .contains(role.getMaVaiTro().trim().toUpperCase(java.util.Locale.ROOT));
     }
 }

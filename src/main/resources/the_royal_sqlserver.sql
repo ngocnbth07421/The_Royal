@@ -377,7 +377,6 @@ CREATE TABLE lich_su_doi_phong (
                                    doi_luc               DATETIME2     NOT NULL DEFAULT GETDATE(),
                                    chenh_lech_gia        NUMERIC(14,0) NOT NULL DEFAULT 0,
                                    ly_do                 NVARCHAR(255),
-                                   CONSTRAINT FK_lich_su_doi_phong_nguoi_tao FOREIGN KEY (id_nguoi_tao) REFERENCES nhan_vien(id_nhan_vien),
                                    CHECK (id_phong_cu <> id_phong_moi)
 );
 END;
@@ -400,7 +399,7 @@ IF OBJECT_ID(N'dbo.su_dung_dich_vu', N'U') IS NULL
 BEGIN
 CREATE TABLE su_dung_dich_vu (
                                  id_su_dung_dich_vu    BIGINT        IDENTITY(1,1) PRIMARY KEY,
-                                 id_dat_phong_chi_tiet BIGINT        NOT NULL REFERENCES dat_phong_chi_tiet(id_dat_phong_chi_tiet),
+                                 id_dat_phong          BIGINT        NOT NULL CONSTRAINT FK_su_dung_dich_vu_dat_phong REFERENCES dat_phong(id_dat_phong),
                                  id_dich_vu            BIGINT        NOT NULL REFERENCES dich_vu(id_dich_vu),
                                  so_luong              NUMERIC(10,2) NOT NULL CHECK (so_luong > 0),
                                  thanh_tien            NUMERIC(14,0) NOT NULL CHECK (thanh_tien >= 0),
@@ -408,6 +407,40 @@ CREATE TABLE su_dung_dich_vu (
                                  thoi_gian_su_dung     DATETIME2     NOT NULL DEFAULT GETDATE()
 );
 END;
+
+-- Migrate earlier versions: service usage belongs to a booking, not to a room detail.
+-- This block also runs safely when the schema is already on the new column.
+IF COL_LENGTH(N'dbo.su_dung_dich_vu', N'id_dat_phong') IS NULL
+    ALTER TABLE dbo.su_dung_dich_vu ADD id_dat_phong BIGINT NULL;
+IF COL_LENGTH(N'dbo.su_dung_dich_vu', N'id_dat_phong_chi_tiet') IS NOT NULL
+BEGIN
+    -- Dynamic SQL is required because SQL Server compiles a whole batch before
+    -- executing ALTER TABLE ADD COLUMN above.
+    EXEC sys.sp_executesql N'UPDATE sd SET id_dat_phong = ct.id_dat_phong
+        FROM dbo.su_dung_dich_vu sd
+        JOIN dbo.dat_phong_chi_tiet ct ON ct.id_dat_phong_chi_tiet = sd.id_dat_phong_chi_tiet
+        WHERE sd.id_dat_phong IS NULL;';
+    DECLARE @sddvFk sysname, @sddvSql nvarchar(max);
+    WHILE 1=1
+    BEGIN
+        SET @sddvFk=NULL;
+        SELECT TOP (1) @sddvFk= fk.name
+        FROM sys.foreign_keys fk
+        JOIN sys.foreign_key_columns fkc ON fkc.constraint_object_id=fk.object_id
+        JOIN sys.columns col ON col.object_id=fkc.parent_object_id AND col.column_id=fkc.parent_column_id
+        WHERE fk.parent_object_id=OBJECT_ID(N'dbo.su_dung_dich_vu') AND col.name=N'id_dat_phong_chi_tiet';
+        IF @sddvFk IS NULL BREAK;
+        SET @sddvSql=N'ALTER TABLE dbo.su_dung_dich_vu DROP CONSTRAINT '+QUOTENAME(@sddvFk)+N';';
+        EXEC sys.sp_executesql @sddvSql;
+    END;
+    IF EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.su_dung_dich_vu') AND name=N'ix_su_dung_dich_vu_dat')
+        DROP INDEX ix_su_dung_dich_vu_dat ON dbo.su_dung_dich_vu;
+    EXEC sys.sp_executesql N'ALTER TABLE dbo.su_dung_dich_vu DROP COLUMN id_dat_phong_chi_tiet;';
+    EXEC sys.sp_executesql N'ALTER TABLE dbo.su_dung_dich_vu ALTER COLUMN id_dat_phong BIGINT NOT NULL;';
+END;
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name=N'FK_su_dung_dich_vu_dat_phong')
+    EXEC sys.sp_executesql N'ALTER TABLE dbo.su_dung_dich_vu ADD CONSTRAINT FK_su_dung_dich_vu_dat_phong
+        FOREIGN KEY (id_dat_phong) REFERENCES dbo.dat_phong(id_dat_phong);';
 
 -- Trạng thái sử dụng dịch vụ và liên kết nhiệm vụ dọn phòng.
 IF COL_LENGTH(N'dbo.su_dung_dich_vu', N'trang_thai') IS NULL
@@ -450,6 +483,26 @@ CREATE TABLE thanh_toan (
     -- Neu phuong_thuc = 'THE' thi bat buoc phai co id_the_thanh_vien
                             CHECK (phuong_thuc_thanh_toan NOT IN (N'Thẻ', 'THE') OR id_the_thanh_vien IS NOT NULL)
 );
+END;
+
+-- Bo sung phuong thuc chuyen khoan cho ca database da tao truoc do.
+IF OBJECT_ID(N'dbo.thanh_toan', N'U') IS NOT NULL
+BEGIN
+    DECLARE @paymentMethodCheck sysname, @paymentMethodSql nvarchar(max);
+    WHILE 1 = 1
+    BEGIN
+        SET @paymentMethodCheck = NULL;
+        SELECT TOP (1) @paymentMethodCheck = cc.name
+        FROM sys.check_constraints cc
+        WHERE cc.parent_object_id = OBJECT_ID(N'dbo.thanh_toan')
+          AND cc.definition LIKE '%phuong_thuc_thanh_toan%';
+        IF @paymentMethodCheck IS NULL BREAK;
+        SET @paymentMethodSql = N'ALTER TABLE dbo.thanh_toan DROP CONSTRAINT ' + QUOTENAME(@paymentMethodCheck) + N';';
+        EXEC sys.sp_executesql @paymentMethodSql;
+    END;
+    ALTER TABLE dbo.thanh_toan WITH CHECK ADD CONSTRAINT CK_thanh_toan_phuong_thuc CHECK
+        (phuong_thuc_thanh_toan IN (N'Tiền mặt', N'Chuyển khoản', N'VNPay', N'Thẻ', 'TIEN_MAT', 'CHUYEN_KHOAN', 'VNPAY', 'THE')
+         AND (phuong_thuc_thanh_toan NOT IN (N'Thẻ', 'THE') OR id_the_thanh_vien IS NOT NULL));
 END;
 
 -- Cho phép giao dịch nạp thẻ VNPay không gắn với một đơn đặt phòng.
@@ -988,7 +1041,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name=N'ix_thanh_toan_dat_phong' A
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name=N'ix_thanh_toan_thoi_gian_trang_thai' AND object_id=OBJECT_ID(N'dbo.thanh_toan'))
     EXEC sys.sp_executesql N'CREATE INDEX ix_thanh_toan_thoi_gian_trang_thai ON dbo.thanh_toan(thoi_gian_thanh_toan, trang_thai);';
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name=N'ix_su_dung_dich_vu_dat' AND object_id=OBJECT_ID(N'dbo.su_dung_dich_vu'))
-    CREATE INDEX ix_su_dung_dich_vu_dat ON su_dung_dich_vu(id_dat_phong_chi_tiet);
+    EXEC sys.sp_executesql N'CREATE INDEX ix_su_dung_dich_vu_dat ON dbo.su_dung_dich_vu(id_dat_phong);';
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name=N'ix_khach_luu_tru' AND object_id=OBJECT_ID(N'dbo.khach_luu_tru_chi_tiet'))
     CREATE INDEX ix_khach_luu_tru ON khach_luu_tru_chi_tiet(id_dat_phong_chi_tiet);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name=N'ix_nhiem_vu_trang_thai' AND object_id=OBJECT_ID(N'dbo.nhiem_vu_don_phong'))
@@ -1357,8 +1410,7 @@ OUTER APPLY (
 OUTER APPLY (
     SELECT SUM(sd.thanh_tien - COALESCE(sd.tien_giam_gia, 0)) AS total_services
     FROM dbo.su_dung_dich_vu sd
-    JOIN dbo.dat_phong_chi_tiet dpct ON dpct.id_dat_phong_chi_tiet = sd.id_dat_phong_chi_tiet
-    WHERE dpct.id_dat_phong = dp.id_dat_phong
+    WHERE sd.id_dat_phong = dp.id_dat_phong
 ) used
 CROSS APPLY (
     SELECT CASE WHEN dp.tien_phong - dp.giam_gia + COALESCE(dp.phi_dich_vu, 0)

@@ -59,8 +59,8 @@
                     <select id="trangThai" name="trangThai" class="form-select">
                         <option value="SAN_SANG" ${empty param.trangThai or param.trangThai eq 'SAN_SANG' ? 'selected' : ''}>Sẵn sàng đón khách</option>
                         <option value="GIU_CHO" ${param.trangThai eq 'GIU_CHO' ? 'selected' : ''}>Giữ chỗ</option>
-                        <option value="DANG_O" ${param.trangThai eq 'DANG_O' ? 'selected' : ''}>Đang ở</option>
-                        <option value="CAN_DON" ${param.trangThai eq 'CAN_DON' ? 'selected' : ''}>Cần dọn</option>
+                        <option value="DANG_O" ${param.trangThai eq 'DANG_O' ? 'selected' : ''}>Khách đang lưu trú</option>
+                        <option value="CAN_DON" ${param.trangThai eq 'CAN_DON' ? 'selected' : ''}>Chờ dọn phòng</option>
                         <option value="BAO_TRI" ${param.trangThai eq 'BAO_TRI' ? 'selected' : ''}>Bảo trì</option>
                     </select>
                 </div>

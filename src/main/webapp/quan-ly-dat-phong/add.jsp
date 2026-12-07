@@ -22,6 +22,7 @@
     <input type="hidden" name="nhanPhong" value="<c:out value='${nhanPhong}'/>">
     <input type="hidden" name="traPhong" value="<c:out value='${traPhong}'/>">
     <div class="policy-banner" data-countdown="<c:out value='${holdExpiresAt}'/>" style="margin:16px 0"><div class="policy-icon"><i class='bx bx-time-five'></i></div><div class="policy-text">Phòng được giữ trong <b data-countdown-label>15:00</b> để hoàn tất đơn.</div></div>
+    <div class="policy-banner"><div class="policy-icon"><i class='bx bx-credit-card'></i></div><div class="policy-text"><b>Chính sách đặt phòng</b><p>Nhận phòng tiêu chuẩn lúc 14:00, trả phòng lúc 12:00. Đơn cần thanh toán đủ tiền cọc trong 30 phút kể từ khi tạo để được xác nhận. Trẻ dưới 6 tuổi ở chung giường miễn phí (tối đa 2 trẻ/phòng); trẻ 6–11 tuổi phụ thu 150.000 ₫/trẻ/đêm.</p></div></div>
 
     <div class="panel">
         <dl class="facts">

@@ -54,7 +54,7 @@ public class DichVuServlet extends HttpServlet {
         req.setAttribute("trangThai", trangThai);
         req.setAttribute("listDichVu", dichVuRepository.search(tuKhoa, trangThai));
         req.setAttribute("listSuDungDichVu", suDungDichVuRepository.getAll());
-        req.setAttribute("listBookingRooms", suDungDichVuRepository.getBookingRoomOptions());
+        req.setAttribute("listBookings", suDungDichVuRepository.getBookingOptions());
         req.setAttribute("listServiceCoupons", maGiamGiaRepository.findCurrentlyUsable());
     }
 
@@ -379,16 +379,17 @@ public class DichVuServlet extends HttpServlet {
     }
 
     private void populateServiceUsage(HttpServletRequest req, SuDungDichVu usage) {
-        Long bookingRoomId = Long.valueOf(req.getParameter("id_dat_phong_chi_tiet"));
+        Long bookingId = Long.valueOf(req.getParameter("id_dat_phong"));
         Long serviceId = Long.valueOf(req.getParameter("id_dich_vu"));
         BigDecimal quantity = new BigDecimal(req.getParameter("so_luong"));
         if (quantity.compareTo(BigDecimal.ONE) < 0) {
             throw new IllegalArgumentException("Số lượng phải từ 1 trở lên.");
         }
 
-        DatPhongChiTiet bookingRoom = suDungDichVuRepository.getBookingRoom(bookingRoomId);
+        repository.DatPhongRepository bookings = new repository.DatPhongRepository();
+        entity.DatPhong booking = bookings.layChiTiet(bookingId);
         DichVu service = dichVuRepository.getOne(serviceId);
-        if (bookingRoom == null || service == null) {
+        if (booking == null || service == null) {
             throw new IllegalArgumentException("Vui lòng chọn đơn đặt phòng và dịch vụ hợp lệ.");
         }
         BigDecimal subtotal = service.getDon_gia().multiply(quantity)
@@ -397,11 +398,11 @@ public class DichVuServlet extends HttpServlet {
         Long couponId = couponValue == null || couponValue.isBlank()
                 ? 0L : Long.valueOf(couponValue);
 
-        usage.setId_dat_phong(bookingRoomId);
+        usage.setId_dat_phong(bookingId);
         usage.setId_dich_vu(serviceId);
         usage.setSo_luong(quantity);
         usage.setThanh_tien(subtotal);
         usage.setTien_giam_gia(calculateServiceDiscount(couponId, subtotal,
-                bookingRoom.getDatPhong().getKhachHang().getId()));
+                booking.getKhachHang().getId()));
     }
 }

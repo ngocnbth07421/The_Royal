@@ -21,7 +21,10 @@ public class DatPhongRepository {
 
     /** Trạng thái dat_phong_chi_tiet đang "chiếm" phòng (khớp với trigger trg_dat_phong_chi_tiet_overlap). */
     private static final List<String> TRANG_THAI_CHIEM_PHONG =
-            List.of(DatPhongChiTiet.TAM_GIU, DatPhongChiTiet.CHUA_XAC_NHAN, DatPhongChiTiet.DA_XAC_NHAN, DatPhongChiTiet.KHACH_DANG_O);
+            List.of(DatPhongChiTiet.TAM_GIU, DatPhongChiTiet.CHUA_XAC_NHAN, DatPhongChiTiet.DA_XAC_NHAN,
+                    DatPhongChiTiet.KHACH_DANG_O, "TAM_GIU", "CHUA_XAC_NHAN", "DA_XAC_NHAN", "KHACH_DANG_O");
+    private static final List<String> TRANG_THAI_DA_TRA_PHONG =
+            List.of(DatPhongChiTiet.DA_TRA_PHONG, "DA_TRA_PHONG");
 
     // ------------------------------------------------------------------ TRA CỨU PHÒNG
 
@@ -30,12 +33,18 @@ public class DatPhongRepository {
      */
     public List<Phong> timPhongTrong(Session s, LocalDate nhan, LocalDate tra,
                                      Long idHangPhong, Long idLoaiGiuong, int soNguoiToiThieu) {
+        return timPhongTrong(s, nhan, tra, idHangPhong, idLoaiGiuong, soNguoiToiThieu, null);
+    }
+
+    public List<Phong> timPhongTrong(Session s, LocalDate nhan, LocalDate tra,
+                                     Long idHangPhong, Long idLoaiGiuong, int soNguoiToiThieu,
+                                     String sessionToken) {
         StringBuilder hql = new StringBuilder("""
                 select p from Phong p
                   join fetch p.loaiPhong lp
                   join fetch lp.hangPhong hp
                   join fetch lp.loaiGiuong lg
-                where p.trangThai = :sanSang
+                where p.trangThai in :trangThaiDatDuoc
                   and lg.sucChua >= :soNguoi
                   and not exists (
                       select 1 from DatPhongChiTiet d
@@ -43,26 +52,39 @@ public class DatPhongRepository {
                         and d.trangThai in :chiemPhong
                         and d.datPhong.thoiGianNhanPhong < :tra
                         and d.datPhong.thoiGianTraPhong > :nhan)
+                  and not exists (
+                      select clean.id from DatPhongChiTiet clean
+                      where clean.phong = p and clean.trangThai in :checkedOut
+                        and clean.thoiGianCheckOut > :cleaningCutoff)
                 """);
         if (idHangPhong != null)  hql.append(" and hp.id = :idHang");
         if (idLoaiGiuong != null) hql.append(" and lg.id = :idGiuong");
         hql.append(" order by lp.giaMoiDem, p.maPhong");
 
         var q = s.createQuery(hql.toString(), Phong.class)
-                .setParameter("sanSang", Phong.SAN_SANG)
+                // The room's current operational state is only a snapshot. A room marked
+                // held/occupied/dirty can still be booked for a different, non-overlapping
+                // date range. Maintenance remains unavailable regardless of dates.
+                .setParameter("trangThaiDatDuoc", List.of(Phong.SAN_SANG, Phong.GIU_CHO,
+                        Phong.DANG_O, Phong.CAN_DON, "Chờ dọn phòng"))
                 .setParameter("soNguoi", soNguoiToiThieu)
                 .setParameter("chiemPhong", TRANG_THAI_CHIEM_PHONG)
-                .setParameter("nhan", nhan.atStartOfDay())
-                .setParameter("tra", tra.atStartOfDay());
+                .setParameter("checkedOut", TRANG_THAI_DA_TRA_PHONG)
+                .setParameter("nhan", nhan.atTime(GIO_NHAN_PHONG))
+                .setParameter("tra", tra.atTime(GIO_TRA_PHONG))
+                .setParameter("cleaningCutoff", nhan.atTime(GIO_NHAN_PHONG).minusHours(2));
         if (idHangPhong != null)  q.setParameter("idHang", idHangPhong);
         if (idLoaiGiuong != null) q.setParameter("idGiuong", idLoaiGiuong);
         List<Phong> rooms = q.getResultList();
         if (!rooms.isEmpty() && bangGiuChoPhongTonTai(s)) {
-            List<Long> heldIds = s.createNativeQuery("""
-                    SELECT DISTINCT id_phong FROM dbo.giu_cho_phong
-                    WHERE thoi_gian_het_han > :now AND thoi_gian_nhan < :tra AND thoi_gian_tra > :nhan
-                    """, Long.class).setParameter("now", LocalDateTime.now())
-                    .setParameter("nhan", nhan.atStartOfDay()).setParameter("tra", tra.atStartOfDay()).list();
+            String heldSql = "SELECT DISTINCT id_phong FROM dbo.giu_cho_phong " +
+                    "WHERE thoi_gian_het_han > :now AND thoi_gian_nhan < :tra AND thoi_gian_tra > :nhan";
+            if (sessionToken != null) heldSql += " AND ma_phien<>:token";
+            var heldQuery = s.createNativeQuery(heldSql).setParameter("now", LocalDateTime.now())
+                    .setParameter("nhan", nhan.atTime(GIO_NHAN_PHONG)).setParameter("tra", tra.atTime(GIO_TRA_PHONG));
+            if (sessionToken != null) heldQuery.setParameter("token", sessionToken);
+            List<Long> heldIds = ((List<?>) heldQuery.list()).stream()
+                    .filter(Number.class::isInstance).map(Number.class::cast).map(Number::longValue).toList();
             if (!heldIds.isEmpty()) rooms.removeIf(room -> heldIds.contains(room.getId()));
         }
         return rooms;
@@ -95,10 +117,26 @@ public class DatPhongRepository {
                         """, Long.class)
                 .setParameter("id", idPhong)
                 .setParameter("chiemPhong", TRANG_THAI_CHIEM_PHONG)
-                .setParameter("nhan", nhan.atStartOfDay())
-                .setParameter("tra", tra.atStartOfDay())
+                .setParameter("nhan", nhan.atTime(GIO_NHAN_PHONG))
+                .setParameter("tra", tra.atTime(GIO_TRA_PHONG))
                 .getSingleResult();
         return dem > 0;
+    }
+
+    /** Leaves a 2-hour housekeeping window after the most recent actual check-out. */
+    private boolean phongDangTrongThoiGianDon(Session s, Long idPhong, LocalDateTime checkIn) {
+        if (idPhong == null || checkIn == null) return false;
+        Long recentCheckout = s.createQuery("""
+                        select count(c.id) from DatPhongChiTiet c
+                        where c.phong.id=:room and c.trangThai in :checkedOut
+                          and c.thoiGianCheckOut > :cutoff and c.thoiGianCheckOut <= :checkIn
+                        """, Long.class)
+                .setParameter("room", idPhong)
+                .setParameter("checkedOut", TRANG_THAI_DA_TRA_PHONG)
+                .setParameter("cutoff", checkIn.minusHours(2))
+                .setParameter("checkIn", checkIn)
+                .getSingleResult();
+        return recentCheckout != null && recentCheckout > 0;
     }
 
     public List<HangPhong> layHangPhong(Session s) {
@@ -333,6 +371,7 @@ public class DatPhongRepository {
     // ------------------------------------------------------------------ NGHIỆP VỤ ĐẶT PHÒNG
     static final BigDecimal TY_LE_COC = new BigDecimal("0.30");
     static final int THOI_GIAN_GIU_PHONG_PHUT = 30;
+    private static final int THOI_GIAN_TAM_GIU_PHONG_PHUT = 15;
     static final LocalTime  GIO_NHAN_PHONG = LocalTime.of(14, 0);
     static final LocalTime  GIO_TRA_PHONG  = LocalTime.of(12, 0);
     static final int HOAN_DAY_DU_TRUOC_GIO = 48;
@@ -340,12 +379,17 @@ public class DatPhongRepository {
 
     public List<Phong> traCuuPhongTrong(LocalDate nhan, LocalDate tra, Long idHangPhong,
                                         Long idLoaiGiuong, int soNguoi) {
+        return traCuuPhongTrong(nhan, tra, idHangPhong, idLoaiGiuong, soNguoi, null);
+    }
+
+    public List<Phong> traCuuPhongTrong(LocalDate nhan, LocalDate tra, Long idHangPhong,
+                                        Long idLoaiGiuong, int soNguoi, String sessionToken) {
         kiemTraKhoangNgay(nhan, tra);
         if (soNguoi < 1) throw new NghiepVuException("Số người phải >= 1.");
         giaiPhongDatChoHetHan();
         capNhatDonKhongDen();
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
-            return timPhongTrong(s, nhan, tra, idHangPhong, idLoaiGiuong, soNguoi);
+            return timPhongTrong(s, nhan, tra, idHangPhong, idLoaiGiuong, soNguoi, sessionToken);
         }
     }
 
@@ -381,7 +425,8 @@ public class DatPhongRepository {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             Phong phong = s.find(Phong.class, idPhong);
             if (phong == null || phong.getLoaiPhong() == null || Phong.BAO_TRI.equals(phong.getTrangThai())
-                    || phongBiTrung(s, idPhong, nhan, tra)) return false;
+                    || phongBiTrung(s, idPhong, nhan, tra)
+                    || phongDangTrongThoiGianDon(s, idPhong, nhan.atTime(GIO_NHAN_PHONG))) return false;
             if (!bangGiuChoPhongTonTai(s))
                 throw new NghiepVuException("Cơ sở dữ liệu chưa có bảng giữ phòng. Hãy chạy src/main/resources/the_royal_sqlserver.sql rồi thử lại.");
             String sql = "SELECT COUNT(*) FROM dbo.giu_cho_phong WHERE id_phong=:room AND thoi_gian_het_han>:now AND thoi_gian_nhan<:checkout AND thoi_gian_tra>:checkin";
@@ -403,21 +448,23 @@ public class DatPhongRepository {
             if (!bangGiuChoPhongTonTai(s))
                 throw new NghiepVuException("Cơ sở dữ liệu chưa có bảng giữ phòng. Hãy chạy src/main/resources/the_royal_sqlserver.sql rồi thử lại.");
             LocalDateTime now = LocalDateTime.now();
-            LocalDateTime expires = now.plusMinutes(15);
+            LocalDateTime expires = now.plusMinutes(THOI_GIAN_TAM_GIU_PHONG_PHUT);
             s.createNativeQuery("DELETE FROM dbo.giu_cho_phong WHERE thoi_gian_het_han<=:now OR ma_phien=:token")
                     .setParameter("now", now).setParameter("token", sessionToken).executeUpdate();
             for (Long roomId : roomIds.stream().distinct().sorted().toList()) {
                 Phong room = timPhongVaKhoa(s, roomId);
                 if (room == null) throw new NghiepVuException("Phòng không tồn tại hoặc đã bị gỡ khỏi hệ thống.");
                 if (room.getLoaiPhong() == null || Phong.BAO_TRI.equals(room.getTrangThai()))
-                    throw new NghiepVuException("Phòng " + room.getMaPhong() + " chưa phân loại hoặc đang bảo trì nên không thể đặt.");
+                throw new NghiepVuException("Phòng " + room.getMaPhong() + " chưa phân loại hoặc đang bảo trì nên không thể đặt.");
                 if (phongBiTrung(s, roomId, checkIn, checkOut)) throw new NghiepVuException("Phòng đã được đặt trong khoảng ngày này.");
+                if (phongDangTrongThoiGianDon(s, roomId, checkIn.atTime(GIO_NHAN_PHONG)))
+                    throw new NghiepVuException("Phòng cần tối thiểu 2 giờ để dọn sau khi khách trước trả phòng.");
                 Number conflicts = (Number) s.createNativeQuery("""
                         SELECT COUNT(*) FROM dbo.giu_cho_phong
                         WHERE id_phong=:room AND thoi_gian_het_han>:now
                           AND thoi_gian_nhan<:checkout AND thoi_gian_tra>:checkin
                         """).setParameter("room", roomId).setParameter("now", now)
-                        .setParameter("checkin", checkIn.atStartOfDay()).setParameter("checkout", checkOut.atStartOfDay()).getSingleResult();
+                    .setParameter("checkin", checkIn.atTime(GIO_NHAN_PHONG)).setParameter("checkout", checkOut.atTime(GIO_TRA_PHONG)).getSingleResult();
                 if (conflicts.longValue() > 0) throw new NghiepVuException("Phòng đã được đặt. Vui lòng thử lại.");
                 s.createNativeQuery("INSERT INTO dbo.giu_cho_phong(ma_phien,id_phong,thoi_gian_nhan,thoi_gian_tra,thoi_gian_het_han) VALUES (:token,:room,:checkin,:checkout,:expires)")
                         .setParameter("token", sessionToken).setParameter("room", roomId)
@@ -447,6 +494,36 @@ public class DatPhongRepository {
             }
             query.executeUpdate();
             tx.commit();
+        }
+    }
+
+    /** Delete expired 15-minute holds before rendering the room map. */
+    public int giaiPhongGiuChoHetHan() {
+        try (Session s = HibernateConfig.getFACTORY().openSession()) {
+            if (!bangGiuChoPhongTonTai(s)) return 0;
+            Transaction tx = s.beginTransaction();
+            try {
+                int removed = s.createNativeQuery("DELETE FROM dbo.giu_cho_phong WHERE thoi_gian_het_han<=:now")
+                        .setParameter("now", LocalDateTime.now()).executeUpdate();
+                tx.commit();
+                return removed;
+            } catch (RuntimeException e) {
+                if (tx.isActive()) tx.rollback();
+                throw e;
+            }
+        }
+    }
+
+    /** Active temporary holds belonging to the current browser session. */
+    public Set<Long> layPhongGiuChoTheoPhien(String sessionToken) {
+        if (sessionToken == null || sessionToken.isBlank()) return Set.of();
+        try (Session s = HibernateConfig.getFACTORY().openSession()) {
+            if (!bangGiuChoPhongTonTai(s)) return Set.of();
+            List<?> rows = s.createNativeQuery("SELECT DISTINCT id_phong FROM dbo.giu_cho_phong WHERE ma_phien=:token AND thoi_gian_het_han>:now")
+                    .setParameter("token", sessionToken).setParameter("now", LocalDateTime.now()).list();
+            Set<Long> roomIds = new HashSet<>();
+            for (Object row : rows) if (row instanceof Number id) roomIds.add(id.longValue());
+            return roomIds;
         }
     }
 
@@ -626,7 +703,8 @@ public class DatPhongRepository {
     }
 
     public LichSuDatPhong huyDatPhong(Long idDatPhong, String loaiHuy, String ghiChu) {
-        if (!DatPhong.KHACH_HUY.equals(loaiHuy) && !DatPhong.KHACH_SAN_HUY.equals(loaiHuy))
+        String loaiHuyChuanHoa = loaiHuy == null ? "" : loaiHuy.trim().toUpperCase(Locale.ROOT);
+        if (!"KHACH_HUY".equals(loaiHuyChuanHoa) && !"KHACH_SAN_HUY".equals(loaiHuyChuanHoa))
             throw new NghiepVuException("Loại hủy không hợp lệ.");
         if (ghiChu == null || ghiChu.isBlank()) throw new NghiepVuException("Vui lòng ghi rõ lý do hủy đơn đặt phòng.");
         if (ghiChu.length() > 255) throw new NghiepVuException("Lý do hủy tối đa 255 ký tự.");
@@ -640,13 +718,17 @@ public class DatPhongRepository {
                 throw new NghiepVuException("Chỉ hủy được đơn đang 'Chưa xác nhận' hoặc 'Đã xác nhận' (hiện tại: "
                         + dp.getTrangThai() + ").");
 
-            BigDecimal hoan = tinhTienHoan(s, dp, loaiHuy);
+            BigDecimal hoan = tinhTienHoan(s, dp, loaiHuyChuanHoa);
             hoanTienVaoTheThanhVien(s, dp, hoan);
 
-            dp.setTrangThai(loaiHuy);
+            dp.setTrangThai(DatPhong.DA_HUY);
             danhDauHuyChiTiet(s, dp.getId());
 
-            LichSuDatPhong ls = timLichSuHuy(s, dp.getId());
+            // Booking history is unique per booking; locate it by FK directly instead of
+            // filtering through the entity's derived/cascaded status during cancellation.
+            LichSuDatPhong ls = s.createQuery(
+                            "from LichSuDatPhong l where l.idDatPhong=:id", LichSuDatPhong.class)
+                    .setParameter("id", dp.getId()).setMaxResults(1).uniqueResult();
             if (ls == null) {
                 ls = new LichSuDatPhong();
                 ls.setDatPhong(s.getReference(DatPhong.class, dp.getId()));
@@ -657,10 +739,12 @@ public class DatPhongRepository {
             if (ls.getId() == null) luuLichSuHuy(s, ls);
             tx.commit();
             return ls;
-        } catch (Exception e) {
-            if (tx != null && tx.isActive()) tx.rollback();
-            if (e instanceof NghiepVuException) throw (NghiepVuException) e;
-            throw new RuntimeException("Lỗi hủy đặt phòng", e);
+        } catch (NghiepVuException e) {
+            rollbackDatPhongSafely(tx, e);
+            throw e;
+        } catch (RuntimeException e) {
+            rollbackDatPhongSafely(tx, e);
+            throw new RuntimeException("Lỗi hủy đặt phòng: " + e.getMessage(), e);
         }
     }
 
@@ -670,7 +754,7 @@ public class DatPhongRepository {
                         where t.datPhong.id = :id and t.trangThai in ('Thành công', 'THANH_CONG')
                         """, BigDecimal.class).setParameter("id", dp.getId()).getSingleResult();
         if (daThu == null) daThu = BigDecimal.ZERO;
-        if (DatPhong.KHACH_SAN_HUY.equals(loaiHuy)) return daThu;
+        if ("KHACH_SAN_HUY".equalsIgnoreCase(loaiHuy)) return daThu;
 
         long gioConLai = Duration.between(LocalDateTime.now(), dp.getThoiGianNhanPhong()).toHours();
         if (gioConLai >= HOAN_DAY_DU_TRUOC_GIO) return daThu;
@@ -729,6 +813,21 @@ public class DatPhongRepository {
         }
     }
 
+    /** Guest identity declarations are stored separately from booking-room counts. */
+    public List<KhachLuuTruChiTiet> layKhachLuuTruTheoDatPhong(Long idDatPhong) {
+        try (Session s = HibernateConfig.getFACTORY().openSession()) {
+            return s.createQuery("""
+                            select k from KhachLuuTruChiTiet k
+                              join fetch k.datPhongChiTiet ct
+                              join fetch ct.phong
+                            where ct.datPhong.id = :id
+                            order by ct.id, k.idKhachLuuTru
+                            """, KhachLuuTruChiTiet.class)
+                    .setParameter("id", idDatPhong)
+                    .getResultList();
+        }
+    }
+
     public List<LichSuDoiPhong> layLichSuDoiPhong(Long idDatPhong) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             return s.createQuery("select h from LichSuDoiPhong h join fetch h.datPhongChiTiet c " +
@@ -738,19 +837,78 @@ public class DatPhongRepository {
         }
     }
 
+    private boolean laKhachDangO(String status) {
+        return DatPhongChiTiet.KHACH_DANG_O.equals(status)
+                || "KHACH_DANG_O".equalsIgnoreCase(status)
+                || "DANG_LUU_TRU".equalsIgnoreCase(status);
+    }
+
+    private boolean phongMoiBiChiếm(Session s, Long roomId, Long detailId,
+                                    LocalDateTime from, LocalDateTime until) {
+        Long overlap = s.createQuery("""
+                        select count(c.id) from DatPhongChiTiet c
+                        where c.phong.id=:room and c.id<>:detail and c.trangThai in :active
+                          and c.datPhong.thoiGianNhanPhong<:until and c.datPhong.thoiGianTraPhong>:from
+                        """, Long.class)
+                .setParameter("room", roomId).setParameter("detail", detailId)
+                .setParameter("active", TRANG_THAI_CHIEM_PHONG).setParameter("from", from)
+                .setParameter("until", until).getSingleResult();
+        if (overlap > 0 || phongDangTrongThoiGianDon(s, roomId, from)) return true;
+        if (!bangGiuChoPhongTonTai(s)) return false;
+        Number holds = (Number) s.createNativeQuery("""
+                        SELECT COUNT(*) FROM dbo.giu_cho_phong
+                        WHERE id_phong=:room AND thoi_gian_het_han>:now
+                          AND thoi_gian_nhan<:until AND thoi_gian_tra>:now
+                        """).setParameter("room", roomId).setParameter("now", from)
+                .setParameter("until", until).getSingleResult();
+        return holds.longValue() > 0;
+    }
+
     public List<Phong> layPhongCoTheDoi(Long idChiTiet) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             DatPhongChiTiet ct = s.find(DatPhongChiTiet.class, idChiTiet);
             if (ct == null) return List.of();
-            return s.createQuery("select p from Phong p join fetch p.loaiPhong lp join fetch lp.loaiGiuong " +
-                            "where p.id<>:current and p.trangThai=:ready and not exists " +
+            LocalDateTime now = LocalDateTime.now();
+            List<Phong> candidates = s.createQuery("select p from Phong p join fetch p.loaiPhong lp join fetch lp.loaiGiuong " +
+                            "where p.id<>:current and p.trangThai in :allowed and not exists " +
                             "(select c.id from DatPhongChiTiet c where c.phong=p and c.id<>:detail " +
                             "and c.trangThai in :active and c.datPhong.thoiGianNhanPhong<:checkout " +
-                            "and c.datPhong.thoiGianTraPhong>:checkin) order by p.maPhong", Phong.class)
+                            "and c.datPhong.thoiGianTraPhong>:checkin) and not exists " +
+                            "(select clean.id from DatPhongChiTiet clean where clean.phong=p " +
+                            "and clean.trangThai in :checkedOut and clean.thoiGianCheckOut>:cleaningCutoff) " +
+                            "order by p.maPhong", Phong.class)
                     .setParameter("current", ct.getPhong().getId()).setParameter("detail", idChiTiet)
-                    .setParameter("ready", Phong.SAN_SANG).setParameter("active", TRANG_THAI_CHIEM_PHONG)
-                    .setParameter("checkin", ct.getDatPhong().getThoiGianNhanPhong())
-                    .setParameter("checkout", ct.getDatPhong().getThoiGianTraPhong()).getResultList();
+                    .setParameter("allowed", List.of(Phong.SAN_SANG, Phong.GIU_CHO, Phong.DANG_O,
+                            Phong.CAN_DON, "Chờ dọn phòng", "SAN_SANG", "GIU_CHO", "DANG_O", "CAN_DON"))
+                    .setParameter("active", TRANG_THAI_CHIEM_PHONG).setParameter("checkedOut", TRANG_THAI_DA_TRA_PHONG)
+                    .setParameter("checkin", now).setParameter("checkout", ct.getDatPhong().getThoiGianTraPhong())
+                    .setParameter("cleaningCutoff", now.minusHours(2)).getResultList();
+            if (bangGiuChoPhongTonTai(s)) {
+                List<Long> held = ((List<?>) s.createNativeQuery("""
+                                SELECT DISTINCT id_phong FROM dbo.giu_cho_phong
+                                WHERE thoi_gian_het_han>:now AND thoi_gian_nhan<:checkout AND thoi_gian_tra>:now
+                                """).setParameter("now", now).setParameter("checkout", ct.getDatPhong().getThoiGianTraPhong()).list())
+                        .stream().filter(Number.class::isInstance).map(Number.class::cast).map(Number::longValue).toList();
+                if (!held.isEmpty()) candidates.removeIf(p -> held.contains(p.getId()));
+            }
+            return candidates;
+        }
+    }
+
+    public void kiemTraPhongDoi(Long idChiTiet, Long idPhongMoi) {
+        try (Session s = HibernateConfig.getFACTORY().openSession()) {
+            DatPhongChiTiet ct = s.find(DatPhongChiTiet.class, idChiTiet);
+            Phong room = idPhongMoi == null ? null : s.find(Phong.class, idPhongMoi);
+            if (ct == null || !laKhachDangO(ct.getTrangThai()))
+                throw new NghiepVuException("Chỉ đổi được phòng đang có khách lưu trú.");
+            if (room == null || room.getId().equals(ct.getPhong().getId()) || room.getLoaiPhong() == null
+                    || Phong.BAO_TRI.equals(room.getTrangThai()))
+                throw new NghiepVuException("Phòng mới không hợp lệ, chưa sẵn sàng hoặc đang bảo trì.");
+            int capacity = room.getLoaiPhong().getLoaiGiuong().getSucChuaNguoiLon();
+            if (ct.getSoNguoiLon() > capacity || ct.getSoNguoiLon() + ct.getSoTreEmDuoi6() + ct.getSoTreEmTu6Tuoi() > capacity + 2)
+                throw new NghiepVuException("Phòng mới không đủ sức chứa cho số khách đang lưu trú.");
+            if (phongMoiBiChiếm(s, idPhongMoi, idChiTiet, LocalDateTime.now(), ct.getDatPhong().getThoiGianTraPhong()))
+                throw new NghiepVuException("Phòng mới đã có khách/đơn giữ hoặc chưa đủ 2 giờ dọn đến giờ trả phòng của đơn.");
         }
     }
 
@@ -761,25 +919,21 @@ public class DatPhongRepository {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             tx = s.beginTransaction();
             DatPhongChiTiet ct = s.find(DatPhongChiTiet.class, idChiTiet, LockModeType.PESSIMISTIC_WRITE);
-            if (ct == null || !DatPhongChiTiet.KHACH_DANG_O.equals(ct.getTrangThai()))
+            if (ct == null || !laKhachDangO(ct.getTrangThai()))
                 throw new NghiepVuException("Chỉ đổi được phòng đang có khách lưu trú.");
             DatPhong dp = s.find(DatPhong.class, ct.getDatPhong().getId(), LockModeType.PESSIMISTIC_WRITE);
             Phong oldRoom = ct.getPhong();
             if (oldRoom.getLoaiPhong() == null)
                 throw new NghiepVuException("Phòng hiện tại chưa được phân loại; không thể tính chênh lệch giá khi đổi phòng.");
             Phong newRoom = s.find(Phong.class, idPhongMoi, LockModeType.PESSIMISTIC_WRITE);
-            if (newRoom == null || newRoom.getId().equals(oldRoom.getId()) || !Phong.SAN_SANG.equals(newRoom.getTrangThai()))
+            if (newRoom == null || newRoom.getId().equals(oldRoom.getId()) || newRoom.getLoaiPhong() == null
+                    || Phong.BAO_TRI.equals(newRoom.getTrangThai()))
                 throw new NghiepVuException("Phòng mới không hợp lệ, chưa sẵn sàng hoặc đang bảo trì.");
             int capacity = newRoom.getLoaiPhong().getLoaiGiuong().getSucChuaNguoiLon();
             if (ct.getSoNguoiLon() > capacity || ct.getSoNguoiLon() + ct.getSoTreEmDuoi6() + ct.getSoTreEmTu6Tuoi() > capacity + 2)
                 throw new NghiepVuException("Phòng mới không đủ sức chứa cho số khách đang lưu trú.");
-            Long overlapping = s.createQuery("select count(c.id) from DatPhongChiTiet c where c.phong.id=:room " +
-                            "and c.trangThai in :active and c.datPhong.thoiGianNhanPhong<:checkout " +
-                            "and c.datPhong.thoiGianTraPhong>:checkin", Long.class)
-                    .setParameter("room", idPhongMoi).setParameter("active", TRANG_THAI_CHIEM_PHONG)
-                    .setParameter("checkin", dp.getThoiGianNhanPhong()).setParameter("checkout", dp.getThoiGianTraPhong())
-                    .getSingleResult();
-            if (overlapping > 0) throw new NghiepVuException("Phòng mới đã có đặt phòng trùng thời gian.");
+            if (phongMoiBiChiếm(s, idPhongMoi, idChiTiet, LocalDateTime.now(), dp.getThoiGianTraPhong()))
+                throw new NghiepVuException("Phòng mới đã có đặt phòng trùng thời gian hoặc chưa đủ 2 giờ dọn.");
 
             BigDecimal oldNight = oldRoom.getLoaiPhong().getGiaMoiDem();
             BigDecimal newNight = newRoom.getLoaiPhong().getGiaMoiDem();
@@ -828,6 +982,8 @@ public class DatPhongRepository {
                         .setParameter("active", TRANG_THAI_CHIEM_PHONG).setParameter("oldEnd", dp.getThoiGianTraPhong())
                         .setParameter("newEnd", newCheckout).getSingleResult();
                 if (conflict > 0) throw new NghiepVuException("Phòng " + ct.getPhong().getMaPhong() + " đã được đặt trong thời gian muốn gia hạn.");
+                if (phongCoGiuChoTrongKhoang(s, ct.getPhong().getId(), dp.getThoiGianTraPhong(), newCheckout))
+                    throw new NghiepVuException("Phòng " + ct.getPhong().getMaPhong() + " đang được giữ trong thời gian muốn gia hạn.");
             }
             long additionalNights = nights - dp.getSoDem();
             BigDecimal addedRoom = BigDecimal.ZERO;
@@ -847,6 +1003,47 @@ public class DatPhongRepository {
         catch (RuntimeException e) { if (tx != null && tx.isActive()) tx.rollback(); throw new RuntimeException("Không thể gia hạn đặt phòng.", e); }
     }
 
+    public void kiemTraGiaHan(Long idDatPhong, LocalDate ngayTraMoi) {
+        if (ngayTraMoi == null) throw new NghiepVuException("Vui lòng chọn ngày trả phòng mới.");
+        try (Session s = HibernateConfig.getFACTORY().openSession()) {
+            DatPhong dp = s.find(DatPhong.class, idDatPhong);
+            if (dp == null || !DatPhong.KHACH_DANG_O.equals(dp.getTrangThai()))
+                throw new NghiepVuException("Chỉ gia hạn đơn đang có khách lưu trú.");
+            LocalDate oldDate = dp.getThoiGianTraPhong().toLocalDate();
+            if (!ngayTraMoi.isAfter(oldDate)) throw new NghiepVuException("Ngày trả mới phải sau ngày trả hiện tại.");
+            long nights = ChronoUnit.DAYS.between(dp.getThoiGianNhanPhong().toLocalDate(), ngayTraMoi);
+            if (nights > 30) throw new NghiepVuException("Mỗi đơn đặt phòng tối đa 30 đêm.");
+            List<DatPhongChiTiet> details = s.createQuery("select c from DatPhongChiTiet c join fetch c.phong p " +
+                            "where c.datPhong.id=:id", DatPhongChiTiet.class).setParameter("id", idDatPhong).getResultList();
+            if (details.isEmpty() || details.stream().anyMatch(c -> !DatPhongChiTiet.KHACH_DANG_O.equals(c.getTrangThai())))
+                throw new NghiepVuException("Chỉ gia hạn khi tất cả phòng trong đơn đã check-in.");
+            LocalDateTime end = ngayTraMoi.atTime(GIO_TRA_PHONG);
+            for (DatPhongChiTiet ct : details) {
+                Long conflict = s.createQuery("select count(c.id) from DatPhongChiTiet c where c.phong.id=:room " +
+                                "and c.id<>:detail and c.trangThai in :active and c.datPhong.thoiGianNhanPhong<:newEnd " +
+                                "and c.datPhong.thoiGianTraPhong>:oldEnd", Long.class)
+                        .setParameter("room", ct.getPhong().getId()).setParameter("detail", ct.getId())
+                        .setParameter("active", TRANG_THAI_CHIEM_PHONG).setParameter("oldEnd", dp.getThoiGianTraPhong())
+                        .setParameter("newEnd", end).getSingleResult();
+                if (conflict > 0) throw new NghiepVuException("Phòng " + ct.getPhong().getMaPhong() + " đã có đơn trong khoảng muốn gia hạn.");
+                if (phongCoGiuChoTrongKhoang(s, ct.getPhong().getId(), dp.getThoiGianTraPhong(), end))
+                    throw new NghiepVuException("Phòng " + ct.getPhong().getMaPhong() + " đang được giữ trong khoảng muốn gia hạn.");
+            }
+        }
+    }
+
+    private boolean phongCoGiuChoTrongKhoang(Session s, Long roomId, LocalDateTime from, LocalDateTime until) {
+        if (!bangGiuChoPhongTonTai(s)) return false;
+        Number count = (Number) s.createNativeQuery("""
+                        SELECT COUNT(*) FROM dbo.giu_cho_phong
+                        WHERE id_phong=:room AND thoi_gian_het_han>:now
+                          AND thoi_gian_nhan<:until AND thoi_gian_tra>:from
+                        """)
+                .setParameter("room", roomId).setParameter("now", LocalDateTime.now())
+                .setParameter("from", from).setParameter("until", until).getSingleResult();
+        return count.longValue() > 0;
+    }
+
     public boolean laDonCuaKhachHang(Long idDatPhong, Long idKhachHang) {
         if (idDatPhong == null || idKhachHang == null) return false;
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
@@ -859,6 +1056,7 @@ public class DatPhongRepository {
     /** Check-in/check-out một phòng trong đơn, khóa đơn để tránh hai thao tác cập nhật đồng thời. */
     public void capNhatTrangThaiPhong(Long idChiTiet, boolean checkIn) {
         Transaction tx = null;
+        boolean committedBeforeBusinessMessage = false;
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             tx = s.beginTransaction();
             DatPhongChiTiet ct = s.find(DatPhongChiTiet.class, idChiTiet, LockModeType.PESSIMISTIC_WRITE);
@@ -907,6 +1105,7 @@ public class DatPhongRepository {
                     if (dp.getTienThanhToan().signum() > 0) {
                         BigDecimal remaining = dp.getTienThanhToan();
                         tx.commit();
+                        committedBeforeBusinessMessage = true;
                         throw new NghiepVuException("Đã cập nhật phụ thu trả phòng muộn thêm " + dinhDangTien(additionalLateCharge)
                                 + ". Đơn còn phải thanh toán " + dinhDangTien(remaining) + " trước khi check-out.");
                     }
@@ -917,20 +1116,19 @@ public class DatPhongRepository {
                             + String.format(java.util.Locale.forLanguageTag("vi-VN"), "%,.0f", dp.getTienThanhToan()) + " ₫.");
                 ct.setTrangThai(DatPhongChiTiet.DA_TRA_PHONG);
                 ct.setThoiGianCheckOut(now);
-                if (Phong.DANG_O.equals(ct.getPhong().getTrangThai())) {
-                    ct.getPhong().setTrangThai(Phong.CAN_DON);
-                    Long existingCleaningTask = s.createQuery("""
-                                    select count(nv.idNhiemVu) from NhiemVuDonPhong nv
-                                    where nv.datPhongChiTiet.id = :detailId and nv.loaiNhiemVu = 'SAU_TRA_PHONG'
-                                    """, Long.class).setParameter("detailId", ct.getId()).getSingleResult();
-                    if (existingCleaningTask == 0) {
-                        NhiemVuDonPhong cleaningTask = new NhiemVuDonPhong();
-                        cleaningTask.setDatPhongChiTiet(ct);
-                        cleaningTask.setLoaiNhiemVu("SAU_TRA_PHONG");
-                        cleaningTask.setTrangThai("CHO_XU_LY");
-                        NhiemVuDonPhongRepository.phanCongBuongPhong(s, cleaningTask);
-                        s.persist(cleaningTask);
-                    }
+                // A checked-out booking detail is the source of truth even if the room status drifted earlier.
+                ct.getPhong().setTrangThai(Phong.CAN_DON);
+                Long existingCleaningTask = s.createQuery("""
+                                select count(nv.idNhiemVu) from NhiemVuDonPhong nv
+                                where nv.datPhongChiTiet.id = :detailId and nv.loaiNhiemVu = 'SAU_TRA_PHONG'
+                                """, Long.class).setParameter("detailId", ct.getId()).getSingleResult();
+                if (existingCleaningTask == 0) {
+                    NhiemVuDonPhong cleaningTask = new NhiemVuDonPhong();
+                    cleaningTask.setDatPhongChiTiet(ct);
+                    cleaningTask.setLoaiNhiemVu("SAU_TRA_PHONG");
+                    cleaningTask.setTrangThai("CHO_XU_LY");
+                    NhiemVuDonPhongRepository.phanCongBuongPhong(s, cleaningTask);
+                    s.persist(cleaningTask);
                 }
                 Long memberCardId = s.createQuery("select t.id from TheThanhVien t where t.khachHang.id=:customer and t.trangThai in ('Hoạt động','HOAT_DONG')", Long.class)
                         .setParameter("customer", dp.getKhachHang().getId()).setMaxResults(1).uniqueResult();
@@ -953,11 +1151,20 @@ public class DatPhongRepository {
             dp.setTrangThaiDon(parentStatus);
             tx.commit();
         } catch (NghiepVuException e) {
-            if (tx != null && tx.isActive()) tx.rollback();
+            rollbackQuietly(tx, committedBeforeBusinessMessage);
             throw e;
         } catch (RuntimeException e) {
-            if (tx != null && tx.isActive()) tx.rollback();
+            rollbackQuietly(tx, committedBeforeBusinessMessage);
             throw new RuntimeException("Không thể cập nhật nhận/trả phòng.", e);
+        }
+    }
+
+    private void rollbackQuietly(Transaction tx, boolean alreadyCommitted) {
+        if (alreadyCommitted || tx == null) return;
+        try {
+            if (tx.isActive()) tx.rollback();
+        } catch (RuntimeException ignored) {
+            // Preserve the original booking/SQL error if the JDBC connection has already closed.
         }
     }
 
@@ -1085,26 +1292,58 @@ public class DatPhongRepository {
             s.createNativeQuery("DELETE FROM dbo.giu_cho_phong WHERE thoi_gian_het_han<=:now")
                     .setParameter("now", LocalDateTime.now()).executeUpdate();
         }
-        List<DatPhong> expired = s.createQuery("""
-                        select distinct d from DatPhong d left join fetch d.chiTiet
-                where d.trangThai in ('Chưa xác nhận', 'CHUA_XAC_NHAN', 'Tạm giữ', 'TAM_GIU')
-                  and exists (
-                    select l.id from LichSuDatPhong l
-                    where l.datPhong = d and l.thoiGianDatPhong < :cutoff
-                  )
-                        """, DatPhong.class)
-                .setParameter("cutoff", LocalDateTime.now().minusMinutes(THOI_GIAN_GIU_PHONG_PHUT))
-                .getResultList();
+        // Trạng thái hiển thị của đơn được tổng hợp từ các phòng, nên cập nhật trực tiếp
+        // cả chi tiết phòng và đơn khi tổng giao dịch thành công đã đủ tiền cọc 30%.
+        String duTienCoc = """
+                SELECT d.id_dat_phong FROM dbo.dat_phong d
+                WHERE d.trang_thai NOT IN (N'Đã hủy', 'DA_HUY', N'Không thành công', 'KHONG_THANH_CONG',
+                                           N'Không đến', 'KHONG_DEN', N'Đã trả phòng', 'DA_TRA_PHONG',
+                                           N'Khách đang ở', 'KHACH_DANG_O')
+                  AND COALESCE((SELECT SUM(t.tien_thanh_toan) FROM dbo.thanh_toan t
+                                WHERE t.id_dat_phong=d.id_dat_phong
+                                  AND t.trang_thai IN (N'Thành công', 'THANH_CONG')), 0)
+                      >= ROUND(COALESCE(d.tien_phong, 0) * 0.30, 0)
+                """;
+        s.createNativeQuery("""
+                UPDATE dbo.dat_phong_chi_tiet SET trang_thai=N'Đã xác nhận'
+                WHERE trang_thai IN (N'Chưa xác nhận', 'CHUA_XAC_NHAN', N'Chờ cọc', 'CHO_COC', N'Chờ xác nhận', N'Tạm giữ', 'TAM_GIU')
+                  AND id_dat_phong IN (
+                """ + duTienCoc + ")").executeUpdate();
+        s.createNativeQuery("""
+                UPDATE dbo.dat_phong SET trang_thai=N'Đã xác nhận'
+                WHERE trang_thai IN (N'Chưa xác nhận', 'CHUA_XAC_NHAN', N'Chờ cọc', 'CHO_COC', N'Chờ xác nhận', N'Tạm giữ', 'TAM_GIU')
+                  AND id_dat_phong IN (
+                """ + duTienCoc + ")").executeUpdate();
+        LocalDateTime cutoff = LocalDateTime.now().minusMinutes(THOI_GIAN_GIU_PHONG_PHUT);
+        @SuppressWarnings("unchecked")
+        List<Number> expiredIdRows = s.createNativeQuery("""
+                        SELECT d.id_dat_phong
+                        FROM dbo.dat_phong d WITH (UPDLOCK, ROWLOCK)
+                        WHERE d.trang_thai IN (N'Chưa xác nhận', 'CHUA_XAC_NHAN', N'Chờ cọc', 'CHO_COC', N'Chờ xác nhận', N'Tạm giữ', 'TAM_GIU')
+                          AND (
+                            NOT EXISTS (SELECT 1 FROM dbo.lich_su_dat_phong ls WHERE ls.id_dat_phong=d.id_dat_phong)
+                            OR EXISTS (SELECT 1 FROM dbo.lich_su_dat_phong ls
+                                       WHERE ls.id_dat_phong=d.id_dat_phong AND ls.thoi_gian_dat_phong < :cutoff)
+                          )
+                          AND COALESCE(d.tien_coc, 0) < ROUND(COALESCE(d.tien_phong, 0) * 0.30, 0)
+                          AND COALESCE((
+                                SELECT SUM(t.tien_thanh_toan) FROM dbo.thanh_toan t
+                                WHERE t.id_dat_phong=d.id_dat_phong
+                                  AND t.trang_thai IN (N'Thành công', 'THANH_CONG')
+                          ), 0) < ROUND(COALESCE(d.tien_phong, 0) * 0.30, 0)
+                        """)
+                .setParameter("cutoff", cutoff).getResultList();
         int count = 0;
-        for (DatPhong dp : expired) {
-            BigDecimal paid = s.createQuery("""
-                            select coalesce(sum(t.tienThanhToan), 0) from ThanhToan t
-                            where t.datPhong.id = :id and t.trangThai in ('Thành công', 'THANH_CONG')
-                            """, BigDecimal.class).setParameter("id", dp.getId()).getSingleResult();
-            if (paid != null && paid.compareTo(dp.getTienCocYeuCau()) >= 0) continue;
-            dp.setTrangThaiDon(DatPhong.KHONG_THANH_CONG);
-            for (DatPhongChiTiet ct : dp.getChiTiet()) ct.setTrangThai(DatPhongChiTiet.KHONG_THANH_CONG);
-            count++;
+        for (Number expiredIdRow : expiredIdRows) {
+            Long id = expiredIdRow.longValue();
+            s.createNativeQuery("""
+                    UPDATE dbo.dat_phong_chi_tiet SET trang_thai=N'Không thành công'
+                    WHERE id_dat_phong=:id AND trang_thai IN (N'Chưa xác nhận', 'CHUA_XAC_NHAN', N'Chờ cọc', 'CHO_COC', N'Chờ xác nhận', N'Tạm giữ', 'TAM_GIU')
+                    """).setParameter("id", id).executeUpdate();
+            count += s.createNativeQuery("""
+                    UPDATE dbo.dat_phong SET trang_thai=N'Không thành công'
+                    WHERE id_dat_phong=:id AND trang_thai IN (N'Chưa xác nhận', 'CHUA_XAC_NHAN', N'Chờ cọc', 'CHO_COC', N'Chờ xác nhận', N'Tạm giữ', 'TAM_GIU')
+                    """).setParameter("id", id).executeUpdate();
         }
         return count;
     }

@@ -220,8 +220,8 @@
                                 <c:choose>
                                     <c:when test="${phong.trangThai == 'SAN_SANG' || phong.trangThai == 'Sẵn sàng'}"><span style="color:#2e7d32;">● Sẵn sàng đón khách</span></c:when>
                                     <c:when test="${phong.trangThai == 'GIU_CHO' || phong.trangThai == 'Giữ chỗ'}"><span style="color:#8e24aa;">● Giữ chỗ (Đã đặt trước)</span></c:when>
-                                    <c:when test="${phong.trangThai == 'DANG_O' || phong.trangThai == 'Đang ở'}"><span style="color:#1565c0;">● Khách đang ở</span></c:when>
-                                    <c:when test="${phong.trangThai == 'CAN_DON' || phong.trangThai == 'Cần dọn'}"><span style="color:#f57f17;">● Cần dọn phòng</span></c:when>
+                                    <c:when test="${phong.trangThai == 'DANG_O' || phong.trangThai == 'Đang ở'}"><span style="color:#1565c0;">● Khách đang lưu trú</span></c:when>
+                                    <c:when test="${phong.trangThai == 'CAN_DON' || phong.trangThai == 'Cần dọn'}"><span style="color:#f57f17;">● Chờ dọn phòng</span></c:when>
                                     <c:when test="${phong.trangThai == 'BAO_TRI' || phong.trangThai == 'Bảo trì'}"><span style="color:#c62828;">● Đang bảo trì</span></c:when>
                                     <c:otherwise><span>${phong.trangThai}</span></c:otherwise>
                                 </c:choose>
@@ -276,7 +276,7 @@
                     <div class="room-calendar-legend" aria-label="Chú giải trạng thái">
                         <span><i class="room-calendar-dot" style="background:#9333ea"></i>Tạm giữ</span>
                         <span><i class="room-calendar-dot" style="background:#2563eb"></i>Đã xác nhận</span>
-                        <span><i class="room-calendar-dot" style="background:#0f766e"></i>Khách đang ở</span>
+                        <span><i class="room-calendar-dot" style="background:#0f766e"></i>Khách đang lưu trú</span>
                         <span><i class="room-calendar-dot" style="background:#64748b"></i>Đã trả phòng</span>
                         <span><i class="room-calendar-dot" style="background:#dc2626"></i>Đã hủy / Không thành công</span>
                         <span><i class="room-calendar-dot" style="background:#f97316"></i>Không đến</span>

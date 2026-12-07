@@ -507,6 +507,20 @@ tbody tr:hover {
     align-items: flex-start;
 }
 
+.policy-banner.payment-countdown {
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    color: #765514;
+}
+
+.payment-countdown strong {
+    color: #8a6100;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
 .policy-icon {
     font-size: 20px;
     color: #a07a2a;

@@ -66,7 +66,7 @@ public class HangThanhVienRepository {
                 .setParameter("customer", card.getKhachHang().getId()).setParameter("year", year).getSingleResult();
         Long completedServiceCharges = session.createQuery("""
                         select count(s.id_su_dung_dich_vu) from SuDungDichVu s
-                        where s.datPhongChiTiet.datPhong.khachHang.id=:customer and s.thanh_tien > 0
+                        where s.datPhong.khachHang.id=:customer and s.thanh_tien > 0
                           and s.thoi_gian_su_dung is not null
                           and s.trang_thai in ('DA_HOAN_THANH','Đã hoàn thành')
                           and year(s.thoi_gian_su_dung)=:year

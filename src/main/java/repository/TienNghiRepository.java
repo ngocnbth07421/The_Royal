@@ -3,6 +3,7 @@ package repository;
 import entity.Phong;
 import entity.TienNghi;
 import controller.NghiepVuException;
+import jakarta.persistence.LockModeType;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
 import util.HibernateConfig;
@@ -53,6 +54,9 @@ public class TienNghiRepository {
             if (t == null) throw new NghiepVuException("Không tìm thấy tiện nghi.");
             if (tonTaiTen(s, tenSach, id))
                 throw new NghiepVuException("Tiện nghi '" + tenSach + "' đã tồn tại.");
+            long daCap = demPhongDangDung(s, id);
+            if (soLuong < daCap)
+                throw new NghiepVuException("Số lượng kho không thể thấp hơn số đang gán cho phòng (" + daCap + ").");
             t.setTenTienNghi(tenSach);
             t.setSoLuong(soLuong);
             s.merge(t);
@@ -86,7 +90,63 @@ public class TienNghiRepository {
 
     public List<Phong> danhSachPhong() {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
-            return s.createQuery("FROM Phong ORDER BY maPhong ASC", Phong.class).getResultList();
+            return s.createQuery("select distinct p from Phong p join fetch p.tang t join fetch t.toaNha "
+                    + "left join fetch p.tienNghis order by p.maPhong", Phong.class).getResultList();
+        }
+    }
+
+    public List<TienNghi> danhSachTatCa() {
+        try (Session s = HibernateConfig.getFACTORY().openSession()) {
+            return s.createQuery("from TienNghi t order by t.tenTienNghi", TienNghi.class).getResultList();
+        }
+    }
+
+    public Map<Long, Long> thongKeSoPhongDaGan() {
+        try (Session s = HibernateConfig.getFACTORY().openSession()) {
+            Map<Long, Long> counts = new HashMap<>();
+            for (Object[] row : s.createQuery("select t.id, count(p.id) from Phong p join p.tienNghis t group by t.id", Object[].class).getResultList())
+                counts.put(((Number) row[0]).longValue(), ((Number) row[1]).longValue());
+            return counts;
+        }
+    }
+
+    public Set<Long> idTienNghiCuaPhong(Long idPhong) {
+        try (Session s = HibernateConfig.getFACTORY().openSession()) {
+            Phong room = s.createQuery("select distinct p from Phong p left join fetch p.tienNghis where p.id=:id", Phong.class)
+                    .setParameter("id", idPhong).uniqueResult();
+            if (room == null) throw new NghiepVuException("Không tìm thấy phòng.");
+            return room.getTienNghis().stream().map(TienNghi::getId).collect(Collectors.toSet());
+        }
+    }
+
+    /** Replace amenities on one room and validate inventory before changing the join table. */
+    public void capNhatTienNghiChoPhong(Long idPhong, Collection<Long> idTienNghi) {
+        if (idPhong == null) throw new NghiepVuException("Vui lòng chọn phòng.");
+        Set<Long> desired = idTienNghi == null ? Set.of() : idTienNghi.stream()
+                .filter(Objects::nonNull).collect(Collectors.toSet());
+        Transaction tx = null;
+        try (Session s = HibernateConfig.getFACTORY().openSession()) {
+            tx = s.beginTransaction();
+            Phong room = s.find(Phong.class, idPhong, LockModeType.PESSIMISTIC_WRITE);
+            if (room == null) throw new NghiepVuException("Phòng đã chọn không còn tồn tại.");
+            Set<Long> current = room.getTienNghis().stream().map(TienNghi::getId).collect(Collectors.toSet());
+            List<TienNghi> amenities = desired.isEmpty() ? List.of() : s.createQuery(
+                            "from TienNghi t where t.id in :ids order by t.id", TienNghi.class)
+                    .setParameter("ids", desired).setLockMode(LockModeType.PESSIMISTIC_WRITE).getResultList();
+            if (amenities.size() != desired.size()) throw new NghiepVuException("Có tiện nghi không còn tồn tại. Tải lại trang rồi thử lại.");
+            for (TienNghi amenity : amenities) {
+                if (current.contains(amenity.getId())) continue;
+                long assigned = demPhongDangDung(s, amenity.getId());
+                if (assigned >= amenity.getSoLuong())
+                    throw new NghiepVuException("Tiện nghi '" + amenity.getTenTienNghi() + "' đã hết tồn kho, không thể gắn thêm cho phòng này.");
+            }
+            room.getTienNghis().clear();
+            room.getTienNghis().addAll(amenities);
+            tx.commit();
+        } catch (Exception e) {
+            if (tx != null && tx.isActive()) tx.rollback();
+            if (e instanceof NghiepVuException) throw (NghiepVuException) e;
+            throw new RuntimeException("Không thể cập nhật tiện nghi cho phòng.", e);
         }
     }
 
@@ -108,26 +168,38 @@ public class TienNghiRepository {
         }
     }
 
-    public void ganChoPhong(Long idPhong, Collection<Long> idTienNghi) {
-        Set<Long> muonCo = new HashSet<>(idTienNghi);
+    /** Replaces the room set carrying one amenity, enforcing its inventory quantity. */
+    public void capNhatPhongChoTienNghi(Long idTienNghi, Collection<Long> idPhong) {
+        if (idTienNghi == null) throw new NghiepVuException("Thiếu mã tiện nghi.");
+        Set<Long> desiredRooms = idPhong == null ? Set.of() : idPhong.stream()
+                .filter(Objects::nonNull).collect(Collectors.toSet());
         Transaction tx = null;
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             tx = s.beginTransaction();
-            Phong p = s.find(Phong.class, idPhong);
-            if (p == null) throw new NghiepVuException("Không tìm thấy phòng.");
-            List<TienNghi> moi = timTheoDanhSachId(s, new ArrayList<>(muonCo));
-            if (moi.size() != muonCo.size())
-                throw new NghiepVuException("Có tiện nghi không tồn tại trong danh sách đã chọn.");
+            TienNghi amenity = s.find(TienNghi.class, idTienNghi, LockModeType.PESSIMISTIC_WRITE);
+            if (amenity == null) throw new NghiepVuException("Không tìm thấy tiện nghi.");
+            if (desiredRooms.size() > amenity.getSoLuong())
+                throw new NghiepVuException("Chỉ có " + amenity.getSoLuong() + " đơn vị trong kho; hãy bỏ chọn bớt phòng.");
 
-            p.getTienNghis().removeIf(t -> !muonCo.contains(t.getId()));
-            Set<Long> daCo = p.getTienNghis().stream().map(TienNghi::getId).collect(Collectors.toSet());
-            for (TienNghi t : moi) if (!daCo.contains(t.getId())) p.getTienNghis().add(t);
-            s.merge(p);
+            List<Phong> rooms = s.createQuery("select distinct p from Phong p join fetch p.tang t join fetch t.toaNha "
+                    + "left join fetch p.tienNghis", Phong.class).getResultList();
+            Set<Long> knownRoomIds = rooms.stream().map(Phong::getId).collect(Collectors.toSet());
+            if (!knownRoomIds.containsAll(desiredRooms))
+                throw new NghiepVuException("Có phòng không còn tồn tại. Tải lại sơ đồ rồi thử lại.");
+
+            for (Phong room : rooms) {
+                boolean shouldHaveAmenity = desiredRooms.contains(room.getId());
+                boolean alreadyHasAmenity = room.getTienNghis().stream()
+                        .anyMatch(item -> idTienNghi.equals(item.getId()));
+                if (shouldHaveAmenity && !alreadyHasAmenity) room.getTienNghis().add(amenity);
+                else if (!shouldHaveAmenity && alreadyHasAmenity)
+                    room.getTienNghis().removeIf(item -> idTienNghi.equals(item.getId()));
+            }
             tx.commit();
         } catch (Exception e) {
             if (tx != null && tx.isActive()) tx.rollback();
             if (e instanceof NghiepVuException) throw (NghiepVuException) e;
-            throw new RuntimeException("Lỗi gán tiện nghi cho phòng", e);
+            throw new RuntimeException("Lỗi lưu danh sách phòng của tiện nghi.", e);
         }
     }
 

@@ -1,6 +1,7 @@
 package controller;
 
 import entity.TienNghi;
+import entity.Phong;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -12,17 +13,16 @@ import util.RequestUtil;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
  * URL: /tien-nghi
  *   GET  ?action=danhSach (mặc định) [&tuKhoa=]  -> views/tien-nghi/danh-sach.jsp
  *   GET  ?action=form [&id=]                      -> views/tien-nghi/form.jsp        (không id = thêm mới)
- *   GET  ?action=phong&idPhong=                   -> views/tien-nghi/gan-phong.jsp
+ *   GET  ?action=chiTiet&id=                       -> amenity inventory and room assignment
  *   POST action=luu   (id, tenTienNghi, soLuong)  -> thêm/sửa rồi redirect về danh sách
  *   POST action=xoa   (id)
- *   POST action=ganPhong (idPhong, idTienNghi[])
+ *   POST action=capNhatPhongChoTienNghi (idTienNghi, idPhong[])
  */
 @WebServlet("/tien-nghi")
 public class TienNghiServlet extends HttpServlet {
@@ -39,6 +39,7 @@ public class TienNghiServlet extends HttpServlet {
             switch (action) {
                 case "form"  -> hienForm(req, resp);
                 case "phong" -> hienGanPhong(req, resp);
+                case "chiTiet" -> hienChiTiet(req, resp);
                 default      -> hienDanhSach(req, resp);
             }
         } catch (NghiepVuException e) {
@@ -55,7 +56,8 @@ public class TienNghiServlet extends HttpServlet {
             switch (action) {
                 case "luu" -> luu(req, resp);
                 case "xoa" -> xoa(req, resp);
-                case "ganPhong" -> ganPhong(req, resp);
+                case "capNhatPhongChoTienNghi" -> capNhatPhongChoTienNghi(req, resp);
+                case "capNhatTienNghiChoPhong" -> capNhatTienNghiChoPhong(req, resp);
                 default -> resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "action không hợp lệ");
             }
         } catch (NghiepVuException e) {
@@ -78,9 +80,26 @@ public class TienNghiServlet extends HttpServlet {
     private void hienDanhSach(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String tuKhoa = RequestUtil.chuoi(req, "tuKhoa");
         req.setAttribute("dsTienNghi", service.danhSach(tuKhoa));
-        req.setAttribute("dsPhong", service.danhSachPhong());
         req.setAttribute("tuKhoa", tuKhoa);
         req.getRequestDispatcher(VIEW + "view.jsp").forward(req, resp);
+    }
+
+    private void hienChiTiet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        Long id = RequestUtil.soLong(req, "id");
+        if (id == null) throw new NghiepVuException("Thiếu mã tiện nghi.");
+        TienNghi amenity = service.layTheoId(id);
+        List<Phong> rooms = service.danhSachPhong();
+        List<Phong> assignedRooms = rooms.stream()
+                .filter(room -> room.getTienNghis().stream().anyMatch(item -> id.equals(item.getId())))
+                .toList();
+        req.setAttribute("tienNghi", amenity);
+        req.setAttribute("dsPhong", rooms);
+        req.setAttribute("idPhongDaGan", assignedRooms.stream().map(Phong::getId).collect(Collectors.toSet()));
+        req.setAttribute("tongTrongKho", amenity.getSoLuong());
+        req.setAttribute("tongDaGan", assignedRooms.size());
+        req.setAttribute("tongConLai", Math.max(0, amenity.getSoLuong() - assignedRooms.size()));
+        req.setAttribute("soPhongChuaCoTienNghi", Math.max(0, rooms.size() - assignedRooms.size()));
+        req.getRequestDispatcher(VIEW + "chi-tiet.jsp").forward(req, resp);
     }
 
     private void hienForm(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -90,13 +109,13 @@ public class TienNghiServlet extends HttpServlet {
     }
 
     private void hienGanPhong(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        Long idPhong = RequestUtil.soLong(req, "idPhong");
-        if (idPhong == null) throw new NghiepVuException("Thiếu mã phòng.");
-        List<TienNghi> daGan = service.tienNghiCuaPhong(idPhong);
-        Set<Long> idDaGan = daGan.stream().map(TienNghi::getId).collect(Collectors.toSet());
-        req.setAttribute("phong", service.layPhong(idPhong));
-        req.setAttribute("dsTatCaTienNghi", service.danhSach(null));
-        req.setAttribute("idDaGan", idDaGan);   // JSP: ${idDaGan.contains(t.id)} để tick sẵn checkbox
+        Long roomId = RequestUtil.soLong(req, "idPhong");
+        List<Phong> rooms = service.danhSachPhong();
+        req.setAttribute("dsPhong", rooms);
+        req.setAttribute("dsTienNghi", service.danhSachTatCa());
+        req.setAttribute("soPhongDaGan", service.thongKeSoPhongDaGan());
+        req.setAttribute("idTienNghiDaGan", roomId == null ? java.util.Set.of() : service.idTienNghiCuaPhong(roomId));
+        req.setAttribute("idPhongChon", roomId);
         req.getRequestDispatcher(VIEW + "gan-phong.jsp").forward(req, resp);
     }
 
@@ -125,10 +144,26 @@ public class TienNghiServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + "/tien-nghi");
     }
 
-    private void ganPhong(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        Long idPhong = RequestUtil.soLong(req, "idPhong");
-        service.ganChoPhong(idPhong, RequestUtil.danhSachLong(req, "idTienNghi"));
-        FlashMessage.thanhCong(req, "Đã cập nhật tiện nghi cho phòng.");
-        resp.sendRedirect(req.getContextPath() + "/tien-nghi?action=phong&idPhong=" + idPhong);
+    private void capNhatPhongChoTienNghi(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        Long amenityId = RequestUtil.soLong(req, "idTienNghi");
+        try {
+            service.capNhatPhongChoTienNghi(amenityId, RequestUtil.danhSachLong(req, "idPhong"));
+            FlashMessage.thanhCong(req, "Đã lưu danh sách phòng được trang bị tiện nghi.");
+        } catch (NghiepVuException e) {
+            FlashMessage.loi(req, e.getMessage());
+        }
+        resp.sendRedirect(req.getContextPath() + (amenityId == null
+                ? "/tien-nghi" : "/tien-nghi?action=chiTiet&id=" + amenityId));
+    }
+
+    private void capNhatTienNghiChoPhong(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        Long roomId = RequestUtil.soLong(req, "idPhong");
+        try {
+            service.capNhatTienNghiChoPhong(roomId, RequestUtil.danhSachLong(req, "idTienNghi"));
+            FlashMessage.thanhCong(req, "Đã lưu tiện nghi cho phòng.");
+        } catch (NghiepVuException e) {
+            FlashMessage.loi(req, e.getMessage());
+        }
+        resp.sendRedirect(req.getContextPath() + (roomId == null ? "/tien-nghi?action=phong" : "/tien-nghi?action=phong&idPhong=" + roomId));
     }
 }

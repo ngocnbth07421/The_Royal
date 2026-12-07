@@ -173,10 +173,10 @@
         .room-list-table td:nth-child(6) { text-align: center; }
         .room-list-table td:nth-child(7) { text-align: center; }
         .view-pill { box-sizing:border-box; width:164px; height:40px; justify-content:center; font-size:13px; }
-        .room-status-pill { display:inline-flex; align-items:center; justify-content:center; width:120px; height:40px; box-sizing:border-box; padding:6px 10px; border:1px solid transparent; border-radius:999px; font-size:13px; line-height:1.2; font-weight:700; white-space:nowrap; }
+        .room-status-pill { display:inline-flex; align-items:center; justify-content:center; width:120px; height:40px; box-sizing:border-box; padding:6px 10px; border:1px solid transparent; border-radius:999px; font-size:12px; line-height:1.2; font-weight:700; white-space:nowrap; }
         .room-status-ready { background:#e8f5e9; color:#2e7d32; border-color:#c8e6c9; }
         .room-status-hold { background:#f3e5f5; color:#7b1fa2; border-color:#e1bee7; }
-        .room-status-occupied { background:#e3f2fd; color:#1565c0; border-color:#bbdefb; }
+        .room-status-occupied { width:160px; background:#e3f2fd; color:#1565c0; border-color:#bbdefb; }
         .room-status-cleaning { background:#fff8e1; color:#a65b00; border-color:#ffe082; }
         .room-status-maintain { background:#ffebee; color:#c62828; border-color:#ffcdd2; }
         .btn-view-detail { background: #f0f4f2; color: #557c56; }
@@ -271,7 +271,7 @@
                         <div><label for="roomSearch">Tìm mã phòng hoặc loại phòng</label><input id="roomSearch" class="form-control" type="search" placeholder="Nhập mã phòng, loại phòng..."></div>
                         <div><label for="roomBuilding">Tòa nhà</label><select id="roomBuilding" class="form-control"><option value="">Tất cả tòa</option></select></div>
                         <div><label for="roomFloor">Tầng</label><select id="roomFloor" class="form-control"><option value="">Tất cả tầng</option></select></div>
-                        <div><label for="roomStatus">Trạng thái</label><select id="roomStatus" class="form-control"><option value="">Tất cả trạng thái</option><option value="sẵn sàng">Sẵn sàng</option><option value="giữ chỗ">Giữ chỗ</option><option value="đang ở">Đang ở</option><option value="cần dọn">Cần dọn</option><option value="bảo trì">Bảo trì</option></select></div>
+                        <div><label for="roomStatus">Trạng thái</label><select id="roomStatus" class="form-control"><option value="">Tất cả trạng thái</option><option value="sẵn sàng">Sẵn sàng</option><option value="giữ chỗ">Giữ chỗ</option><option value="đang ở">Khách đang lưu trú</option><option value="cần dọn">Chờ dọn phòng</option><option value="bảo trì">Bảo trì</option></select></div>
                         <div class="room-price-range"><label>Giá phòng mỗi đêm</label><div class="room-price-values"><output id="roomMinPriceLabel">0 ₫</output><span>–</span><output id="roomMaxPriceLabel">Không giới hạn</output></div><div class="room-price-slider" id="roomPriceSlider"><div class="room-price-track"></div><input id="roomMinPrice" type="range" min="0" max="100000000" step="1000" value="0" aria-label="Giá tối thiểu"><input id="roomMaxPrice" type="range" min="0" max="100000000" step="1000" value="100000000" aria-label="Giá tối đa"></div></div>
                     </div>
 
@@ -332,17 +332,17 @@
                                             <c:when test="${p.trangThai == 'SAN_SANG' || p.trangThai == 'Sẵn sàng'}">
                                                 <span class="room-status-pill room-status-ready">Sẵn sàng</span>
                                             </c:when>
-                                            <c:when test="${p.trangThai == 'GIU_CHO' || p.trangThai == 'Giữ chỗ'}">
+                                            <c:when test="${p.trangThai == 'GIU_CHO' || p.trangThai == 'Giữ chỗ' || p.trangThai == 'TAM_GIU' || p.trangThai == 'Tạm giữ'}">
                                                 <span class="room-status-pill room-status-hold">Giữ chỗ</span>
                                             </c:when>
                                             <c:when test="${p.trangThai == 'DANG_O' || p.trangThai == 'Đang ở'}">
-                                                <span class="room-status-pill room-status-occupied">Đang ở</span>
+                                                <span class="room-status-pill room-status-occupied">Khách đang lưu trú</span>
                                             </c:when>
                                             <c:when test="${p.trangThai == 'CAN_DON' || p.trangThai == 'Cần dọn'}">
-                                                <span class="room-status-pill room-status-cleaning">Cần dọn</span>
+                                                <span class="room-status-pill room-status-cleaning">Chờ dọn phòng</span>
                                             </c:when>
                                             <c:when test="${p.trangThai == 'BAO_TRI' || p.trangThai == 'Bảo trì'}">
-                                                <span class="room-status-pill room-status-maintain">Đang bảo trì kỹ thuật</span>
+                                                <span class="room-status-pill room-status-maintain" style="display:inline-flex;align-items:center;justify-content:center;min-width:145px;min-height:40px;padding:7px 12px;border:1px solid #ffcdd2;border-radius:999px;background:#ffebee;color:#c62828;font-weight:700;white-space:nowrap;">Đang bảo trì kỹ thuật</span>
                                             </c:when>
                                             <c:otherwise>
                                                 <span class="room-status-pill room-status-ready"><c:out value="${p.trangThai}"/></span>
@@ -416,16 +416,18 @@
                 const selectedBuilding = building.value, selectedFloor = floor.value, selectedStatus = status.value;
                 const min = minPrice.value === '' ? null : Number(minPrice.value);
                 const max = maxPrice.value === '' ? null : Number(maxPrice.value);
+                const hasPriceFilter = (min !== null && min > 0)
+                    || (max !== null && max < priceScaleMax);
                 const visible = rooms.filter(r => {
                     const price = r.dataset.price === '' ? null : Number(r.dataset.price);
                     let normalizedStatus = r.dataset.status.toLocaleLowerCase('vi').replaceAll('_',' ');
-                    normalizedStatus = normalizedStatus.replace('san sang','sẵn sàng').replace('giu cho','giữ chỗ').replace('dang o','đang ở').replace('can don','cần dọn').replace('bao tri','bảo trì');
+                    normalizedStatus = normalizedStatus.replace('san sang','sẵn sàng').replace('giu cho','giữ chỗ').replace('tam giu','giữ chỗ').replace('dang o','đang ở').replace('can don','chờ dọn phòng').replace('bao tri','bảo trì');
                     return (!q || r.dataset.room.toLocaleLowerCase('vi').includes(q))
                     && (!selectedBuilding || r.dataset.building === selectedBuilding)
                     && (!selectedFloor || r.dataset.floor === selectedFloor)
                     && (!selectedStatus || normalizedStatus.includes(selectedStatus))
-                    && (min === null || (price !== null && price >= min))
-                    && (max === null || (price !== null && price <= max));
+                    && (price === null ? !hasPriceFilter
+                        : (min === null || price >= min) && (max === null || price <= max));
                 });
                 const groups = new Map();
                 visible.forEach(r => { const key = r.dataset.building+'|'+r.dataset.floor; if (!groups.has(key)) groups.set(key,[]); groups.get(key).push(r); });

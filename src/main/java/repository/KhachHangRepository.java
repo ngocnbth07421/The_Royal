@@ -27,9 +27,9 @@ public class KhachHangRepository {
             }
             if (trangThai != null && !trangThai.isBlank()) {
                 if ("BI_KHOA".equals(trangThai) || "Bị khóa".equals(trangThai)) {
-                    hql.append(" AND (k.trangThai IN ('BI_KHOA', N'Bị khóa') OR nd.trangThai IN ('BI_KHOA', N'Bị khóa'))");
+                    hql.append(" AND (k.trangThai IN (:lockedCode, :lockedLabel) OR nd.trangThai IN (:lockedCode, :lockedLabel))");
                 } else if ("HOAT_DONG".equals(trangThai) || "Hoạt động".equals(trangThai)) {
-                    hql.append(" AND k.trangThai NOT IN ('BI_KHOA', N'Bị khóa') AND (nd IS NULL OR nd.trangThai IN ('HOAT_DONG', N'Hoạt động'))");
+                    hql.append(" AND k.trangThai NOT IN (:lockedCode, :lockedLabel) AND (nd IS NULL OR nd.trangThai IN (:activeCode, :activeLabel))");
                 }
             }
             hql.append(" ORDER BY k.thoiGianTao DESC, k.id DESC");
@@ -37,6 +37,12 @@ public class KhachHangRepository {
             var q = session.createQuery(hql.toString(), KhachHang.class);
             if (tuKhoa != null && !tuKhoa.isBlank()) {
                 q.setParameter("kw", "%" + tuKhoa.trim().toLowerCase() + "%");
+            }
+            if ("BI_KHOA".equals(trangThai) || "Bị khóa".equals(trangThai)) {
+                q.setParameter("lockedCode", "BI_KHOA").setParameter("lockedLabel", "Bị khóa");
+            } else if ("HOAT_DONG".equals(trangThai) || "Hoạt động".equals(trangThai)) {
+                q.setParameter("lockedCode", "BI_KHOA").setParameter("lockedLabel", "Bị khóa")
+                        .setParameter("activeCode", "HOAT_DONG").setParameter("activeLabel", "Hoạt động");
             }
             return q.list();
         }

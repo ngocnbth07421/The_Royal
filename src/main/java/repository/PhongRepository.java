@@ -33,6 +33,24 @@ public class PhongRepository {
         }
     }
 
+    /** Persist the same booking-derived state used by the room map so every screen reads one status. */
+    public void dongBoTrangThaiPhong() {
+        capNhatTrangThaiPhongChuaPhanLoai();
+        Map<Long, String> bookingStatuses = getBookingRoomStatuses();
+        try (Session session = getSession()) {
+            Transaction transaction = session.beginTransaction();
+            try {
+                List<Phong> rooms = session.createQuery("SELECT p FROM Phong p LEFT JOIN FETCH p.loaiPhong", Phong.class)
+                        .getResultList();
+                apDungTrangThaiDon(rooms, bookingStatuses);
+                transaction.commit();
+            } catch (RuntimeException e) {
+                if (transaction.isActive()) transaction.rollback();
+                throw e;
+            }
+        }
+    }
+
     public List<Phong> getAll() {
         try (Session session = getSession()) {
             return session.createQuery(
@@ -120,14 +138,14 @@ public class PhongRepository {
             if (byDateRange) query.setParameter("checkIn", checkIn.atTime(14, 0))
                     .setParameter("checkOut", checkOut.atTime(12, 0));
             List<Object[]> rows = query.getResultList();
-            LocalDateTime now = LocalDateTime.now();
             Map<Long, String> result = new HashMap<>();
             for (Object[] row : rows) {
                 Long roomId = (Long) row[0];
                 String bookingStatus = (String) row[1];
                 String operational;
                 if (DatPhongChiTiet.KHACH_DANG_O.equals(bookingStatus) || "KHACH_DANG_O".equals(bookingStatus)) {
-                    operational = byDateRange || !now.isBefore((LocalDateTime) row[2]) ? Phong.DANG_O : Phong.GIU_CHO;
+                    // The detail status is set only after check-in; actual check-in may be earlier than scheduled.
+                    operational = Phong.DANG_O;
                 } else {
                     operational = Phong.GIU_CHO;
                 }
@@ -135,7 +153,70 @@ public class PhongRepository {
                 if (!Phong.DANG_O.equals(result.get(roomId)) || Phong.DANG_O.equals(operational))
                     result.put(roomId, operational);
             }
+            String holdSql = "SELECT DISTINCT id_phong FROM dbo.giu_cho_phong WHERE thoi_gian_het_han>:now";
+            if (byDateRange) holdSql += " AND thoi_gian_nhan<:checkout AND thoi_gian_tra>:checkin";
+            try {
+                if (((Number) session.createNativeQuery("SELECT CASE WHEN OBJECT_ID(N'dbo.giu_cho_phong', N'U') IS NULL THEN 0 ELSE 1 END")
+                        .getSingleResult()).intValue() == 1) {
+                    var holds = session.createNativeQuery(holdSql).setParameter("now", LocalDateTime.now());
+                    if (byDateRange) holds.setParameter("checkin", checkIn.atStartOfDay()).setParameter("checkout", checkOut.atStartOfDay());
+                    for (Object row : (List<?>) holds.list())
+                        if (row instanceof Number id) result.putIfAbsent(id.longValue(), Phong.TAM_GIU);
+                }
+            } catch (RuntimeException ignored) {
+                // Keep the room map usable when an installation has not yet run the hold-table migration.
+            }
+            {
+                LocalDateTime referenceCheckIn = byDateRange ? checkIn.atTime(14, 0) : LocalDateTime.now();
+                LocalDateTime housekeepingCutoff = referenceCheckIn.minusHours(2);
+                List<Object[]> latestCheckouts = session.createQuery("""
+                                SELECT c.phong.id, MAX(c.thoiGianCheckOut)
+                                FROM DatPhongChiTiet c
+                                WHERE c.trangThai IN :checkedOut AND c.thoiGianCheckOut IS NOT NULL
+                                GROUP BY c.phong.id
+                                """, Object[].class)
+                        .setParameter("checkedOut", List.of(DatPhongChiTiet.DA_TRA_PHONG, "DA_TRA_PHONG"))
+                        .getResultList();
+                for (Object[] row : latestCheckouts) {
+                    if (row[0] instanceof Number roomId && row[1] instanceof LocalDateTime checkout
+                            && !checkout.isAfter(referenceCheckIn)) {
+                        result.putIfAbsent(roomId.longValue(), checkout.isAfter(housekeepingCutoff)
+                                ? Phong.CAN_DON : Phong.SAN_SANG);
+                    }
+                }
+            }
             return result;
+        }
+    }
+
+    /** Apply the same booking-derived operational status to the floor plan and room-management list. */
+    public void apDungTrangThaiDon(List<Phong> rooms, Map<Long, String> bookingStatuses) {
+        if (rooms == null || bookingStatuses == null) return;
+        for (Phong room : rooms) {
+            if (room == null) continue;
+            if (room.getLoaiPhong() == null) {
+                room.setTrangThai(Phong.BAO_TRI);
+                continue;
+            }
+            String bookingStatus = bookingStatuses.get(room.getId());
+            String storedStatus = room.getTrangThai();
+            // Keep maintenance and the 2-hour housekeeping window visible; after the
+            // window, the status map marks the room ready unless a new booking overrides it.
+            if (Phong.BAO_TRI.equalsIgnoreCase(storedStatus)) {
+                continue;
+            }
+            if ((Phong.CAN_DON.equalsIgnoreCase(storedStatus) || "Chờ dọn phòng".equalsIgnoreCase(storedStatus))
+                    && !Phong.SAN_SANG.equals(bookingStatus)) {
+                continue;
+            }
+            if (bookingStatus != null) {
+                room.setTrangThai(bookingStatus);
+            } else if (bookingStatus == null
+                    && ("GIU_CHO".equalsIgnoreCase(storedStatus) || "Giữ chỗ".equalsIgnoreCase(storedStatus)
+                    || "TAM_GIU".equalsIgnoreCase(storedStatus) || "Tạm giữ".equalsIgnoreCase(storedStatus)
+                    || Phong.DANG_O.equalsIgnoreCase(storedStatus) || "Đang ở".equalsIgnoreCase(storedStatus))) {
+                room.setTrangThai(Phong.SAN_SANG);
+            }
         }
     }
 

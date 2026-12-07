@@ -187,6 +187,9 @@
                 <c:if test="${param.error == 'duplicate_manv'}">
                     <div class="alert-msg alert-danger"><i class='bx bx-error-circle'></i> Mã nhân viên đã tồn tại trên hệ thống. Vui lòng nhập mã khác!</div>
                 </c:if>
+                <c:if test="${param.error == 'invalid_salary'}">
+                    <div class="alert-msg alert-danger"><i class='bx bx-error-circle'></i> Lương, phụ cấp và khấu trừ phải là số nguyên không âm, chia hết cho 1.000.</div>
+                </c:if>
 
                 <!-- 3 Thẻ thống kê -->
                 <div class="stats-banner">
@@ -256,23 +259,17 @@
 
                             <div class="form-group">
                                 <label>Lương cơ bản (VNĐ) <span style="color:red">*</span></label>
-                                <select class="form-control mb-2 salary-preset" aria-label="Chọn mức lương gợi ý">
-                                    <option value="">-- Chọn mức lương hoặc nhập bên dưới --</option>
-                                    <option value="5000000">5.000.000 đ</option><option value="8000000">8.000.000 đ</option>
-                                    <option value="10000000">10.000.000 đ</option><option value="12000000">12.000.000 đ</option>
-                                    <option value="15000000">15.000.000 đ</option><option value="20000000">20.000.000 đ</option>
-                                </select>
-                                <input type="number" name="luongCoBan" class="form-control salary-value" placeholder="Nhập lương cơ bản (VNĐ)" min="0" step="1" required>
+                                <input type="number" name="luongCoBan" class="form-control salary-value" placeholder="Nhập lương cơ bản (VNĐ)" min="0" step="1000" required>
                             </div>
 
                             <div class="form-group">
                                 <label>Phụ cấp (VNĐ)</label>
-                                <input type="number" name="phuCap" class="form-control" placeholder="1500000" min="0" step="50000" value="0">
+                                <input type="number" name="phuCap" class="form-control" placeholder="1500000" min="0" step="1000" value="0">
                             </div>
 
                             <div class="form-group">
                                 <label>Khấu trừ (VNĐ)</label>
-                                <input type="number" name="khauTru" class="form-control" placeholder="200000" min="0" step="50000" value="0">
+                                <input type="number" name="khauTru" class="form-control" placeholder="200000" min="0" step="1000" value="0">
                             </div>
 
                             <div class="form-group">
@@ -425,13 +422,6 @@
                 </div>
             </section>
 
-            <script>
-            document.querySelectorAll('.salary-preset').forEach(function (preset) {
-                preset.addEventListener('change', function () {
-                    if (this.value) this.closest('.form-group').querySelector('.salary-value').value = this.value;
-                });
-            });
-            </script>
             <!-- THANH FOOTER CỐ ĐỊNH (TÁCH RIÊNG DÙNG CHUNG) -->
             <jsp:include page="/layout/footer.jsp" />
         </main>

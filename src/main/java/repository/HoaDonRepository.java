@@ -21,7 +21,7 @@ public class HoaDonRepository {
 
             BigDecimal services = s.createQuery("""
                             select coalesce(sum(sd.thanh_tien - coalesce(sd.tien_giam_gia, 0)), 0)
-                            from SuDungDichVu sd where sd.datPhongChiTiet.datPhong.id=:id
+                            from SuDungDichVu sd where sd.datPhong.id=:id
                             """, BigDecimal.class).setParameter("id", idDatPhong).getSingleResult();
             BigDecimal paid = s.createQuery("""
                             select coalesce(sum(t.tienThanhToan), 0) from ThanhToan t

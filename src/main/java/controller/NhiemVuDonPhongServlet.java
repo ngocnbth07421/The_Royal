@@ -71,7 +71,8 @@ public class NhiemVuDonPhongServlet extends HttpServlet {
                 req.setAttribute("tieuDe", "Nhiệm vụ dọn phòng");
                 req.setAttribute("menu", "nhiem-vu-don-phong");
                 req.setAttribute("housekeepingMode", isHousekeeping(req));
-                req.setAttribute("canManageTasks", !isHousekeeping(req));
+                req.setAttribute("canManageTasks", canManageTasks(req));
+                req.setAttribute("canUpdateTaskStatus", isHousekeeping(req) || canManageTasks(req));
                 req.getRequestDispatcher(VIEW).forward(req, resp);
             }
         } catch (RuntimeException e) {
@@ -92,7 +93,7 @@ public class NhiemVuDonPhongServlet extends HttpServlet {
         String path = req.getServletPath();
         try {
             if (path.endsWith("/status")) {
-                repository.updateStatus(parseId(req.getParameter("id")), currentEmployee(req).getIdNhanVien(), req.getParameter("trangThai"));
+                repository.updateStatus(parseId(req.getParameter("id")), currentEmployee(req).getIdNhanVien(), req.getParameter("trangThai"), canManageTasks(req));
                 resp.sendRedirect(req.getContextPath() + BASE + "/view?success=updated");
             } else if (isHousekeeping(req)) {
                 resp.sendError(HttpServletResponse.SC_FORBIDDEN);
@@ -140,7 +141,7 @@ public class NhiemVuDonPhongServlet extends HttpServlet {
         Object user = session == null ? null : session.getAttribute("currentUser");
         Object role = session == null ? null : session.getAttribute("currentRole");
         String code = role instanceof VaiTro vaiTro ? vaiTro.getMaVaiTro() : "";
-        if (!(user instanceof NhanVien) || !("ADMIN".equals(code) || "QUAN_LY".equals(code) || "BUONG_PHONG".equals(code))) {
+        if (!(user instanceof NhanVien) || !("ADMIN".equalsIgnoreCase(code) || "QUAN_LY".equalsIgnoreCase(code) || "BUONG_PHONG".equalsIgnoreCase(code))) {
             resp.sendRedirect(req.getContextPath() + "/index.jsp?msg=require_login");
             return false;
         }
@@ -150,6 +151,13 @@ public class NhiemVuDonPhongServlet extends HttpServlet {
     private boolean isHousekeeping(HttpServletRequest req) {
         Object role = req.getSession(false) == null ? null : req.getSession(false).getAttribute("currentRole");
         return role instanceof VaiTro vaiTro && "BUONG_PHONG".equals(vaiTro.getMaVaiTro());
+    }
+
+    private boolean canManageTasks(HttpServletRequest req) {
+        Object role = req.getSession(false) == null ? null : req.getSession(false).getAttribute("currentRole");
+        if (!(role instanceof VaiTro vaiTro)) return false;
+        String code = vaiTro.getMaVaiTro();
+        return "ADMIN".equalsIgnoreCase(code) || "QUAN_LY".equalsIgnoreCase(code);
     }
 
     private NhanVien currentEmployee(HttpServletRequest req) {
@@ -175,7 +183,8 @@ public class NhiemVuDonPhongServlet extends HttpServlet {
         }
         req.setAttribute("task", task);
         req.setAttribute("housekeepingMode", isHousekeeping(req));
-        req.setAttribute("canManageTasks", !isHousekeeping(req));
+        req.setAttribute("canManageTasks", canManageTasks(req));
+        req.setAttribute("canUpdateTaskStatus", isHousekeeping(req) || canManageTasks(req));
         req.setAttribute("tieuDe", "Chi tiết nhiệm vụ dọn phòng");
         req.setAttribute("menu", "nhiem-vu-don-phong");
         if (page.equals("view-update.jsp")) prepareForm(req);

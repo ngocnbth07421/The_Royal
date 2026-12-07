@@ -14,6 +14,8 @@ import java.util.Set;
 @Table(name = "phong")
 public class Phong {
     public static final String SAN_SANG = "Sẵn sàng";
+    /** Temporary browser-session reservation; rendered to staff as the held/reserved state. */
+    public static final String TAM_GIU   = "Tạm giữ";
     public static final String GIU_CHO  = "Giữ chỗ";
     public static final String DANG_O   = "Đang ở";
     public static final String CAN_DON  = "Cần dọn";
@@ -87,9 +89,11 @@ public class Phong {
         }
         this.trangThai = switch (trangThai.trim().toUpperCase(java.util.Locale.ROOT)) {
             case "SAN_SANG", "SẴN SÀNG" -> SAN_SANG;
-            case "GIU_CHO", "GIỮ CHỖ" -> GIU_CHO;
-            case "DANG_O", "ĐANG Ở" -> DANG_O;
-            case "CAN_DON", "CẦN DỌN" -> CAN_DON;
+            // Browser-session holds are displayed and stored as the shared room state "Giữ chỗ".
+            // "Tạm giữ" is a booking/hold state and is not an allowed value in dbo.phong.trang_thai.
+            case "GIU_CHO", "GIỮ CHỖ", "TAM_GIU", "TẠM GIỮ" -> GIU_CHO;
+            case "DANG_O", "ĐANG Ở", "KHÁCH ĐANG LƯU TRÚ" -> DANG_O;
+            case "CAN_DON", "CẦN DỌN", "CHỜ DỌN PHÒNG" -> CAN_DON;
             case "BAO_TRI", "BẢO TRÌ" -> BAO_TRI;
             default -> trangThai.trim();
         };

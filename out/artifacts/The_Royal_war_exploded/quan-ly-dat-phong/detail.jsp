@@ -52,7 +52,7 @@
         <h3 class="section-title" style="margin-top:0">Phòng đã đặt</h3>
         <div class="table-panel">
             <div class="table-scroll">
-                <table>
+                <table class="booking-rooms-table">
                     <thead><tr><th>Phòng</th><th>Loại phòng</th><th class="num">Người lớn (từ 12)</th><th class="num">Trẻ dưới 6</th><th class="num">Trẻ 6–11</th><th>Check-in thực tế</th><th>Check-out thực tế</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
                     <tbody>
                     <c:forEach var="ct" items="${datPhong.chiTiet}">
@@ -78,6 +78,7 @@
                                 </c:choose>
                             </td>
                             <td>
+                                <div class="booking-row-actions">
                                 <c:choose>
                                     <c:when test="${ct.trangThai eq 'Đã xác nhận' or ct.trangThai eq 'HIEU_LUC' or ct.trangThai eq 'DA_XAC_NHAN'}">
                                         <form method="post" action="${ctx}/dat-phong" onsubmit="return confirm('Xác nhận khách đã nhận phòng ${ct.phong.maPhong}?')">
@@ -93,16 +94,60 @@
                                     </c:when>
                                     <c:otherwise><span class="field-hint">—</span></c:otherwise>
                                 </c:choose>
-                                <c:if test="${laNhanVien and (ct.trangThai eq 'Khách đang ở' or ct.trangThai eq 'DANG_LUU_TRU' or ct.trangThai eq 'KHACH_DANG_O') and not empty dsPhongDoiTheoChiTiet[ct.id]}">
-                                    <form class="inline-room-change" method="post" action="${ctx}/dat-phong">
-                                        <input type="hidden" name="action" value="doiPhong"><input type="hidden" name="id" value="${datPhong.id}"><input type="hidden" name="idChiTiet" value="${ct.id}">
-                                        <select name="idPhongMoi" required aria-label="Phòng mới"><option value="">Chọn phòng mới</option><c:forEach var="room" items="${dsPhongDoiTheoChiTiet[ct.id]}"><option value="${room.id}"><c:out value="${room.maPhong}"/> · <c:out value="${room.loaiPhong.ten}"/></option></c:forEach></select>
-                                        <input name="lyDo" maxlength="255" required placeholder="Lý do đổi phòng"><button class="btn btn-outline btn-small" type="submit">Đổi phòng</button>
-                                    </form>
-                                </c:if>
+                                </div>
                             </td>
                         </tr>
                     </c:forEach>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <c:if test="${laNhanVien and datPhong.trangThai eq 'Khách đang ở'}">
+        <section class="panel booking-stay-actions">
+            <div class="panel-head"><div><h3>Thao tác lưu trú</h3><div class="panel-sub">Đổi phòng và gia hạn đều được kiểm tra trùng lịch trước khi cập nhật đơn.</div></div></div>
+            <c:forEach var="ct" items="${datPhong.chiTiet}">
+                <c:if test="${ct.trangThai eq 'Khách đang ở' or ct.trangThai eq 'DANG_LUU_TRU' or ct.trangThai eq 'KHACH_DANG_O'}">
+                    <form class="stay-action-card" method="post" action="${ctx}/dat-phong" data-stay-precheck="room-change">
+                        <input type="hidden" name="action" value="doiPhong"><input type="hidden" name="id" value="${datPhong.id}"><input type="hidden" name="idChiTiet" value="${ct.id}">
+                        <div class="stay-action-intro"><h4>Đổi phòng <c:out value="${ct.phong.maPhong}"/></h4><p>Chỉ hiển thị phòng sẵn sàng, không có khách/đơn đặt từ bây giờ đến giờ trả phòng của đơn.</p></div>
+                        <label class="stay-action-room-field">Phòng mới<select name="idPhongMoi" required><option value="">Chọn phòng mới</option><c:forEach var="room" items="${dsPhongDoiTheoChiTiet[ct.id]}"><option value="${room.id}"><c:out value="${room.maPhong}"/> · <c:out value="${room.loaiPhong.ten}"/></option></c:forEach></select></label>
+                        <button class="btn btn-outline stay-action-check" type="button" data-check-button><i class='bx bx-search-alt'></i> Kiểm tra phòng</button>
+                        <div class="stay-action-confirm" hidden><label>Lý do đổi phòng<input name="lyDo" maxlength="255" placeholder="Nhập lý do đổi phòng" disabled></label><button class="btn btn-outline" type="submit" disabled><i class='bx bx-transfer-alt'></i> Xác nhận đổi phòng</button></div>
+                        <div class="stay-action-feedback" role="status" aria-live="polite"></div>
+                    </form>
+                </c:if>
+            </c:forEach>
+            <form class="stay-action-card stay-extension-panel" method="post" action="${ctx}/dat-phong" data-stay-precheck="extension">
+                <input type="hidden" name="action" value="giaHan"><input type="hidden" name="id" value="${datPhong.id}">
+                <div class="stay-action-intro"><h4>Gia hạn phòng</h4><p>Hệ thống kiểm tra các phòng trong đơn từ giờ trả cũ đến ngày trả mới. Nếu có đơn khác trong khoảng đó, thời gian sẽ không thay đổi.</p></div>
+                <label class="stay-extension-date">Ngày trả mới<input class="form-control" type="date" name="ngayTraMoi" min="${ngayTraToiThieu}" required></label>
+                <button class="btn btn-primary stay-action-check" type="button" data-check-button><i class='bx bx-search-alt'></i> Kiểm tra thời gian</button>
+                <div class="stay-action-confirm" hidden><button class="btn btn-primary" type="submit" disabled><i class='bx bx-calendar-check'></i> Xác nhận gia hạn</button></div>
+                <div class="stay-action-feedback" role="status" aria-live="polite"></div>
+            </form>
+        </section>
+    </c:if>
+
+    <div>
+        <h3 class="section-title" style="margin-top:0">Thông tin khách lưu trú</h3>
+        <div class="table-panel">
+            <div class="table-scroll">
+                <table class="staying-guests-table">
+                    <thead><tr><th>Phòng</th><th>Họ tên</th><th>Ngày sinh</th><th>Quốc tịch</th><th>Loại giấy tờ</th><th>Số giấy tờ</th></tr></thead>
+                    <tbody>
+                    <c:forEach var="guest" items="${dsKhachLuuTru}">
+                        <tr>
+                            <td><b><c:out value="${guest.datPhongChiTiet.phong.maPhong}"/></b></td>
+                            <td><c:out value="${guest.hoTen}"/><c:if test="${guest.laTreEm}"><span class="guest-type-tag">Trẻ em</span></c:if></td>
+                            <td><c:out value="${guest.ngaySinh}" default="—"/></td>
+                            <td><c:out value="${guest.quocTich}" default="—"/></td>
+                            <td><c:out value="${guest.loaiGiayTo}" default="—"/></td>
+                            <td><c:choose><c:when test="${laNhanVien}"><c:out value="${guest.soGiayTo}" default="—"/></c:when><c:otherwise>Ẩn với khách hàng</c:otherwise></c:choose></td>
+                        </tr>
+                    </c:forEach>
+                    <c:if test="${empty dsKhachLuuTru}"><tr><td colspan="6" class="field-hint">Đơn này chưa có thông tin khách lưu trú được khai báo.</td></tr></c:if>
                     </tbody>
                 </table>
             </div>
@@ -113,23 +158,15 @@
         <div>
             <h3 class="section-title" style="margin-top:0">Lịch sử đổi phòng</h3>
             <div class="table-panel"><div class="table-scroll"><table>
-                <thead><tr><th>Thời gian</th><th>Phòng cũ</th><th>Phòng mới</th><th class="num">Chênh lệch giá</th><th>Lý do</th><th>Nhân viên</th></tr></thead>
+                <thead><tr><th>Thời gian</th><th>Phòng cũ</th><th>Phòng mới</th><th class="num">Chênh lệch giá</th><th>Lý do</th></tr></thead>
                 <tbody><c:forEach var="history" items="${lichSuDoiPhong}"><tr>
                     <td><c:out value="${fn:replace(fn:substring(history.doiLuc, 0, 16), 'T', ' ')}"/></td>
                     <td><c:out value="${history.phongCu.maPhong}"/></td><td><c:out value="${history.phongMoi.maPhong}"/></td>
                     <td class="num"><fmt:formatNumber value="${history.chenhLechGia}" groupingUsed="true"/> ₫</td>
-                    <td><c:out value="${history.lyDo}"/></td><td><c:out value="${history.nguoiTao.hoTen}" default="—"/></td>
+                    <td><c:out value="${history.lyDo}"/></td>
                 </tr></c:forEach></tbody>
             </table></div></div>
         </div>
-    </c:if>
-
-    <c:if test="${laNhanVien and datPhong.trangThai eq 'Khách đang ở'}">
-        <form class="panel stay-extension-panel" method="post" action="${ctx}/dat-phong" onsubmit="return confirm('Xác nhận gia hạn cho toàn bộ phòng trong đơn?');">
-            <input type="hidden" name="action" value="giaHan"><input type="hidden" name="id" value="${datPhong.id}">
-            <div class="panel-head"><div><h3>Gia hạn lưu trú</h3><div class="panel-sub">Gia hạn toàn bộ phòng trong đơn; hệ thống kiểm tra trùng lịch trước khi lưu và cộng tiền phòng vào hóa đơn.</div></div></div>
-            <div class="d-flex flex-wrap align-items-end gap-3"><label>Ngày trả mới<input class="form-control" type="date" name="ngayTraMoi" min="${ngayTraToiThieu}" required></label><button class="btn btn-primary" type="submit">Gia hạn phòng</button></div>
-        </form>
     </c:if>
 
     <div>
@@ -137,11 +174,11 @@
         <div class="table-panel">
             <div class="table-scroll">
                 <table>
-                    <thead><tr><th>Phòng</th><th>Dịch vụ</th><th class="num">Số lượng</th><th class="num">Thành tiền</th><th>Thời gian sử dụng</th></tr></thead>
+                    <thead><tr><th>Mã đơn</th><th>Dịch vụ</th><th class="num">Số lượng</th><th class="num">Thành tiền</th><th>Thời gian sử dụng</th></tr></thead>
                     <tbody>
                     <c:forEach var="sdv" items="${lichSuDichVu}">
                         <tr>
-                            <td><c:out value="${sdv.datPhongChiTiet.phong.maPhong}"/></td>
+                            <td><c:out value="${sdv.datPhong.maDatPhong}"/></td>
                             <td><c:out value="${sdv.dichVu.ten_dich_vu}"/></td>
                             <td class="num"><c:out value="${sdv.so_luong}"/></td>
                             <td class="num"><fmt:formatNumber value="${sdv.thanh_tien}" groupingUsed="true"/> ₫</td>
@@ -171,14 +208,11 @@
             <a class="btn btn-primary" href="${ctx}/hoa-don?id=${datPhong.id}"><i class='bx bx-receipt'></i> Lập / xem hóa đơn trước checkout</a>
             <p class="payment-guidance">Check-out thực hiện được khi số tiền còn phải thanh toán bằng 0.</p>
         </c:if>
-        <c:if test="${datPhong.trangThai eq 'Chưa xác nhận'}">
-            <p class="payment-guidance is-pending">Đơn đang chờ xác nhận. Cần thanh toán đủ tiền cọc trước hạn hiển thị để hệ thống xác nhận đơn và mở check-in.</p>
-        </c:if>
         <c:if test="${datPhong.trangThai eq 'Đã xác nhận'}">
             <p class="payment-guidance is-paid">Đơn đã xác nhận thanh toán cọc, có thể check-in theo thời gian nhận phòng.</p>
         </c:if>
         <c:if test="${coTheThanhToanCoc}">
-            <c:if test="${datPhong.trangThai eq 'Chưa xác nhận'}"><p class="policy-banner">Đơn cần thanh toán đủ tiền cọc trong 30 phút kể từ lúc tạo. Quá hạn, đơn tự chuyển thành <b>Không thành công</b> và phòng được giải phóng. Còn: <strong data-payment-deadline-ms="${paymentDeadlineEpoch}">đang tính…</strong></p></c:if>
+            <c:if test="${datPhong.trangThai eq 'Chưa xác nhận'}"><div class="policy-banner payment-countdown"><span>Thanh toán tiền cọc trong 30 phút. Còn lại:</span><strong data-payment-countdown="${paymentDeadlineAt}"><c:out value="${paymentCountdownInitial}" default="--:--"/></strong></div></c:if>
             <form class="panel payment-panel" method="post" action="${ctx}/vnpay/create">
                 <input type="hidden" name="idDatPhong" value="${datPhong.id}">
                 <div class="panel-head">
@@ -245,13 +279,69 @@
 </div>
 
 <script>
-(() => { const timer = document.querySelector('[data-payment-deadline-ms]'); if (!timer) return;
- const deadline = Number(timer.dataset.paymentDeadlineMs);
- if (!Number.isFinite(deadline)) { timer.textContent = 'không xác định'; return; }
- const tick = () => { const remaining = Math.max(0, Math.floor((deadline - Date.now()) / 1000));
-   timer.textContent = remaining === 0 ? 'Đã hết hạn' : `${Math.floor(remaining / 60)} phút ${remaining % 60} giây`;
+(() => {
+  document.querySelectorAll('[data-stay-precheck]').forEach(form => {
+    const checkButton = form.querySelector('[data-check-button]');
+    const confirmation = form.querySelector('.stay-action-confirm');
+    const feedback = form.querySelector('.stay-action-feedback');
+    checkButton?.addEventListener('click', async () => {
+      if (!form.reportValidity()) return;
+      checkButton.disabled = true;
+      feedback.textContent = 'Đang kiểm tra lịch...';
+      feedback.classList.remove('is-error', 'is-success');
+      try {
+        // Servlet request.getParameter() does not parse multipart bodies unless
+        // the servlet is configured for multipart. These forms contain no files,
+        // so send normal URL-encoded form data for reliable action/id parsing.
+        const payload = new URLSearchParams();
+        new FormData(form).forEach((value, key) => {
+          if (typeof value === 'string') payload.append(key, value);
+        });
+        payload.set('action', form.dataset.stayPrecheck === 'room-change' ? 'kiemTraDoiPhong' : 'kiemTraGiaHan');
+        // Read the literal attribute because the hidden input named "action"
+        // shadows the form.action DOM property.
+        const response = await fetch(form.getAttribute('action'), {
+          method: 'POST',
+          headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'},
+          body: payload.toString(),
+          credentials: 'same-origin'
+        });
+        const responseBody = await response.text();
+        let result;
+        try { result = JSON.parse(responseBody); }
+        catch (_) {
+          // Do not dump the HTML error page (especially its CSS) into the form.
+          throw new Error('Máy chủ trả HTTP ' + response.status + '. Tải lại trang rồi thử lại; nếu còn lỗi, báo nhân viên quản trị kiểm tra log máy chủ.');
+        }
+        feedback.textContent = result.message || 'Không thể kiểm tra lịch.';
+        feedback.classList.add(result.ok ? 'is-success' : 'is-error');
+        confirmation.hidden = !result.ok;
+        confirmation.querySelectorAll('input,button').forEach(el => {
+          el.disabled = !result.ok;
+          if (el.name === 'lyDo') el.required = result.ok;
+        });
+      } catch (error) {
+        feedback.textContent = error?.message || 'Không kết nối được máy chủ để kiểm tra lịch. Vui lòng thử lại.';
+        feedback.classList.add('is-error');
+        confirmation.hidden = true;
+      } finally { checkButton.disabled = false; }
+    });
+    form.addEventListener('submit', event => {
+      if (confirmation.hidden) { event.preventDefault(); return; }
+      const message = form.dataset.stayPrecheck === 'room-change' ? 'Xác nhận đổi phòng? Hệ thống sẽ kiểm tra lại lịch trước khi lưu.' : 'Xác nhận gia hạn? Hệ thống sẽ kiểm tra lại lịch trước khi cập nhật.';
+      if (!confirm(message)) event.preventDefault();
+    });
+  });
+})();
+(() => { const timer = document.querySelector('[data-payment-countdown]'); if (!timer) return;
+ const deadline = new Date(timer.dataset.paymentCountdown).getTime();
+ if (Number.isNaN(deadline)) { timer.textContent = 'không xác định'; return; }
+ const tick = () => {
+   const remaining = Math.max(0, Math.floor((deadline - Date.now()) / 1000));
+   timer.textContent = remaining === 0 ? 'Đã hết hạn' :
+     String(Math.floor(remaining / 60)).padStart(2, '0') + ':' + String(remaining % 60).padStart(2, '0');
    if (remaining === 0) { window.setTimeout(() => window.location.reload(), 1200); return; }
-   if (remaining > 0) setTimeout(tick, 1000);
+   window.setTimeout(tick, 1000);
  }; tick(); })();
 </script>
 

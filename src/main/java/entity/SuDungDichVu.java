@@ -21,10 +21,10 @@ public class SuDungDichVu {
     @Column(name = "id_su_dung_dich_vu")
     private Long id_su_dung_dich_vu;
 
-    // Quan hệ: Nhiều sử dụng dịch vụ - 1 đặt phòng chi tiết
+    // A service use belongs to the booking. Room tasks keep their own detail link.
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "id_dat_phong_chi_tiet", referencedColumnName = "id_dat_phong_chi_tiet", nullable = false)
-    private DatPhongChiTiet datPhongChiTiet;
+    @JoinColumn(name = "id_dat_phong", referencedColumnName = "id_dat_phong", nullable = false)
+    private DatPhong datPhong;
 
     // Quan hệ: Nhiều sử dụng dịch vụ - 1 dịch vụ
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -47,15 +47,15 @@ public class SuDungDichVu {
     private String trang_thai = "DA_HOAN_THANH";
 
     public Long getId_dat_phong() {
-        return datPhongChiTiet != null ? datPhongChiTiet.getId() : null;
+        return datPhong != null ? datPhong.getId() : null;
     }
 
     public void setId_dat_phong(Long id) {
         if (id != null) {
-            if (this.datPhongChiTiet == null) this.datPhongChiTiet = new DatPhongChiTiet();
-            this.datPhongChiTiet.setId(id);
+            if (this.datPhong == null) this.datPhong = new DatPhong();
+            this.datPhong.setId(id);
         } else {
-            this.datPhongChiTiet = null;
+            this.datPhong = null;
         }
     }
 

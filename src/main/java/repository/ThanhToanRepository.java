@@ -62,6 +62,18 @@ public class ThanhToanRepository {
         }
     }
 
+    public List<ThanhToan> layTheoDatPhong(Long idDatPhong) {
+        if (idDatPhong == null) return List.of();
+        try (Session session = getSession()) {
+            return session.createQuery("""
+                            SELECT tt FROM ThanhToan tt
+                            WHERE tt.datPhong.id=:id
+                            ORDER BY tt.thoiGianThanhToan DESC, tt.id DESC
+                            """, ThanhToan.class)
+                    .setParameter("id", idDatPhong).getResultList();
+        }
+    }
+
     public boolean laTheCuaKhach(Long idThe, Long idKhach) {
         if (idThe == null || idKhach == null) return false;
         try (Session session = getSession()) {
@@ -134,15 +146,23 @@ public class ThanhToanRepository {
                     || DatPhong.DA_XAC_NHAN.equals(bookingStatus)
                     || "CHUA_XAC_NHAN".equalsIgnoreCase(bookingStatus)
                     || "DA_XAC_NHAN".equalsIgnoreCase(bookingStatus)
+                    || "CHO_COC".equalsIgnoreCase(bookingStatus)
+                    || "Chờ cọc".equalsIgnoreCase(bookingStatus)
+                    || "Chờ xác nhận".equalsIgnoreCase(bookingStatus)
+                    || DatPhong.TAM_GIU.equals(bookingStatus)
+                    || "TAM_GIU".equalsIgnoreCase(bookingStatus)
                     || "HIEU_LUC".equalsIgnoreCase(bookingStatus);
-            if (canConfirm && dp.getTienCoc() != null
-                    && dp.getTienCoc().compareTo(dp.getTienCocYeuCau()) >= 0) {
+            BigDecimal paid = session.createQuery("""
+                            select coalesce(sum(t.tienThanhToan), 0) from ThanhToan t
+                            where t.datPhong.id = :id and t.trangThai in ('Thành công', 'THANH_CONG')
+                            """, BigDecimal.class).setParameter("id", idDatPhong).getSingleResult();
+            if (canConfirm && paid.compareTo(dp.getTienCocYeuCau()) >= 0) {
                 if (!DatPhong.DA_XAC_NHAN.equals(bookingStatus)) {
                     dp.setTrangThaiDon(DatPhong.DA_XAC_NHAN);
                 }
                 session.createQuery("""
                                 update DatPhongChiTiet c set c.trangThai = :confirmed
-                                where c.datPhong.id = :id and c.trangThai in ('Chưa xác nhận', 'CHUA_XAC_NHAN', 'Tạm giữ', 'TAM_GIU')
+                                where c.datPhong.id = :id and c.trangThai in ('Chưa xác nhận', 'CHUA_XAC_NHAN', 'Chờ cọc', 'CHO_COC', 'Chờ xác nhận', 'Tạm giữ', 'TAM_GIU')
                                 """)
                         .setParameter("confirmed", DatPhongChiTiet.DA_XAC_NHAN)
                         .setParameter("id", idDatPhong).executeUpdate();

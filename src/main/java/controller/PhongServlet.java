@@ -6,6 +6,7 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import repository.*;
 
 import java.io.IOException;
@@ -23,8 +24,7 @@ import entity.VaiTro;
         "/quan-ly-phong/view-update",
         "/quan-ly-phong/update",
         "/quan-ly-phong/add",
-        "/quan-ly-phong/check-ma-phong",
-        "/quan-ly-phong/tien-nghi"
+        "/quan-ly-phong/check-ma-phong"
 })
 public class PhongServlet extends HttpServlet {
     private final PhongRepository phongRepository = new PhongRepository();
@@ -32,7 +32,6 @@ public class PhongServlet extends HttpServlet {
     private final ToaNhaRepository toaNhaRepository = new ToaNhaRepository();
     private final LoaiPhongRepository loaiPhongRepository = new LoaiPhongRepository();
     private final TienNghiPhongRepository tienNghiPhongRepository = new TienNghiPhongRepository();
-    private final TienNghiRepository tienNghiRepository = new TienNghiRepository();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -87,10 +86,8 @@ public class PhongServlet extends HttpServlet {
         prepareMasterData(req);
 
         // Return the full room set; the shared table pager controls 10/50/100 rows consistently.
-        phongRepository.capNhatTrangThaiPhongChuaPhanLoai();
+        phongRepository.dongBoTrangThaiPhong();
         List<Phong> listPhong = phongRepository.getAllForList();
-        listPhong.stream().filter(room -> room.getLoaiPhong() == null)
-                .forEach(room -> room.setTrangThai(Phong.BAO_TRI));
         req.setAttribute("listPhong", listPhong);
 
         req.getRequestDispatcher("/quan-ly-phong/view.jsp").forward(req, resp);
@@ -111,6 +108,7 @@ public class PhongServlet extends HttpServlet {
     }
 
     private void detail(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        phongRepository.dongBoTrangThaiPhong();
         String idParam = req.getParameter("id");
         if (idParam == null || idParam.isEmpty()) {
             resp.sendRedirect(req.getContextPath() + "/quan-ly-phong/view");
@@ -134,14 +132,12 @@ public class PhongServlet extends HttpServlet {
         req.setAttribute("toaNha", toaNha);
         req.setAttribute("loaiPhong", loaiPhong);
         req.setAttribute("listTienNghi", listTienNghi);
-        req.setAttribute("danhSachTienNghi", tienNghiRepository.danhSach(null));
-        req.setAttribute("tienNghiDaGan", tienNghiRepository.tienNghiCuaPhong(id).stream()
-                .map(TienNghi::getId).collect(Collectors.toSet()));
         req.setAttribute("lichDatPhong", phongRepository.getBookingPeriods(id));
         DanhGiaRepository danhGiaRepository = new DanhGiaRepository();
         KhachHang currentCustomer = (KhachHang) req.getSession().getAttribute("currentKhachHang");
         req.setAttribute("coTheDanhGia", currentCustomer != null && danhGiaRepository.coLichSuTraPhong(currentCustomer.getId(), id));
         VaiTro currentRole = (VaiTro) req.getSession().getAttribute("currentRole");
+        req.setAttribute("canQuickBook", coQuyenDatPhongNhanh(req.getSession(false)));
         String roleCode = currentRole == null ? "" : currentRole.getMaVaiTro();
         boolean quanTriXemDanhTinh = "ADMIN".equalsIgnoreCase(roleCode) || "QUAN_LY".equalsIgnoreCase(roleCode);
         req.setAttribute("quanTriXemDanhTinh", quanTriXemDanhTinh);
@@ -150,7 +146,26 @@ public class PhongServlet extends HttpServlet {
         req.getRequestDispatcher("/quan-ly-phong/detail.jsp").forward(req, resp);
     }
 
+    private boolean coQuyenDatPhongNhanh(HttpSession session) {
+        Object roleValue = session == null ? null : session.getAttribute("currentRole");
+        if (roleValue instanceof VaiTro role && laVaiTroDatPhongNhanh(role)) return true;
+        Object accountValue = session == null ? null : session.getAttribute("currentNguoiDung");
+        if (accountValue instanceof NguoiDung account && laVaiTroDatPhongNhanh(account.getVaiTro())) return true;
+        Object employeeValue = session == null ? null : session.getAttribute("currentUser");
+        return employeeValue instanceof NhanVien employee && laVaiTroDatPhongNhanh(employee.getVaiTro());
+    }
+
+    private boolean laVaiTroDatPhongNhanh(VaiTro role) {
+        if (role == null) return false;
+        Set<String> allowed = Set.of("ADMIN", "QUAN_LY", "LE_TAN");
+        String code = role.getMaVaiTro();
+        String name = role.getTenVaiTro();
+        return (code != null && allowed.contains(code.trim().toUpperCase(java.util.Locale.ROOT)))
+                || (name != null && allowed.contains(name.trim().toUpperCase(java.util.Locale.ROOT)));
+    }
+
     private void viewUpdate(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        phongRepository.dongBoTrangThaiPhong();
         String idParam = req.getParameter("id");
         if (idParam == null || idParam.isEmpty()) {
             resp.sendRedirect(req.getContextPath() + "/quan-ly-phong/view");
@@ -167,9 +182,6 @@ public class PhongServlet extends HttpServlet {
         prepareMasterData(req);
         if (phong.getLoaiPhong() == null) phong.setTrangThai(Phong.BAO_TRI);
         req.setAttribute("phong", phong);
-        req.setAttribute("danhSachTienNghi", tienNghiRepository.danhSach(null));
-        req.setAttribute("tienNghiDaGan", tienNghiRepository.tienNghiCuaPhong(id).stream()
-                .map(TienNghi::getId).collect(Collectors.toSet()));
 
         req.getRequestDispatcher("/quan-ly-phong/view-update.jsp").forward(req, resp);
     }
@@ -206,25 +218,8 @@ public class PhongServlet extends HttpServlet {
         String uri = req.getRequestURI();
         if (uri.contains("add")) {
             add(req, resp);
-        } else if (uri.contains("tien-nghi")) {
-            capNhatTienNghi(req, resp);
         } else if (uri.contains("update")) {
             update(req, resp);
-        }
-    }
-
-    private void capNhatTienNghi(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        try {
-            Long idPhong = Long.valueOf(req.getParameter("idPhong"));
-            String[] values = req.getParameterValues("idTienNghi");
-            Set<Long> ids = values == null ? Set.of() : java.util.Arrays.stream(values)
-                    .map(Long::valueOf).collect(Collectors.toSet());
-            tienNghiRepository.ganChoPhong(idPhong, ids);
-            resp.sendRedirect(req.getContextPath() + "/quan-ly-phong/view-update?id=" + idPhong + "&success=amenity");
-        } catch (RuntimeException e) {
-            log("Không thể cập nhật tiện nghi của phòng", e);
-            String id = req.getParameter("idPhong");
-            resp.sendRedirect(req.getContextPath() + "/quan-ly-phong/view-update?id=" + id + "&error=amenity");
         }
     }
 

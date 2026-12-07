@@ -103,8 +103,46 @@
 .booking-detail-page .inline-room-change { display: grid; gap: 6px; margin-top: 8px; min-width: 180px; }
 .booking-detail-page .inline-room-change select,
 .booking-detail-page .inline-room-change input { width: 100%; min-width: 0; padding: 7px 9px; border: 1px solid #d6dfd9; border-radius: 8px; background: #fff; font: inherit; }
-.booking-detail-page .stay-extension-panel label { display: grid; gap: 6px; font-weight: 600; }
-.booking-detail-page .stay-extension-panel input[type="date"] { min-width: 190px; }
+.booking-detail-page .booking-rooms-table { min-width: 1120px; }
+.booking-detail-page .booking-rooms-table th:last-child,
+.booking-detail-page .booking-rooms-table td:last-child { width: 205px; }
+.booking-detail-page .booking-rooms-table th:nth-child(2),
+.booking-detail-page .booking-rooms-table td:nth-child(2) { width: 175px; }
+.booking-detail-page .booking-row-actions { display: grid; justify-items: stretch; gap: 8px; min-width: 165px; }
+.booking-detail-page .booking-row-actions > form:not(.inline-room-change) .btn { width: 100%; justify-content: center; }
+.booking-detail-page .inline-room-change { min-width: 0; margin-top: 0; padding-top: 8px; border-top: 1px solid #edf1ee; }
+.booking-detail-page .inline-room-change .btn { width: 100%; justify-content: center; }
+.booking-detail-page .staying-guests-table { min-width: 820px; }
+.booking-detail-page .guest-type-tag { display: inline-flex; margin-left: 7px; padding: 2px 7px; border-radius: 999px; background: #fff4df; color: #8a6100; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.booking-detail-page .stay-extension-fields { display: grid; grid-template-columns: minmax(220px, 360px) auto; align-items: end; justify-content: start; gap: 14px; }
+.booking-detail-page .stay-extension-date { display: grid; gap: 7px; color: var(--text-primary); font-weight: 700; }
+.booking-detail-page .stay-extension-date input[type="date"] { width: 100%; min-width: 0; min-height: 44px; }
+.booking-detail-page .stay-extension-fields > .btn { min-height: 44px; }
+.booking-start-layout { display: grid; grid-template-columns: minmax(240px, .7fr) minmax(420px, 1.3fr); gap: 16px; align-items: start; }
+.booking-start-layout > .panel { min-width: 0; }
+.booking-start-room { background: linear-gradient(135deg, #fff, #f4f8f5); }
+.booking-start-room h2, .booking-start-form h2, .booking-start-policy h2 { margin: 5px 0 8px; color: var(--text-primary); }
+.booking-start-room p { margin: 0; color: var(--text-secondary); }
+.booking-start-price { margin-top: 18px; color: #9a6b00; font-size: 18px; font-weight: 800; }
+.booking-start-form .form-grid { margin: 18px 0; }
+.booking-start-policy { grid-column: 1 / -1; }
+.booking-start-policy .policy-banner { margin-top: 12px; }
+.booking-stay-actions { display: grid; gap: 12px; }
+.booking-stay-actions .panel-head { margin-bottom: 0; }
+.booking-stay-actions .stay-action-card { display: grid; grid-template-columns: minmax(240px, 1fr) auto; gap: 14px 18px; align-items: end; padding: 20px; border: 1px solid var(--border-color, #d8e2dc); border-radius: 14px; background: #fbfcfb; }
+.booking-stay-actions .stay-action-intro { grid-column: 1 / -1; }
+.booking-stay-actions .stay-action-card h4 { margin: 0 0 6px; }
+.booking-stay-actions .stay-action-card p { margin: 0; color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
+.booking-stay-actions .stay-action-card label { display: grid; gap: 6px; font-weight: 700; }
+.booking-stay-actions .stay-action-card select, .booking-stay-actions .stay-action-card input { width: 100%; min-width: 0; min-height: 42px; }
+.booking-stay-actions .stay-action-confirm { grid-column: 1 / -1; display: flex; align-items: end; gap: 12px; }
+.booking-stay-actions .stay-action-confirm label { flex: 1; max-width: 480px; }
+.booking-stay-actions .stay-action-check { min-height: 42px; justify-content: center; }
+.booking-stay-actions .stay-action-confirm[hidden] { display: none !important; }
+.booking-stay-actions .stay-action-feedback { grid-column: 1 / -1; font-size: 13px; }
+.booking-stay-actions .stay-action-feedback.is-error { color: #b42318; }
+.booking-stay-actions .stay-action-feedback.is-success { color: #317344; }
+.booking-stay-actions .stay-action-card.stay-extension-panel { grid-template-columns: minmax(240px, 360px) auto; }
 .booking-cancel-actions { background: transparent; border: 0; box-shadow: none; padding: 0; }
 .payment-guidance { margin: 10px 0 0; color: var(--text-muted); font-size: 13px; }
 .payment-guidance.is-pending { color: #8a6100; }
@@ -126,6 +164,21 @@
 
 @media (max-width: 1100px) {
     .booking-detail-page .table-scroll table { min-width: 900px; }
+    .booking-detail-page .table-scroll .booking-rooms-table { min-width: 1120px; }
+}
+
+@media (max-width: 600px) {
+    .booking-detail-page .stay-extension-fields { grid-template-columns: minmax(0, 1fr); }
+    .booking-detail-page .stay-extension-fields > .btn { width: 100%; justify-content: center; }
+    .booking-start-layout { grid-template-columns: minmax(0, 1fr); }
+    .booking-start-policy { grid-column: auto; }
+    .booking-stay-actions .stay-action-card, .booking-stay-actions .stay-action-card.stay-extension-panel { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+    .booking-stay-actions .stay-action-card > .stay-action-intro,
+    .booking-stay-actions .stay-action-card > .stay-action-confirm,
+    .booking-stay-actions .stay-action-card > .stay-action-check,
+    .booking-stay-actions .stay-action-card > .stay-action-feedback { grid-column: 1; }
+    .booking-stay-actions .stay-action-card > .btn { width: 100%; justify-content: center; }
+    .booking-stay-actions .stay-action-confirm > .btn { width: 100%; justify-content: center; }
 }
 
 .panel-head {
@@ -714,3 +767,41 @@
     color: var(--color-primary);
     font-weight: 700;
 }
+
+/* Amenity inventory and interactive room map */
+.amenity-summary-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin:0 0 18px; }
+.amenity-summary-card { position:relative; display:grid; grid-template-columns:1fr auto; gap:5px 12px; align-items:center; padding:18px 20px; background:var(--surface,#fff); border:1px solid var(--border-light,#e3e9e5); border-radius:14px; box-shadow:var(--shadow-sm,0 4px 16px rgba(20,40,30,.05)); }
+.amenity-summary-card>span { color:var(--text-muted,#718078); font-size:13px; }
+.amenity-summary-card>i { grid-column:2; grid-row:1 / span 2; display:grid; place-items:center; width:36px; height:36px; border-radius:10px; background:#edf5ef; color:var(--color-primary,#557c56); font-size:19px; }
+.amenity-summary-card>strong { font:700 27px Georgia,serif; color:var(--color-dark,#17324d); }
+.amenity-summary-card>small { color:var(--text-muted,#718078); font-size:12px; }
+.amenity-catalog-panel,.amenity-room-map-panel,.amenity-room-editor { margin-bottom:18px; padding:20px; }
+.amenity-search { display:flex; align-items:center; gap:8px; }
+.amenity-search input { min-width:220px; }
+.amenity-room-details summary { cursor:pointer; color:var(--color-primary-dark,#3f6746); font-weight:600; }
+.amenity-room-details p { margin:8px 0 0; color:var(--text-muted,#718078); font-size:12px; }
+.amenity-room-code-list { display:flex; flex-wrap:wrap; gap:6px; max-width:300px; margin-top:8px; }
+.amenity-room-code-list a { padding:3px 8px; border:1px solid var(--border-light,#e3e9e5); border-radius:7px; color:var(--color-dark,#17324d); text-decoration:none; font-size:12px; }
+.amenity-room-filters { display:grid; grid-template-columns:minmax(220px,2fr) minmax(160px,1fr) minmax(150px,1fr) auto; gap:12px; align-items:end; margin:0 0 15px; }
+.amenity-room-filters label { display:grid; gap:6px; color:var(--text-secondary,#53635a); font-size:12px; font-weight:600; }
+.amenity-room-filters input,.amenity-room-filters select { width:100%; min-height:40px; }
+.amenity-room-map { display:grid; grid-template-columns:repeat(auto-fill,minmax(185px,1fr)); gap:9px; max-height:390px; overflow:auto; padding:2px; }
+.amenity-room-card { display:grid; gap:8px; padding:12px; text-align:left; color:var(--text-primary,#26352d); background:var(--surface,#fff); border:1px solid var(--border-light,#e3e9e5); border-left:3px solid #8ca992; border-radius:10px; cursor:pointer; transition:border-color .15s,box-shadow .15s,transform .15s; }
+.amenity-room-card:hover,.amenity-room-card.is-selected { border-color:var(--color-primary,#557c56); box-shadow:0 4px 12px rgba(65,105,72,.12); transform:translateY(-1px); }
+.amenity-room-card.is-selected { background:#f2f8f3; }
+.amenity-room-card[hidden] { display:none; }
+.amenity-room-card-top { display:flex; justify-content:space-between; gap:8px; align-items:center; }
+.amenity-room-card-top b { color:var(--color-dark,#17324d); }
+.amenity-room-card-top span,.amenity-room-card-count { color:var(--text-muted,#718078); font-size:11px; }
+.amenity-room-card-building,.amenity-room-card-count { display:flex; align-items:center; gap:5px; }
+.amenity-room-card-building { color:var(--text-secondary,#53635a); font-size:12px; }
+.amenity-editor-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; }
+.amenity-editor-option { display:flex; align-items:center; gap:10px; padding:12px; border:1px solid var(--border-light,#e3e9e5); border-radius:10px; background:var(--surface,#fff); cursor:pointer; }
+.amenity-editor-option.is-checked { border-color:#8caf92; background:#f3f8f4; }
+.amenity-editor-option input { accent-color:var(--color-primary,#557c56); }
+.amenity-editor-option-copy { display:grid; flex:1; gap:3px; }
+.amenity-editor-option-copy small { color:var(--text-muted,#718078); font-size:11px; }
+.amenity-editor-option>i { color:var(--color-primary,#557c56); opacity:0; }
+.amenity-editor-option.is-checked>i { opacity:1; }
+@media(max-width:900px) { .amenity-summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .amenity-room-filters { grid-template-columns:1fr 1fr; } }
+@media(max-width:560px) { .amenity-summary-grid { grid-template-columns:1fr 1fr; gap:8px; } .amenity-summary-card { padding:13px; } .amenity-search { flex-wrap:wrap; } .amenity-search input { min-width:0; flex:1 1 100%; } .amenity-room-filters { grid-template-columns:1fr; } .amenity-catalog-panel,.amenity-room-map-panel,.amenity-room-editor { padding:14px; } }

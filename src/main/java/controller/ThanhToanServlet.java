@@ -32,7 +32,7 @@ public class ThanhToanServlet extends HttpServlet {
         String action = req.getParameter("action") == null ? "" : req.getParameter("action");
         if ("thuCocTienMat".equals(action)) {
             var session = req.getSession(false);
-            if (session == null || !(session.getAttribute("currentUser") instanceof entity.NhanVien)) {
+            if (!coQuyenThuTienMat(session)) {
                 resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Chỉ nhân viên mới được xác nhận thu tiền cọc tại quầy.");
                 return;
             }
@@ -52,6 +52,19 @@ public class ThanhToanServlet extends HttpServlet {
         }
         resp.sendError(HttpServletResponse.SC_FORBIDDEN,
                 "Giao dịch thanh toán chỉ được tra cứu tại đây. Hãy thao tác thanh toán trong chi tiết đơn đặt phòng.");
+    }
+
+    private boolean coQuyenThuTienMat(jakarta.servlet.http.HttpSession session) {
+        if (session == null) return false;
+        if (session.getAttribute("currentUser") instanceof entity.NhanVien) return true;
+        Object roleValue = session.getAttribute("currentRole");
+        if (!(roleValue instanceof entity.VaiTro)) {
+            Object accountValue = session.getAttribute("currentNguoiDung");
+            if (accountValue instanceof entity.NguoiDung account) roleValue = account.getVaiTro();
+        }
+        if (!(roleValue instanceof entity.VaiTro role) || role.getMaVaiTro() == null) return false;
+        return java.util.Set.of("ADMIN", "QUAN_LY", "LE_TAN")
+                .contains(role.getMaVaiTro().trim().toUpperCase(java.util.Locale.ROOT));
     }
 
     private void hienDanhSach(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {

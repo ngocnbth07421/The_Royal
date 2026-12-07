@@ -208,6 +208,11 @@ public class NhanVienServlet extends HttpServlet {
         String email = req.getParameter("email");
         String matKhau = req.getParameter("matKhau");
 
+        if (!luongHopLe(luongCoBanStr, true) || !luongHopLe(phuCapStr, false) || !luongHopLe(khauTruStr, false)) {
+            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view?error=invalid_salary");
+            return;
+        }
+
         if (maNhanVien == null || maNhanVien.trim().isEmpty() || hoTen == null || hoTen.trim().isEmpty() || idVaiTroStr == null) {
             resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view?error=invalid_input");
             return;
@@ -282,6 +287,11 @@ public class NhanVienServlet extends HttpServlet {
         String trangThai = req.getParameter("trangThai");
         String email = req.getParameter("email");
 
+        if (!luongHopLe(luongCoBanStr, true) || !luongHopLe(phuCapStr, false) || !luongHopLe(khauTruStr, false)) {
+            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view?error=invalid_salary");
+            return;
+        }
+
         if (idParam == null || maNhanVien == null || maNhanVien.trim().isEmpty() || hoTen == null || hoTen.trim().isEmpty()) {
             resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view?error=invalid_input");
             return;
@@ -340,6 +350,18 @@ public class NhanVienServlet extends HttpServlet {
             return new BigDecimal(val.trim());
         } catch (NumberFormatException e) {
             return defaultVal;
+        }
+    }
+
+    private boolean luongHopLe(String value, boolean batBuoc) {
+        if (value == null || value.isBlank()) return !batBuoc;
+        try {
+            BigDecimal amount = new BigDecimal(value.trim());
+            return amount.signum() >= 0
+                    && amount.stripTrailingZeros().scale() <= 0
+                    && amount.remainder(new BigDecimal("1000")).signum() == 0;
+        } catch (NumberFormatException e) {
+            return false;
         }
     }
 

@@ -11,10 +11,10 @@
 @import url('layout.css?v=20261203-2');
 
 /* 3. Các thành phần giao diện: Nút bấm, Bảng, Biểu mẫu, Modal, Thông báo */
-@import url('components.css?v=20261129-1');
+@import url('components.css?v=20261207-1');
 
 /* 4. Nội dung chi tiết từng trang: Dashboard, Sơ đồ 300 phòng 2 tòa */
-@import url('pages.css?v=20261203-2');
+@import url('pages.css?v=20261207-1');
 
 /* 5. Giao diện đáp ứng cho Tablet và Điện thoại di động */
 @import url('responsive.css?v=20261129-1');

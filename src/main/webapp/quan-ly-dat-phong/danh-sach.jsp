@@ -14,7 +14,6 @@
     </div>
     <div class="heading-actions">
         <span class="date-chip" data-today></span>
-        <a class="btn btn-primary" href="${ctx}/dat-phong?action=timPhong"><i class='bx bx-plus'></i> Tạo đặt phòng mới</a>
     </div>
 </div>
 
@@ -61,7 +60,6 @@
                 <div class="empty-icon"><i class='bx bx-calendar-x'></i></div>
                 <div class="empty-title">Không có đơn đặt phòng nào khớp</div>
                 <p class="empty-desc">Thử bỏ bớt điều kiện lọc, hoặc tạo một đơn đặt phòng mới.</p>
-                <a class="btn btn-primary" href="${ctx}/dat-phong?action=timPhong"><i class='bx bx-plus'></i> Tạo đặt phòng mới</a>
             </div>
         </c:when>
         <c:otherwise>

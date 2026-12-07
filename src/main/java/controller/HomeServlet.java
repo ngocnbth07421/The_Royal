@@ -56,11 +56,18 @@ public class HomeServlet extends HttpServlet {
         }
         FlashMessage.nap(req);
 
+        // Remove expired holds before the map is rendered, then expose ownership so
+        // the same staff session can resume its own pending booking.
+        datPhongRepository.giaiPhongGiuChoHetHan();
+        phongRepository.dongBoTrangThaiPhong();
+        Map<Long, Boolean> sessionHoldRoomIds = new HashMap<>();
+        for (Long id : datPhongRepository.layPhongGiuChoTheoPhien(session.getId())) sessionHoldRoomIds.put(id, true);
+        req.setAttribute("sessionHoldRoomIds", sessionHoldRoomIds);
+
         // Lấy master data
         List<ToaNha> listToaNha = toaNhaRepository.getAll();
         List<Tang> listTang = tangRepository.getAll();
         List<LoaiPhong> listLoaiPhong = loaiPhongRepository.getAll();
-        phongRepository.capNhatTrangThaiPhongChuaPhanLoai();
         List<Phong> allRooms = phongRepository.getAll();
         List<TienNghiPhong> allTienNghi = tienNghiPhongRepository.getAll();
 
@@ -75,6 +82,17 @@ public class HomeServlet extends HttpServlet {
 
         // Đọc tham số trước khi tính trạng thái để ngày lọc cũng ảnh hưởng sơ đồ.
         String selectedBuildingCode = req.getParameter("building");
+        Long openRoomId = null;
+        try { openRoomId = Long.valueOf(req.getParameter("openRoomId")); }
+        catch (RuntimeException ignored) { }
+        if (openRoomId != null) {
+            final Long targetId = openRoomId;
+            Phong targetRoom = allRooms.stream().filter(room -> targetId.equals(room.getId())).findFirst().orElse(null);
+            Tang targetFloor = targetRoom == null ? null : mapTang.get(targetRoom.getIdTang());
+            ToaNha targetBuilding = targetFloor == null ? null : mapToaNha.get(targetFloor.getIdToaNha());
+            if (targetBuilding != null) selectedBuildingCode = targetBuilding.getMaToaNha();
+            req.setAttribute("openRoomId", targetId);
+        }
         if (selectedBuildingCode == null || selectedBuildingCode.isEmpty()) {
             selectedBuildingCode = listToaNha.isEmpty() ? null : listToaNha.get(0).getMaToaNha();
         }
@@ -112,6 +130,7 @@ public class HomeServlet extends HttpServlet {
         Map<Long, String> bookingRoomStatuses = selectedCheckIn != null
                 ? phongRepository.getBookingRoomStatuses(selectedCheckIn, selectedCheckOut)
                 : phongRepository.getBookingRoomStatuses();
+        phongRepository.apDungTrangThaiDon(allRooms, bookingRoomStatuses);
 
         // Đếm trạng thái phòng
         long countReady = 0;
@@ -121,23 +140,10 @@ public class HomeServlet extends HttpServlet {
         long countMaintain = 0;
 
         for (Phong p : allRooms) {
-            if (p.getLoaiPhong() == null) p.setTrangThai(Phong.BAO_TRI);
-            String bookingStatus = bookingRoomStatuses.get(p.getId());
-            // Keep maintenance/cleaning flags managed by staff; derive ready/reserved/occupied
-            // from active booking rows so a newly saved booking immediately updates the map.
-            if (bookingStatus != null && !Phong.BAO_TRI.equalsIgnoreCase(p.getTrangThai())
-                    && !Phong.CAN_DON.equalsIgnoreCase(p.getTrangThai())) {
-                p.setTrangThai(bookingStatus);
-            } else if (bookingStatus == null && !Phong.BAO_TRI.equalsIgnoreCase(p.getTrangThai())
-                    && !Phong.CAN_DON.equalsIgnoreCase(p.getTrangThai())
-                    && ("GIU_CHO".equalsIgnoreCase(p.getTrangThai()) || "Giữ chỗ".equalsIgnoreCase(p.getTrangThai())
-                    || Phong.DANG_O.equalsIgnoreCase(p.getTrangThai()) || "Đang ở".equalsIgnoreCase(p.getTrangThai()))) {
-                // Avoid stale reservation/occupancy states from hiding an available room in filters.
-                p.setTrangThai(Phong.SAN_SANG);
-            }
             String tt = p.getTrangThai();
             if ("SAN_SANG".equalsIgnoreCase(tt) || "Sẵn sàng".equalsIgnoreCase(tt)) countReady++;
-            else if ("GIU_CHO".equalsIgnoreCase(tt) || "Giữ chỗ".equalsIgnoreCase(tt)) countReserved++;
+            else if ("GIU_CHO".equalsIgnoreCase(tt) || "Giữ chỗ".equalsIgnoreCase(tt)
+                    || "TAM_GIU".equalsIgnoreCase(tt) || "Tạm giữ".equalsIgnoreCase(tt)) countReserved++;
             else if ("DANG_O".equalsIgnoreCase(tt) || "Đang ở".equalsIgnoreCase(tt)) countOccupied++;
             else if ("CAN_DON".equalsIgnoreCase(tt) || "Cần dọn".equalsIgnoreCase(tt)) countCleaning++;
             else if ("BAO_TRI".equalsIgnoreCase(tt) || "Bảo trì".equalsIgnoreCase(tt)) countMaintain++;

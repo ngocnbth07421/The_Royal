@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import repository.DatPhongRepository;
+import repository.PhongRepository;
 import util.FlashMessage;
 import util.RequestUtil;
 
@@ -22,7 +23,7 @@ import java.util.Set;
  * URL: /dat-phong
  *   GET  ?action=danhSach (mặc định) [maDatPhong, tuKhoaKhach, trangThai, tuNgay, denNgay]  -> dat-phong/danh-sach.jsp   (TRA CỨU ĐẶT PHÒNG)
  *   GET  ?action=chiTiet&id=                                                                -> dat-phong/chi-tiet.jsp
- *   GET  ?action=timPhong [nhanPhong, traPhong, idHangPhong, idLoaiGiuong, soNguoi]         -> dat-phong/tim-phong.jsp   (TRA CỨU PHÒNG)
+ *   GET  ?action=timPhong [nhanPhong, traPhong, idHangPhong, idLoaiGiuong, soNguoi]         -> room booking flow
  *   GET  ?action=formDat&idPhong=..&idPhong=..&nhanPhong=..&traPhong=..                     -> dat-phong/form-dat.jsp
  *   POST action=dat   (idKhachHang, maGiamGia, nhanPhong, traPhong, idPhong[], soNguoiLon_{id}, soTreEmDuoi6_{id}, soTreEmTu6Tuoi_{id})
  *   POST action=huy   (id, loaiHuy = KHACH_HUY | KHACH_SAN_HUY, ghiChu)
@@ -32,6 +33,7 @@ import java.util.Set;
 public class DatPhongServlet extends HttpServlet {
     private static final String VIEW = "/quan-ly-dat-phong/";
     private final DatPhongRepository service = new DatPhongRepository();
+    private final PhongRepository phongRepository = new PhongRepository();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -61,7 +63,7 @@ public class DatPhongServlet extends HttpServlet {
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
         resp.setCharacterEncoding("UTF-8");
-        String action = req.getParameter("action") == null ? "" : req.getParameter("action");
+        String action = req.getParameter("action") == null ? "" : req.getParameter("action").trim();
         var session = req.getSession(false);
         if (session == null) {
             resp.sendRedirect(req.getContextPath() + "/index.jsp?msg=require_login");
@@ -85,7 +87,13 @@ public class DatPhongServlet extends HttpServlet {
             case "traPhong" -> capNhatTrangThaiPhong(req, resp, false);
             case "doiPhong" -> doiPhong(req, resp);
             case "giaHan" -> giaHan(req, resp);
-            default -> resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "action không hợp lệ");
+            case "kiemTraDoiPhong" -> kiemTraDoiPhong(req, resp);
+            case "kiemTraGiaHan" -> kiemTraGiaHan(req, resp);
+            default -> {
+                if (action.startsWith("kiemTra"))
+                    traJsonKiemTra(resp, false, "Thao tác kiểm tra không hợp lệ: " + (action.isBlank() ? "(trống)" : action));
+                else resp.sendError(HttpServletResponse.SC_BAD_REQUEST, "action không hợp lệ");
+            }
         }
     }
 
@@ -110,12 +118,14 @@ public class DatPhongServlet extends HttpServlet {
 
     private void hienChiTiet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         try {
+            phongRepository.dongBoTrangThaiPhong();
             Long id = RequestUtil.soLong(req, "id");
             if (id == null) throw new NghiepVuException("Thiếu mã đơn đặt phòng.");
             service.giaiPhongDatChoHetHan();
             service.capNhatDonKhongDen();
             DatPhong dp = service.layChiTiet(id);
             req.setAttribute("datPhong", dp);
+            req.setAttribute("dsKhachLuuTru", service.layKhachLuuTruTheoDatPhong(id));
             req.setAttribute("lichSuDoiPhong", service.layLichSuDoiPhong(id));
             java.util.Map<Long, List<Phong>> dsPhongDoiTheoChiTiet = new java.util.HashMap<>();
             for (DatPhongChiTiet ct : dp.getChiTiet())
@@ -137,8 +147,11 @@ public class DatPhongServlet extends HttpServlet {
                 req.setAttribute("loiLichThoiGian", dp.getThoiGianNhanPhong() != null
                         && dp.getThoiGianNhanPhong().isBefore(history.getThoiGianDatPhong()));
                 java.time.LocalDateTime deadline = history.getThoiGianDatPhong().plusMinutes(30);
-                req.setAttribute("paymentDeadlineEpoch", deadline.atZone(java.time.ZoneId.systemDefault())
-                        .toInstant().toEpochMilli());
+                req.setAttribute("paymentDeadlineAt", deadline.toString());
+                long remainingSeconds = Math.max(0L,
+                        java.time.Duration.between(java.time.LocalDateTime.now(), deadline).getSeconds());
+                req.setAttribute("paymentCountdownInitial", remainingSeconds == 0 ? "Đã hết hạn"
+                        : String.format(java.util.Locale.ROOT, "%02d:%02d", remainingSeconds / 60, remainingSeconds % 60));
                 req.setAttribute("thoiGianDatPhongHienThi", history.getThoiGianDatPhong()
                         .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
             }
@@ -171,6 +184,7 @@ public class DatPhongServlet extends HttpServlet {
 
     // ================================================================= TRA CỨU PHÒNG
     private void hienTimPhong(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        phongRepository.dongBoTrangThaiPhong();
         req.setAttribute("dsHangPhong", service.layHangPhong());
         req.setAttribute("dsLoaiGiuong", service.layLoaiGiuong());
         for (String k : new String[]{"nhanPhong", "traPhong", "idHangPhong", "idLoaiGiuong", "soNguoi"})
@@ -178,16 +192,51 @@ public class DatPhongServlet extends HttpServlet {
         Long idPhongChiDinh = RequestUtil.soLong(req, "idPhong");
         req.setAttribute("idPhongChiDinh", idPhongChiDinh);
 
+        // Luồng từ hồ sơ một phòng có màn hình riêng để đọc chính sách và chọn ngày,
+        // không đưa người dùng qua trang tra cứu danh sách phòng chung.
+        if (idPhongChiDinh != null) {
+            List<Phong> requestedRooms = service.layPhongDeDat(List.of(idPhongChiDinh));
+            req.setAttribute("phongDuocChon", requestedRooms.isEmpty() ? null : requestedRooms.get(0));
+            req.setAttribute("ngayNhoNhat", LocalDate.now().toString());
+            boolean daChonNgay = RequestUtil.chuoi(req, "nhanPhong") != null
+                    || RequestUtil.chuoi(req, "traPhong") != null;
+            if (daChonNgay) {
+                try {
+                    LocalDate nhan = RequestUtil.ngay(req, "nhanPhong");
+                    LocalDate tra = RequestUtil.ngay(req, "traPhong");
+                    List<Phong> available = service.traCuuPhongTrong(nhan, tra, null, null, 1,
+                            req.getSession(false) == null ? null : req.getSession(false).getId());
+                    boolean found = available.stream().anyMatch(p -> idPhongChiDinh.equals(p.getId()));
+                    if (!found) throw new NghiepVuException("Phòng này đã có khách/đơn giữ hoặc đang bảo trì trong khoảng thời gian đã chọn. Vui lòng chọn thời gian khác.");
+                    resp.sendRedirect(req.getContextPath() + "/dat-phong?action=formDat&idPhong="
+                            + idPhongChiDinh + "&nhanPhong=" + nhan + "&traPhong=" + tra);
+                    return;
+                } catch (NghiepVuException e) {
+                    req.setAttribute("loi", e.getMessage());
+                    req.setAttribute("daKiemTraNgay", true);
+                }
+            }
+            req.setAttribute("nhanPhong", req.getParameter("nhanPhong"));
+            req.setAttribute("traPhong", req.getParameter("traPhong"));
+            req.getRequestDispatcher(VIEW + "booking-start.jsp").forward(req, resp);
+            return;
+        }
+
+        // Staff create bookings from a room's detail page so its dates are checked
+        // before the booking form opens. Remove the old results-and-checkbox screen.
+        if (coQuyenNhanVien(req.getSession(false))) {
+            resp.sendRedirect(req.getContextPath() + "/so-do-phong");
+            return;
+        }
+
         // Chưa bấm "Tìm" (chưa có ngày) -> chỉ hiện form
         if (RequestUtil.chuoi(req, "nhanPhong") != null || RequestUtil.chuoi(req, "traPhong") != null) {
             try {
                 var dsPhongTrong = service.traCuuPhongTrong(
                         RequestUtil.ngay(req, "nhanPhong"), RequestUtil.ngay(req, "traPhong"),
                         RequestUtil.soLong(req, "idHangPhong"), RequestUtil.soLong(req, "idLoaiGiuong"),
-                        RequestUtil.soInt(req, "soNguoi", 1));
-                if (idPhongChiDinh != null)
-                    dsPhongTrong = dsPhongTrong.stream()
-                            .filter(phong -> idPhongChiDinh.equals(phong.getId())).toList();
+                        RequestUtil.soInt(req, "soNguoi", 1),
+                        req.getSession(false) == null ? null : req.getSession(false).getId());
                 req.setAttribute("dsPhongTrong", dsPhongTrong);
                 req.setAttribute("daTim", true);
             } catch (NghiepVuException e) {
@@ -196,11 +245,12 @@ public class DatPhongServlet extends HttpServlet {
         }
         var session = req.getSession(false);
         boolean staff = coQuyenNhanVien(session);
-        req.getRequestDispatcher(staff ? VIEW + "tim-phong.jsp" : "/khach-hang/rooms.jsp").forward(req, resp);
+        req.getRequestDispatcher("/khach-hang/rooms.jsp").forward(req, resp);
     }
 
     // ================================================================= ĐẶT PHÒNG
     private void hienFormDat(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        phongRepository.dongBoTrangThaiPhong();
         var session = req.getSession(false);
         if (session == null || (session.getAttribute("currentKhachHang") == null
                 && !coQuyenNhanVien(session))) {
@@ -351,7 +401,7 @@ public class DatPhongServlet extends HttpServlet {
         try {
             id = RequestUtil.soLong(req, "id");
             boolean staff = coQuyenNhanVien(req.getSession(false));
-            String loaiHuy = staff ? req.getParameter("loaiHuy") : DatPhong.KHACH_HUY;
+            String loaiHuy = staff ? req.getParameter("loaiHuy") : "KHACH_HUY";
             var ls = service.huyDatPhong(id, loaiHuy, RequestUtil.chuoi(req, "ghiChu"));
             FlashMessage.thanhCong(req, "Đã hủy đơn đặt phòng. Số tiền giao dịch: " + ls.getSoTienGiaoDich().toPlainString() + " VNĐ.");
         } catch (NghiepVuException e) {
@@ -405,6 +455,29 @@ public class DatPhongServlet extends HttpServlet {
         } catch (NghiepVuException e) { FlashMessage.loi(req, e.getMessage()); }
         catch (RuntimeException e) { log("Không thể gia hạn đơn", e); FlashMessage.loi(req, "Không thể gia hạn: " + loiGoc(e)); }
         resp.sendRedirect(req.getContextPath() + (bookingId == null ? "/dat-phong" : "/dat-phong?action=chiTiet&id=" + bookingId));
+    }
+
+    private void kiemTraDoiPhong(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        try {
+            service.kiemTraPhongDoi(RequestUtil.soLong(req, "idChiTiet"), RequestUtil.soLong(req, "idPhongMoi"));
+            traJsonKiemTra(resp, true, "Phòng còn trống đến giờ trả phòng. Nhập lý do rồi xác nhận đổi phòng.");
+        } catch (NghiepVuException e) { traJsonKiemTra(resp, false, e.getMessage()); }
+        catch (RuntimeException e) { log("Không thể kiểm tra lịch đổi phòng", e); traJsonKiemTra(resp, false, loiGoc(e)); }
+    }
+
+    private void kiemTraGiaHan(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        try {
+            service.kiemTraGiaHan(RequestUtil.soLong(req, "id"), RequestUtil.ngay(req, "ngayTraMoi"));
+            traJsonKiemTra(resp, true, "Các phòng đều trống trong thời gian gia hạn. Xác nhận để cập nhật đơn.");
+        } catch (NghiepVuException e) { traJsonKiemTra(resp, false, e.getMessage()); }
+        catch (RuntimeException e) { log("Không thể kiểm tra lịch gia hạn", e); traJsonKiemTra(resp, false, loiGoc(e)); }
+    }
+
+    private void traJsonKiemTra(HttpServletResponse resp, boolean ok, String message) throws IOException {
+        resp.setStatus(ok ? HttpServletResponse.SC_OK : HttpServletResponse.SC_CONFLICT);
+        resp.setContentType("application/json;charset=UTF-8");
+        String escaped = message == null ? "Không thể kiểm tra lịch." : message.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ").replace("\r", " ");
+        resp.getWriter().write("{\"ok\":" + ok + ",\"message\":\"" + escaped + "\"}");
     }
 
     private String loiGoc(Throwable error) {
