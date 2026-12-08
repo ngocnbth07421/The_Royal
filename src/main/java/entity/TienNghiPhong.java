@@ -40,9 +40,14 @@ public class TienNghiPhong {
     @Column(name = "id_tien_nghi")
     private Long idTienNghi;
 
+    @Column(name = "so_luong", nullable = false)
+    private Integer soLuong = 1;
+
     public Long getIdPhong() { return idPhong; }
     public void setIdPhong(Long idPhong) { this.idPhong = idPhong; }
 
     public Long getIdTienNghi() { return idTienNghi; }
     public void setIdTienNghi(Long idTienNghi) { this.idTienNghi = idTienNghi; }
+    public Integer getSoLuong() { return soLuong; }
+    public void setSoLuong(Integer soLuong) { this.soLuong = soLuong; }
 }

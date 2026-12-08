@@ -27,9 +27,10 @@
             <input id="tenTienNghi" type="text" name="tenTienNghi" maxlength="100" required autofocus value="<c:out value='${tienNghi.tenTienNghi}'/>">
         </div>
         <div class="form-group">
-            <label for="soLuong">Số lượng</label>
+            <label for="soLuong">Số lượng trong kho</label>
             <input id="soLuong" type="number" name="soLuong" min="0" required
                    value="${not empty soLuongNhap ? soLuongNhap : (empty tienNghi ? 1 : tienNghi.soLuong)}">
+            <c:if test="${dangSua}"><small class="field-hint">Đang phân bổ ${soLuongDaGan} đơn vị cho các phòng. Tồn kho không thể thấp hơn số đã phân bổ.</small></c:if>
         </div>
     </div>
 

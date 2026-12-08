@@ -4,11 +4,14 @@
 <c:set var="tieuDe" value="Khuyến mãi &amp; Ưu đãi" scope="request"/>
 <c:set var="menu" value="ma-giam-gia" scope="request"/>
 <%@ include file="/layout/header.jspf" %>
-<div class="container-fluid legacy-page py-3">
-<div class="container py-2">
-    <div class="card shadow-sm mx-auto" style="max-width: 800px;">
-        <div class="card-header bg-warning text-dark">
-            <h5 class="mb-0"><i class="fa-solid fa-pen-to-square"></i> ${not empty mggSua ? 'Cập nhật mã giảm giá' : 'Thêm mã giảm giá'}</h5>
+<div class="container-fluid legacy-page coupon-page coupon-editor-page py-3">
+    <section class="coupon-editor-hero mb-3">
+        <h1>${not empty mggSua ? 'Cập nhật mã giảm giá' : 'Thêm mã giảm giá'}</h1>
+        <a href="${pageContext.request.contextPath}/ma-giam-gia" class="btn btn-outline-secondary"><i class="fa-solid fa-arrow-left"></i> Về danh sách</a>
+    </section>
+    <div class="card coupon-editor-card mx-auto">
+        <div class="card-header coupon-editor-card-header">
+            <h2 class="mb-0"><i class="fa-solid fa-pen-to-square"></i> Thông tin mã giảm giá</h2>
         </div>
         <div class="card-body">
             <form action="${pageContext.request.contextPath}/ma-giam-gia" method="POST">
@@ -59,13 +62,12 @@
                         <input type="number" min="0" class="form-control" name="soLuotDaDung" value="${not empty mggSua ? mggSua.soLuotDaDung : 0}">
                     </div>
                 </div>
-                <div class="text-end">
-                    <a href="${pageContext.request.contextPath}/ma-giam-gia" class="btn btn-secondary me-2">Hủy</a>
-                    <button type="submit" class="btn btn-success"><i class="fa-solid fa-floppy-disk"></i> Lưu thay đổi</button>
+                <div class="coupon-editor-actions">
+                    <a href="${pageContext.request.contextPath}/ma-giam-gia" class="btn btn-outline-secondary">Hủy</a>
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> ${not empty mggSua ? 'Lưu thay đổi' : 'Tạo mã giảm giá'}</button>
                 </div>
             </form>
         </div>
     </div>
-</div>
 </div>
 <%@ include file="/layout/footer.jspf" %>

@@ -79,6 +79,22 @@
 .legacy-page .alert { border-radius: 10px; font-size: 13px; }
 .legacy-page .container { max-width: 100%; }
 .coupon-page { width: 100%; max-width: 100%; min-width: 0; overflow-x: clip; }
+.coupon-page h1,
+.coupon-page h2,
+.coupon-page h5 { font-family: Georgia, 'Times New Roman', serif; }
+.coupon-editor-page { max-width: 1180px; margin-inline: auto; padding-top: 24px !important; }
+.coupon-editor-hero { display:flex; justify-content:space-between; align-items:center; gap:24px; min-height:112px; padding:24px 30px; background:var(--surface); border:1px solid var(--border-color); border-radius:var(--radius-lg); box-shadow:var(--shadow-sm); }
+.coupon-editor-hero h1 { margin:0; color:var(--color-dark); font:700 22px Georgia, 'Times New Roman', serif; }
+.coupon-editor-card { max-width:960px; background:var(--surface); }
+.coupon-editor-card-header { padding:14px 22px !important; background:#f3f7f4 !important; color:var(--color-dark); border-bottom:1px solid var(--border-color); }
+.coupon-editor-card-header h2 { color:inherit; font-size:18px; font-weight:700; }
+.coupon-editor-card-header i { margin-right:8px; color:var(--color-primary-dark); }
+.coupon-editor-card .card-body { padding:24px; }
+.coupon-editor-card .form-check { padding:10px 12px 10px 34px; border:1px solid #e2e9e4; border-radius:9px; background:#f8faf8; }
+.coupon-editor-card .form-check-input { margin-left:-22px; }
+.coupon-editor-actions { display:flex; justify-content:flex-end; gap:9px; padding-top:8px; margin-top:4px; border-top:1px solid #e8ede9; }
+.coupon-page .btn-outline-secondary { color:var(--color-dark); border-color:var(--border-color); background:var(--surface); }
+.coupon-page .btn-outline-secondary:hover { color:var(--color-dark); border-color:#c6d4cb; background:#f3f7f4; }
 .coupon-page .row { --bs-gutter-x: 1rem; }
 .coupon-page .table-responsive { max-width: 100%; overflow-x: hidden; }
 .coupon-page .coupon-list-table,

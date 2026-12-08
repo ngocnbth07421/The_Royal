@@ -234,16 +234,14 @@
                         <h3 style="font-size: 16px; font-weight: 700; color: #222831; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
                             <i class='bx bx-spa' style="color: #557c56;"></i> Tiện Nghi & Dịch Vụ Miễn Phí Đi Kèm
                         </h3>
-                        <p style="font-size: 13px; color: #6b7a70; margin-bottom: 16px;">
-                            Các tiện nghi và dịch vụ miễn phí được quản lý thiết lập cho phòng này:
-                        </p>
+                        <p style="font-size: 13px; color: #6b7a70; margin-bottom: 16px;">Số lượng tiện nghi đang được trang bị trong phòng.</p>
 
                         <div style="display: flex; flex-wrap: wrap; gap: 10px;">
                             <c:choose>
                                 <c:when test="${not empty listTienNghi}">
                                     <c:forEach items="${listTienNghi}" var="tn">
                                         <div class="amenity-chip">
-                                            <i class='bx bx-check-shield'></i> ${tn.tenTienNghi} (x${tn.soLuong})
+                                            <i class='bx bx-check-shield'></i> <c:out value="${tn.tenTienNghi}"/> (x${soLuongTienNghiPhong[tn.id] == null ? 1 : soLuongTienNghiPhong[tn.id]})
                                         </div>
                                     </c:forEach>
                                 </c:when>

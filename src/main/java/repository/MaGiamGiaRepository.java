@@ -33,6 +33,11 @@ public class MaGiamGiaRepository {
     }
 
     public List<MaGiamGia> search(String tuKhoa, String trangThai) {
+        return search(tuKhoa, trangThai, null, null, null);
+    }
+
+    public List<MaGiamGia> search(String tuKhoa, String trangThai, Long idHangThanhVien,
+                                  LocalDateTime tuLuc, LocalDateTime denLuc) {
         try (Session session = getSession()) {
             StringBuilder hql = new StringBuilder("SELECT m FROM MaGiamGia m JOIN FETCH m.hangThanhVien WHERE 1 = 1");
             if (tuKhoa != null && !tuKhoa.isBlank()) {
@@ -45,11 +50,18 @@ public class MaGiamGiaRepository {
                     hql.append(" AND m.trangThai IN ('Ngưng', 'NGUNG')");
                 }
             }
+            if (idHangThanhVien != null) hql.append(" AND m.hangThanhVien.idHangThanhVien = :idHang");
+            // Khoảng tìm kiếm giao với thời gian hiệu lực của mã giảm giá.
+            if (tuLuc != null) hql.append(" AND m.ketThucLuc >= :tuLuc");
+            if (denLuc != null) hql.append(" AND m.batDauLuc <= :denLuc");
             hql.append(" ORDER BY m.id DESC");
             var q = session.createQuery(hql.toString(), MaGiamGia.class);
             if (tuKhoa != null && !tuKhoa.isBlank()) {
                 q.setParameter("kw", "%" + tuKhoa.trim().toLowerCase() + "%");
             }
+            if (idHangThanhVien != null) q.setParameter("idHang", idHangThanhVien);
+            if (tuLuc != null) q.setParameter("tuLuc", tuLuc);
+            if (denLuc != null) q.setParameter("denLuc", denLuc);
             return q.list();
         }
     }
@@ -132,6 +144,10 @@ public class MaGiamGiaRepository {
 
     public List<MaGiamGia> layDanhSach() { return findAll(); }
     public List<MaGiamGia> layDanhSach(String tuKhoa, String trangThai) { return search(tuKhoa, trangThai); }
+    public List<MaGiamGia> layDanhSach(String tuKhoa, String trangThai, Long idHangThanhVien,
+                                       LocalDateTime tuLuc, LocalDateTime denLuc) {
+        return search(tuKhoa, trangThai, idHangThanhVien, tuLuc, denLuc);
+    }
     public MaGiamGia timTheoId(Long id) { return findById(id); }
 
     public void luuMaGiamGia(MaGiamGia mgg) {

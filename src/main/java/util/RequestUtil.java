@@ -7,6 +7,8 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
 
 /** Đọc & ép kiểu tham số request cho gọn. */
 public final class RequestUtil {
@@ -49,5 +51,20 @@ public final class RequestUtil {
             catch (NumberFormatException e) { throw new NghiepVuException("Tham số '" + ten + "' không hợp lệ."); }
         }
         return kq;
+    }
+
+    /** Read selected IDs and their paired positive quantity fields, e.g. idTienNghi + soLuongTienNghi_ID. */
+    public static Map<Long, Integer> danhSachSoLuong(HttpServletRequest req, String idParameter, String quantityPrefix) {
+        Map<Long, Integer> result = new LinkedHashMap<>();
+        for (Long id : danhSachLong(req, idParameter)) {
+            String raw = chuoi(req, quantityPrefix + id);
+            if (raw == null) throw new NghiepVuException("Vui lòng nhập số lượng cho tiện nghi đã chọn.");
+            int quantity;
+            try { quantity = Integer.parseInt(raw); }
+            catch (NumberFormatException e) { throw new NghiepVuException("Số lượng tiện nghi phải là số nguyên dương."); }
+            if (quantity < 1) throw new NghiepVuException("Số lượng tiện nghi phải từ 1 trở lên.");
+            if (result.put(id, quantity) != null) throw new NghiepVuException("Dữ liệu tiện nghi bị lặp.");
+        }
+        return result;
     }
 }

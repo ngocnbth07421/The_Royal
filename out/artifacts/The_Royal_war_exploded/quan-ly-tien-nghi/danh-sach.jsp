@@ -7,11 +7,10 @@
 
 <div class="page-heading amenity-page-heading">
     <div><div class="eyebrow">VẬN HÀNH KHÁCH SẠN</div><h1>Quản lý tiện nghi</h1><p>Quản lý danh mục và theo dõi số lượng tiện nghi được trang bị trong khách sạn.</p></div>
-    <div class="heading-actions"><span class="date-chip" data-today></span><a class="btn btn-outline" href="${ctx}/tien-nghi?action=phong"><i class='bx bx-list-plus'></i> Thêm tiện nghi theo phòng</a><a class="btn btn-primary" href="${ctx}/tien-nghi?action=form"><i class='bx bx-plus'></i> Thêm tiện nghi</a></div>
+    <div class="heading-actions"><span class="date-chip" data-today></span><a class="btn btn-primary" href="${ctx}/tien-nghi?action=form"><i class='bx bx-plus'></i> Thêm tiện nghi</a></div>
 </div>
 
 <c:if test="${not empty thongBao}"><div class="alert alert-success"><c:out value="${thongBao}"/></div></c:if>
-<c:if test="${not empty loi}"><div class="alert alert-danger"><c:out value="${loi}"/></div></c:if>
 
 <section class="panel amenity-catalog-panel">
     <div class="panel-head">

@@ -10,17 +10,16 @@
 <section class="panel amenity-detail-hero">
     <div class="amenity-detail-identity">
         <span class="amenity-detail-icon"><i class='bx bx-spa'></i></span>
-        <div><div class="eyebrow">CHI TIẾT TIỆN NGHI · MÃ ${tienNghi.id}</div><h1><c:out value="${tienNghi.tenTienNghi}"/></h1><p>Chọn những phòng được trang bị tiện nghi này. Các phòng đã gắn được đánh dấu sẵn.</p></div>
+        <div><div class="eyebrow">CHI TIẾT TIỆN NGHI · MÃ ${tienNghi.id}</div><h1><c:out value="${tienNghi.tenTienNghi}"/></h1><p>Chọn phòng và nhập số lượng tiện nghi được trang bị tại từng phòng.</p></div>
     </div>
     <div class="amenity-detail-actions">
         <a class="btn btn-ghost" href="${ctx}/tien-nghi"><i class='bx bx-arrow-back'></i> Danh mục</a>
-        <a class="btn btn-outline" href="${ctx}/tien-nghi?action=form&id=${tienNghi.id}"><i class='bx bx-edit'></i> Sửa tiện nghi</a>
     </div>
 </section>
 
 <section class="amenity-detail-stats" aria-label="Thống kê tiện nghi">
     <article class="amenity-stat-card"><span class="amenity-stat-icon"><i class='bx bx-package'></i></span><div class="amenity-stat-label">Tổng trong kho</div><strong>${tongTrongKho}</strong><small>đơn vị</small></article>
-    <article class="amenity-stat-card"><span class="amenity-stat-icon"><i class='bx bx-check-circle'></i></span><div class="amenity-stat-label">Đã gắn cho phòng</div><strong>${tongDaGan}</strong><small>phòng đang có</small></article>
+    <article class="amenity-stat-card"><span class="amenity-stat-icon"><i class='bx bx-check-circle'></i></span><div class="amenity-stat-label">Đã gắn cho phòng</div><strong>${tongDaGan}</strong><small>${soPhongDangDung} phòng · đơn vị</small></article>
     <article class="amenity-stat-card"><span class="amenity-stat-icon"><i class='bx bx-archive-in'></i></span><div class="amenity-stat-label">Còn lại trong kho</div><strong>${tongConLai}</strong><small>có thể gắn thêm</small></article>
     <article class="amenity-stat-card"><span class="amenity-stat-icon"><i class='bx bx-x-circle'></i></span><div class="amenity-stat-label">Phòng chưa có</div><strong>${soPhongChuaCoTienNghi}</strong><small>chưa có tiện nghi này</small></article>
 </section>
@@ -28,7 +27,7 @@
 <section class="panel amenity-assignment-panel">
     <div class="amenity-assignment-heading">
         <div><div class="eyebrow">PHÂN BỔ TIỆN NGHI</div><h2>Chọn phòng được trang bị</h2><p>Lọc theo phòng, tòa nhà hoặc tầng, tích chọn các phòng rồi lưu một lần.</p></div>
-        <div class="amenity-selection-counter"><strong id="amenitySelectedCount">${tongDaGan}</strong><span>/<span id="amenityStockLimit">${tongTrongKho}</span> phòng được chọn</span>
+        <div class="amenity-selection-counter"><strong id="amenitySelectedCount">${tongDaGan}</strong><span>/<span id="amenityStockLimit">${tongTrongKho}</span> đơn vị được phân bổ</span>
     </div>
     <form id="amenityRoomAssignmentForm" method="post" action="${ctx}/tien-nghi">
         <input type="hidden" name="action" value="capNhatPhongChoTienNghi"><input type="hidden" name="idTienNghi" value="${tienNghi.id}">
@@ -49,12 +48,13 @@
                     <span class="amenity-room-choice-check"><i class='bx bx-check'></i></span>
                     <span class="amenity-room-choice-copy"><b><c:out value="${room.maPhong}"/></b><span>Tòa <c:out value="${room.tang.toaNha.ten}"/> · Tầng ${room.tang.soTang}</span></span>
                     <span class="amenity-room-choice-status">${idPhongDaGan.contains(room.id) ? 'Đã gắn' : 'Chưa gắn'}</span>
+                    <input class="amenity-room-quantity" type="number" name="soLuongPhong_${room.id}" min="1" max="${tongTrongKho}" value="${soLuongTheoPhong[room.id] == null ? 1 : soLuongTheoPhong[room.id]}" ${idPhongDaGan.contains(room.id) ? '' : 'disabled'} aria-label="Số lượng tiện nghi tại phòng ${room.maPhong}">
                 </label>
             </c:forEach>
             <c:if test="${empty dsPhong}"><div class="amenity-map-empty">Chưa có phòng để phân bổ tiện nghi.</div></c:if>
         </div>
         <div class="amenity-assignment-footer">
-            <span id="amenityAssignmentHint">Số phòng được chọn không vượt quá số lượng trong kho.</span>
+            <span id="amenityAssignmentHint">Tổng số lượng tại các phòng không vượt quá tồn kho.</span>
             <button id="amenityAssignmentSave" class="btn btn-primary" type="submit"><i class='bx bx-save'></i> Lưu phòng được chọn</button>
         </div>
     </form>
@@ -93,12 +93,16 @@
       choice.classList.toggle('is-selected', boxes[index].checked);
       choice.querySelector('.amenity-room-choice-status').textContent = boxes[index].checked ? 'Đã gắn' : 'Chưa gắn';
     });
-    const selected = boxes.filter(box => box.checked).length;
+    const selected = boxes.reduce((sum, box) => {
+      const quantity = box.closest('.amenity-room-choice').querySelector('.amenity-room-quantity');
+      quantity.disabled = !box.checked;
+      return sum + (box.checked ? (Number.parseInt(quantity.value, 10) || 0) : 0);
+    }, 0);
     selectedCount.textContent = selected;
     result.textContent = visible + ' phòng';
     const over = selected > stockLimit;
     save.disabled = over;
-    hint.textContent = over ? 'Đã chọn vượt số lượng trong kho. Hãy bỏ chọn bớt phòng.' : 'Số phòng được chọn không vượt quá số lượng trong kho.';
+    hint.textContent = over ? 'Tổng số lượng phân bổ vượt tồn kho. Hãy giảm số lượng hoặc bỏ chọn phòng.' : 'Tổng số lượng tại các phòng không vượt quá tồn kho.';
     hint.classList.toggle('is-error', over);
   };
   [search, building, floor, selectionStatus].forEach(element => {
@@ -106,8 +110,11 @@
     element.addEventListener('change', refresh);
   });
   boxes.forEach(box => box.addEventListener('change', refresh));
+  choices.forEach(choice => choice.querySelector('.amenity-room-quantity').addEventListener('input', refresh));
+  choices.forEach(choice => choice.querySelector('.amenity-room-quantity').addEventListener('click', event => event.stopPropagation()));
   form.addEventListener('submit', event => {
-    if (boxes.filter(box => box.checked).length > stockLimit) event.preventDefault();
+    const total = boxes.reduce((sum, box) => sum + (box.checked ? (Number.parseInt(box.closest('.amenity-room-choice').querySelector('.amenity-room-quantity').value, 10) || 0) : 0), 0);
+    if (total > stockLimit || boxes.some(box => box.checked && (Number.parseInt(box.closest('.amenity-room-choice').querySelector('.amenity-room-quantity').value, 10) || 0) < 1)) event.preventDefault();
   });
   refresh();
 })();

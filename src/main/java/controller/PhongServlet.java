@@ -24,7 +24,8 @@ import entity.VaiTro;
         "/quan-ly-phong/view-update",
         "/quan-ly-phong/update",
         "/quan-ly-phong/add",
-        "/quan-ly-phong/check-ma-phong"
+        "/quan-ly-phong/check-ma-phong",
+        "/quan-ly-phong/tien-nghi"
 })
 public class PhongServlet extends HttpServlet {
     private final PhongRepository phongRepository = new PhongRepository();
@@ -32,6 +33,7 @@ public class PhongServlet extends HttpServlet {
     private final ToaNhaRepository toaNhaRepository = new ToaNhaRepository();
     private final LoaiPhongRepository loaiPhongRepository = new LoaiPhongRepository();
     private final TienNghiPhongRepository tienNghiPhongRepository = new TienNghiPhongRepository();
+    private final TienNghiRepository tienNghiRepository = new TienNghiRepository();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -132,6 +134,7 @@ public class PhongServlet extends HttpServlet {
         req.setAttribute("toaNha", toaNha);
         req.setAttribute("loaiPhong", loaiPhong);
         req.setAttribute("listTienNghi", listTienNghi);
+        req.setAttribute("soLuongTienNghiPhong", tienNghiRepository.soLuongTienNghiCuaPhong(id));
         req.setAttribute("lichDatPhong", phongRepository.getBookingPeriods(id));
         DanhGiaRepository danhGiaRepository = new DanhGiaRepository();
         KhachHang currentCustomer = (KhachHang) req.getSession().getAttribute("currentKhachHang");
@@ -182,6 +185,10 @@ public class PhongServlet extends HttpServlet {
         prepareMasterData(req);
         if (phong.getLoaiPhong() == null) phong.setTrangThai(Phong.BAO_TRI);
         req.setAttribute("phong", phong);
+        req.setAttribute("allTienNghi", tienNghiRepository.danhSachTatCa());
+        req.setAttribute("idTienNghiDaGan", tienNghiRepository.idTienNghiCuaPhong(id));
+        req.setAttribute("soPhongDaGan", tienNghiRepository.thongKeSoPhongDaGan());
+        req.setAttribute("soLuongTienNghiPhong", tienNghiRepository.soLuongTienNghiCuaPhong(id));
 
         req.getRequestDispatcher("/quan-ly-phong/view-update.jsp").forward(req, resp);
     }
@@ -216,10 +223,26 @@ public class PhongServlet extends HttpServlet {
         resp.setCharacterEncoding("UTF-8");
 
         String uri = req.getRequestURI();
-        if (uri.contains("add")) {
+        if (uri.endsWith("/tien-nghi")) {
+            capNhatTienNghi(req, resp);
+        } else if (uri.contains("add")) {
             add(req, resp);
         } else if (uri.contains("update")) {
             update(req, resp);
+        }
+    }
+
+    private void capNhatTienNghi(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        Long idPhong = null;
+        try {
+            idPhong = Long.valueOf(req.getParameter("idPhong"));
+            tienNghiRepository.capNhatTienNghiChoPhong(idPhong, util.RequestUtil.danhSachLong(req, "idTienNghi"));
+            resp.sendRedirect(req.getContextPath() + "/quan-ly-phong/detail?id=" + idPhong + "&amenitySaved=1");
+        } catch (RuntimeException e) {
+            log("Không thể cập nhật tiện nghi cho phòng " + idPhong, e);
+            String message = e instanceof NghiepVuException ? e.getMessage() : "Không thể lưu tiện nghi. Hãy tải lại trang và thử lại.";
+            String query = java.net.URLEncoder.encode(message, java.nio.charset.StandardCharsets.UTF_8);
+            resp.sendRedirect(req.getContextPath() + (idPhong == null ? "/quan-ly-phong/view?amenityError=" : "/quan-ly-phong/detail?id=" + idPhong + "&amenityError=") + query);
         }
     }
 
@@ -304,6 +327,15 @@ public class PhongServlet extends HttpServlet {
             return;
         }
 
+        Map<Long, Integer> soLuongTienNghi;
+        try {
+            soLuongTienNghi = util.RequestUtil.danhSachSoLuong(req, "idTienNghi", "soLuongTienNghi_");
+        } catch (NghiepVuException e) {
+            resp.sendRedirect(req.getContextPath() + "/quan-ly-phong/view-update?id=" + id + "&error=amenity&message="
+                    + java.net.URLEncoder.encode(e.getMessage(), java.nio.charset.StandardCharsets.UTF_8));
+            return;
+        }
+
         phong.setMaPhong(maPhong.trim().toUpperCase());
         phong.setIdTang(idTang);
         phong.setIdLoaiPhong(idLoaiPhong);
@@ -315,9 +347,15 @@ public class PhongServlet extends HttpServlet {
 
         try {
             phongRepository.update(phong);
+            tienNghiRepository.capNhatTienNghiChoPhong(id, soLuongTienNghi);
             resp.sendRedirect(req.getContextPath() + "/quan-ly-phong/view?success=update");
         } catch (RuntimeException e) {
             log("Không thể cập nhật phòng " + id, e);
+            if (e instanceof NghiepVuException) {
+                resp.sendRedirect(req.getContextPath() + "/quan-ly-phong/view-update?id=" + id + "&error=amenity&message="
+                        + java.net.URLEncoder.encode(e.getMessage(), java.nio.charset.StandardCharsets.UTF_8));
+                return;
+            }
             resp.sendRedirect(req.getContextPath() + "/quan-ly-phong/view-update?id=" + id + "&error=update");
         }
     }

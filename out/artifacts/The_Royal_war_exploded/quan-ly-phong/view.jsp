@@ -156,27 +156,29 @@
             transition: all 0.2s;
         }
         .action-btn-edit { width: auto; gap: 5px; font-size: 12px; font-weight: 600; }
-        .room-list-wrap { width: 100%; max-width: 100%; overflow-x: auto; padding: 0 16px 14px; box-sizing: border-box; }
-        .room-list-table { width: 100%; min-width: 1240px !important; table-layout: fixed; border-collapse: collapse; }
-        .room-list-table th, .room-list-table td { padding: 10px 9px !important; overflow-wrap: anywhere; white-space: normal; }
+        .room-list-wrap { width: 100%; max-width: 100%; overflow-x: hidden; padding: 0 12px 14px; box-sizing: border-box; }
+        .room-list-table { width: 100%; min-width: 0 !important; table-layout: fixed; border-collapse: collapse; }
+        .room-list-table th, .room-list-table td { padding: 8px 5px !important; overflow-wrap: break-word; white-space: normal; font-size: 11px !important; }
         .room-list-table td { vertical-align: middle; }
-        .room-list-table th:nth-child(1) { width: 4%; }
-        .room-list-table th:nth-child(2) { width: 8%; }
-        .room-list-table th:nth-child(3) { width: 15%; }
+        .room-list-table th:nth-child(1) { width: 5%; }
+        .room-list-table th:nth-child(2) { width: 9%; }
+        .room-list-table th:nth-child(3) { width: 16%; }
         .room-list-table th:nth-child(4) { width: 19%; }
-        .room-list-table th:nth-child(5) { width: 8%; }
+        .room-list-table th:nth-child(5) { width: 9%; }
         .room-list-table th:nth-child(6) { width: 16%; }
-        .room-list-table th:nth-child(7) { width: 12%; }
-        .room-list-table th:nth-child(8) { width: 18%; min-width: 190px; }
-        .room-list-table .action-btns { flex-wrap: nowrap; justify-content: center; }
-        .room-list-table td:last-child { overflow: visible; }
-        .room-list-table td:nth-child(6) { text-align: center; }
-        .room-list-table td:nth-child(7) { text-align: center; }
-        .view-pill { box-sizing:border-box; width:164px; height:40px; justify-content:center; font-size:13px; }
-        .room-status-pill { display:inline-flex; align-items:center; justify-content:center; width:120px; height:40px; box-sizing:border-box; padding:6px 10px; border:1px solid transparent; border-radius:999px; font-size:12px; line-height:1.2; font-weight:700; white-space:nowrap; }
+        .room-list-table th:nth-child(7) { width: 14%; }
+        .room-list-table th:nth-child(8) { width: 12%; }
+        .room-list-table th:nth-child(7), .room-list-table th:nth-child(8) { white-space: nowrap; }
+        .room-list-table .action-btns { flex-wrap: nowrap; justify-content: center; gap: 3px; }
+        .room-list-table .action-btn { flex: 0 0 auto; min-width: 28px; height: 29px; padding: 0 6px; font-size: 13px; white-space: nowrap; overflow-wrap: normal; }
+        .room-list-table .action-btn-edit { min-width: 45px; padding: 0 5px; font-size: 11px; }
+        .room-list-table td:last-child { overflow: visible; white-space: nowrap; }
+        .room-list-table td:nth-child(6), .room-list-table td:nth-child(7) { text-align: center; }
+        .view-pill { box-sizing:border-box; width:100%; max-width:132px; min-height:34px; padding:5px 6px; justify-content:center; font-size:11px; gap:4px; }
+        .room-status-pill { display:inline-flex; align-items:center; justify-content:center; width:100%; max-width:160px; min-height:34px; box-sizing:border-box; padding:5px 6px; border:1px solid transparent; border-radius:999px; font-size:10px; line-height:1.2; font-weight:700; white-space:nowrap; }
         .room-status-ready { background:#e8f5e9; color:#2e7d32; border-color:#c8e6c9; }
         .room-status-hold { background:#f3e5f5; color:#7b1fa2; border-color:#e1bee7; }
-        .room-status-occupied { width:160px; background:#e3f2fd; color:#1565c0; border-color:#bbdefb; }
+        .room-status-occupied { background:#e3f2fd; color:#1565c0; border-color:#bbdefb; }
         .room-status-cleaning { background:#fff8e1; color:#a65b00; border-color:#ffe082; }
         .room-status-maintain { background:#ffebee; color:#c62828; border-color:#ffcdd2; }
         .btn-view-detail { background: #f0f4f2; color: #557c56; }

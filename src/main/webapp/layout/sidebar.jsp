@@ -1,6 +1,8 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <c:set var="activeMenu" value="${not empty param.activeMenu ? param.activeMenu : menu}"/>
+<c:set var="roleCode" value="${fn:toUpperCase(sessionScope.currentRole.maVaiTro)}"/>
 
 <!-- ===================================================================== -->
 <!-- 1. THANH ĐIỀU HƯỚNG BÊN TRÁI CHUẨN GIAO DIỆN MẪU (SIDEBAR NAVIGATION) -->
@@ -37,12 +39,12 @@
         <a href="${pageContext.request.contextPath}/loai-phong" class="nav-item ${param.activeMenu == 'loai-phong' ? 'active' : ''}">
             <i class='bx bx-layer'></i> <span>Danh mục loại phòng</span>
         </a>
-        <c:if test="${sessionScope.currentRole.maVaiTro == 'ADMIN' or sessionScope.currentRole.maVaiTro == 'QUAN_LY'}">
+        <c:if test="${roleCode == 'ADMIN' or roleCode == 'QUAN_LY'}">
             <a href="${pageContext.request.contextPath}/quan-ly-nhiem-vu-don-phong/view" class="nav-item ${activeMenu == 'nhiem-vu-don-phong' ? 'active' : ''}">
                 <i class='bx bx-brush'></i> <span>Quản lý dọn phòng</span>
             </a>
         </c:if>
-        <c:if test="${sessionScope.currentRole.maVaiTro == 'ADMIN' or sessionScope.currentRole.maVaiTro == 'QUAN_LY'}">
+        <c:if test="${roleCode == 'ADMIN' or roleCode == 'QUAN_LY'}">
             <a href="${pageContext.request.contextPath}/quan-ly-nhan-vien/view" class="nav-item ${activeMenu == 'nhan-vien' ? 'active' : ''}">
                 <i class='bx bx-id-card'></i> <span>Quản lý nhân viên</span>
             </a>
@@ -55,7 +57,7 @@
         <a href="${pageContext.request.contextPath}/quan-ly-dich-vu/view" class="nav-item ${activeMenu == 'quan-ly-dich-vu' or activeMenu == 'dich-vu' ? 'active' : ''}">
             <i class='bx bx-dish'></i> <span>Quản lý dịch vụ</span>
         </a>
-        <c:if test="${sessionScope.currentRole.maVaiTro == 'ADMIN' or sessionScope.currentRole.maVaiTro == 'QUAN_LY'}">
+        <c:if test="${roleCode == 'ADMIN' or roleCode == 'QUAN_LY'}">
             <a href="${pageContext.request.contextPath}/quan-ly-danh-gia/view" class="nav-item ${activeMenu == 'quan-ly-danh-gia' or activeMenu == 'danh-gia' ? 'active' : ''}">
                 <i class='bx bx-star'></i> <span>Đánh giá khách hàng</span>
             </a>
@@ -66,7 +68,7 @@
         <a href="${pageContext.request.contextPath}/thanh-toan" class="nav-item ${param.activeMenu == 'thanh-toan' ? 'active' : ''}">
             <i class='bx bx-receipt'></i> <span>Hóa đơn &amp; Thanh toán</span>
         </a>
-        <c:if test="${sessionScope.currentRole.maVaiTro == 'ADMIN' or sessionScope.currentRole.maVaiTro == 'QUAN_LY'}">
+        <c:if test="${roleCode == 'ADMIN' or roleCode == 'QUAN_LY'}">
             <a href="${pageContext.request.contextPath}/quan-ly-tai-chinh" class="nav-item ${activeMenu == 'tai-chinh' ? 'active' : ''}">
                 <i class='bx bx-wallet'></i> <span>Quản lý thu chi</span>
             </a>
@@ -76,7 +78,7 @@
         </c:if>
 
         <!-- Phân quyền nhanh theo vai trò -->
-        <c:if test="${sessionScope.currentRole.maVaiTro == 'BUONG_PHONG'}">
+        <c:if test="${roleCode == 'BUONG_PHONG'}">
             <div class="nav-label" style="color: #ffe082; white-space: nowrap;">BUỒNG PHÒNG</div>
             <a href="${pageContext.request.contextPath}/quan-ly-nhiem-vu-don-phong/view" class="nav-item ${activeMenu == 'nhiem-vu-don-phong' ? 'active' : ''}" style="color: #ffd54f;">
                 <i class='bx bx-brush'></i> <span>Nhiệm vụ dọn phòng</span>
@@ -86,7 +88,7 @@
             </a>
         </c:if>
 
-        <c:if test="${sessionScope.currentRole.maVaiTro == 'BAO_TRI'}">
+        <c:if test="${roleCode == 'BAO_TRI'}">
             <div class="nav-label" style="color: #ff8a80; white-space: nowrap;">KỸ THUẬT &amp; BẢO TRÌ</div>
             <a href="${pageContext.request.contextPath}/so-do-phong?trangThai=BAO_TRI" class="nav-item" style="color: #ff8a80;">
                 <i class='bx bx-wrench'></i> <span>Yêu cầu sửa chữa</span>

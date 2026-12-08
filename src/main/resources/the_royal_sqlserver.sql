@@ -181,8 +181,15 @@ BEGIN
 CREATE TABLE tien_nghi_phong (
                                  id_phong     BIGINT NOT NULL REFERENCES phong(id_phong) ON DELETE CASCADE,
                                  id_tien_nghi BIGINT NOT NULL REFERENCES tien_nghi(id_tien_nghi),
+                                 so_luong     INT NOT NULL CONSTRAINT DF_tien_nghi_phong_so_luong DEFAULT (1),
                                  PRIMARY KEY (id_phong, id_tien_nghi)
 );
+END;
+
+IF COL_LENGTH(N'dbo.tien_nghi_phong', N'so_luong') IS NULL
+BEGIN
+    ALTER TABLE dbo.tien_nghi_phong ADD so_luong INT NOT NULL
+        CONSTRAINT DF_tien_nghi_phong_so_luong DEFAULT (1) WITH VALUES;
 END;
 
 -- ---------------------------------------------------------------------

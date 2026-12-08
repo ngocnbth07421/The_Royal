@@ -34,6 +34,7 @@
                         <span class="amenity-room-choice-check"><i class='bx bx-check'></i></span>
                         <span class="amenity-room-choice-copy"><b><c:out value="${amenity.tenTienNghi}"/></b><span><c:choose><c:when test="${alreadyAssigned}">Đã gắn cho phòng này</c:when><c:when test="${assignedCount >= amenity.soLuong}">Hết kho · ${assignedCount}/${amenity.soLuong} phòng</c:when><c:otherwise>Còn ${amenity.soLuong - assignedCount} đơn vị · đang gắn ${assignedCount}/${amenity.soLuong}</c:otherwise></c:choose></span></span>
                         <span class="amenity-room-choice-status"><c:choose><c:when test="${alreadyAssigned}">Đã chọn</c:when><c:otherwise>Chưa chọn</c:otherwise></c:choose></span>
+                        <input class="amenity-room-quantity" type="number" name="soLuongTienNghi_${amenity.id}" min="1" max="${amenity.soLuong}" value="${soLuongTienNghiPhong[amenity.id] == null ? 1 : soLuongTienNghiPhong[amenity.id]}" ${alreadyAssigned ? '' : 'disabled'} aria-label="Số lượng ${amenity.tenTienNghi}">
                     </label>
                 </c:forEach>
                 <c:if test="${empty dsTienNghi}"><div class="amenity-map-empty">Kho chưa có tiện nghi. Hãy thêm tiện nghi trước.</div></c:if>
@@ -54,9 +55,13 @@
     });
   });
   const form = document.getElementById('directAmenityForm');
-  if (form) form.querySelectorAll('.amenity-room-choice input').forEach(box => box.addEventListener('change', () => {
-    box.closest('.amenity-room-choice').classList.toggle('is-selected', box.checked);
-    box.closest('.amenity-room-choice').querySelector('.amenity-room-choice-status').textContent = box.checked ? 'Đã chọn' : 'Chưa chọn';
+  if (form) form.querySelectorAll('.amenity-room-choice input[type="checkbox"]').forEach(box => box.addEventListener('change', () => {
+    const choice = box.closest('.amenity-room-choice');
+    choice.classList.toggle('is-selected', box.checked);
+    choice.querySelector('.amenity-room-choice-status').textContent = box.checked ? 'Đã chọn' : 'Chưa chọn';
+    const quantity = choice.querySelector('.amenity-room-quantity');
+    quantity.disabled = !box.checked;
+    if (box.checked && (!quantity.value || Number(quantity.value) < 1)) quantity.value = '1';
   }));
 })();
 </script>

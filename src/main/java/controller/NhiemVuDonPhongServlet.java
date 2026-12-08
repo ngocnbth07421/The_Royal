@@ -93,7 +93,9 @@ public class NhiemVuDonPhongServlet extends HttpServlet {
         String path = req.getServletPath();
         try {
             if (path.endsWith("/status")) {
-                repository.updateStatus(parseId(req.getParameter("id")), currentEmployee(req).getIdNhanVien(), req.getParameter("trangThai"), canManageTasks(req));
+                NhanVien employee = currentEmployee(req);
+                Long employeeId = employee == null ? null : employee.getIdNhanVien();
+                repository.updateStatus(parseId(req.getParameter("id")), employeeId, req.getParameter("trangThai"), canManageTasks(req));
                 resp.sendRedirect(req.getContextPath() + BASE + "/view?success=updated");
             } else if (isHousekeeping(req)) {
                 resp.sendError(HttpServletResponse.SC_FORBIDDEN);
@@ -141,7 +143,11 @@ public class NhiemVuDonPhongServlet extends HttpServlet {
         Object user = session == null ? null : session.getAttribute("currentUser");
         Object role = session == null ? null : session.getAttribute("currentRole");
         String code = role instanceof VaiTro vaiTro ? vaiTro.getMaVaiTro() : "";
-        if (!(user instanceof NhanVien) || !("ADMIN".equalsIgnoreCase(code) || "QUAN_LY".equalsIgnoreCase(code) || "BUONG_PHONG".equalsIgnoreCase(code))) {
+        boolean manager = "ADMIN".equalsIgnoreCase(code) || "QUAN_LY".equalsIgnoreCase(code);
+        boolean housekeeping = "BUONG_PHONG".equalsIgnoreCase(code);
+        boolean hasManagerSession = session != null && session.getAttribute("currentNguoiDung") instanceof entity.NguoiDung;
+        if (!(manager && (user instanceof NhanVien || hasManagerSession))
+                && !(housekeeping && user instanceof NhanVien)) {
             resp.sendRedirect(req.getContextPath() + "/index.jsp?msg=require_login");
             return false;
         }

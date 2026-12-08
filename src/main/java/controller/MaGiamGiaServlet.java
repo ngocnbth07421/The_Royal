@@ -18,6 +18,8 @@ import util.RequestUtil;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -41,6 +43,7 @@ public class MaGiamGiaServlet extends HttpServlet {
         String action = req.getParameter("action") == null ? "danhSach" : req.getParameter("action");
         switch (action) {
             case "form" -> hienForm(req, resp);
+            case "capQuyenForm" -> hienFormCapQuyen(req, resp);
             default -> hienDanhSach(req, resp);
         }
     }
@@ -69,13 +72,41 @@ public class MaGiamGiaServlet extends HttpServlet {
     private void hienDanhSach(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String tuKhoa = RequestUtil.chuoi(req, "tuKhoa");
         String trangThai = RequestUtil.chuoi(req, "trangThai");
+        String hangStr = RequestUtil.chuoi(req, "idHangThanhVien");
+        String tuNgayStr = RequestUtil.chuoi(req, "tuNgay");
+        String denNgayStr = RequestUtil.chuoi(req, "denNgay");
+        Long idHang = null;
+        LocalDateTime tuLuc = null;
+        LocalDateTime denLuc = null;
+        try {
+            if (hangStr != null && !hangStr.isBlank()) idHang = Long.valueOf(hangStr);
+            if (tuNgayStr != null && !tuNgayStr.isBlank()) tuLuc = LocalDate.parse(tuNgayStr).atStartOfDay();
+            if (denNgayStr != null && !denNgayStr.isBlank()) denLuc = LocalDate.parse(denNgayStr).atTime(LocalTime.MAX);
+            if (tuLuc != null && denLuc != null && denLuc.isBefore(tuLuc)) {
+                throw new IllegalArgumentException("Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.");
+            }
+        } catch (RuntimeException e) {
+            req.setAttribute("loi", e instanceof IllegalArgumentException && e.getMessage() != null
+                    ? e.getMessage() : "Bộ lọc hạng hoặc thời gian không hợp lệ.");
+            idHang = null;
+            tuLuc = null;
+            denLuc = null;
+        }
         req.setAttribute("tuKhoa", tuKhoa);
         req.setAttribute("trangThai", trangThai);
-        req.setAttribute("dsMaGiamGia", service.layDanhSach(tuKhoa, trangThai));
+        req.setAttribute("idHangThanhVienLoc", idHang == null ? hangStr : idHang.toString());
+        req.setAttribute("tuNgay", tuNgayStr);
+        req.setAttribute("denNgay", denNgayStr);
+        req.setAttribute("dsMaGiamGia", service.layDanhSach(tuKhoa, trangThai, idHang, tuLuc, denLuc));
         req.setAttribute("dsHangThanhVien", hangRepo.getAll());
+        req.getRequestDispatcher(VIEW + "view.jsp").forward(req, resp);
+    }
+
+    private void hienFormCapQuyen(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        req.setAttribute("dsMaGiamGia", service.layDanhSach());
         req.setAttribute("dsKhachHang", khachHangRepo.getAll());
         req.setAttribute("dsCapQuyen", capQuyenRepo.getAll());
-        req.getRequestDispatcher(VIEW + "view.jsp").forward(req, resp);
+        req.getRequestDispatcher(VIEW + "view-cap-quyen.jsp").forward(req, resp);
     }
 
     private void hienForm(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
