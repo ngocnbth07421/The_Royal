@@ -26,24 +26,46 @@
                 <input type="hidden" name="serviceDetailId" value="${dv.id_dich_vu}">
                 <input type="hidden" name="id_dich_vu" value="${dv.id_dich_vu}">
                 <input type="hidden" name="tien_giam_gia" value="0">
-                <div class="col-lg-4 col-md-6"><label class="form-label fw-semibold">Đơn đặt phòng</label><select class="form-select" name="id_dat_phong" required><option value="">-- Chọn đơn đặt phòng --</option><c:forEach var="booking" items="${listBookings}"><option value="${booking.id}"><c:out value="${booking.maDatPhong}"/> · <c:out value="${booking.khachHang.hoTen}"/></option></c:forEach></select></div>
+                <div class="col-lg-4 col-md-6"><label class="form-label fw-semibold">Đơn đặt phòng</label><select class="form-select" id="bookingSelect" name="id_dat_phong" required><option value="">-- Chọn đơn đặt phòng --</option><c:forEach var="booking" items="${listBookings}"><c:set var="hint" value="${bookingCouponHints[booking.id]}"/><option value="${booking.id}" data-tier-percent="${hint != null ? hint.tierServicePercent : 0}" data-base-total="${hint != null ? hint.baseOrderTotal : 0}" data-eligible-coupons="${hint != null ? hint.eligibleCouponCodesJoined : ''}"><c:out value="${booking.maDatPhong}"/> · <c:out value="${booking.khachHang.hoTen}"/></option></c:forEach></select></div>
                 <div class="col-lg-3 col-md-6"><label class="form-label fw-semibold">Dịch vụ</label><input class="form-control bg-light" value="${dv.ma_dich_vu} · ${dv.ten_dich_vu}" readonly></div>
                 <div class="col-lg-2 col-md-4"><label class="form-label fw-semibold">Số lượng</label><input class="form-control" type="number" name="so_luong" id="usageQuantity" min="1" step="1" value="1" required></div>
                 <div class="col-lg-3 col-md-4"><label class="form-label fw-semibold">Thành tiền</label><div class="input-group"><input class="form-control" type="number" name="thanh_tien" id="usageSubtotal" value="${dv.don_gia}" readonly><span class="input-group-text">đ</span></div></div>
-                <div class="col-lg-4 col-md-6"><label class="form-label fw-semibold" for="serviceCoupon">Mã giảm giá dịch vụ</label><select class="form-select" id="serviceCoupon" name="maGiamGiaDichVu"><option value="">Không áp dụng mã</option><c:forEach var="coupon" items="${serviceCoupons}"><option value="${coupon.maGiamGia}"><c:out value="${coupon.maGiamGia}"/> · <c:out value="${coupon.loaiGiamGia}"/> <fmt:formatNumber value="${coupon.giaTri}" groupingUsed="true"/><c:if test="${coupon.loaiGiamGia eq 'Phần trăm' or coupon.loaiGiamGia eq 'PHAN_TRAM'}">%</c:if><c:if test="${coupon.loaiGiamGia ne 'Phần trăm' and coupon.loaiGiamGia ne 'PHAN_TRAM'}"> đ</c:if> · còn ${coupon.soLuotConDung} lượt</option></c:forEach></select></div>
+                <div class="col-lg-4 col-md-6"><label class="form-label fw-semibold" for="serviceCoupon">Mã giảm giá dịch vụ</label><select class="form-select" id="serviceCoupon" name="maGiamGiaDichVu"><option value="">Không áp dụng mã</option><c:forEach var="coupon" items="${serviceCoupons}"><option value="${coupon.maGiamGia}" data-type="${coupon.loaiGiamGia}" data-value="${coupon.giaTri}" data-max="${coupon.giaTriToiDa != null ? coupon.giaTriToiDa : 0}" data-min-order="${coupon.donHangToiThieu != null ? coupon.donHangToiThieu : 0}"><c:out value="${coupon.maGiamGia}"/> · <c:out value="${coupon.loaiGiamGia}"/> <fmt:formatNumber value="${coupon.giaTri}" groupingUsed="true"/><c:if test="${coupon.loaiGiamGia eq 'Phần trăm' or coupon.loaiGiamGia eq 'PHAN_TRAM'}">%</c:if><c:if test="${coupon.loaiGiamGia ne 'Phần trăm' and coupon.loaiGiamGia ne 'PHAN_TRAM'}"> đ</c:if> · còn ${coupon.soLuotConDung} lượt</option></c:forEach></select><div id="serviceCouponHint" class="form-text text-muted mt-1"></div></div>
                 <div class="col-lg-4 col-md-4"><label class="form-label fw-semibold">Thời gian sử dụng</label><input class="form-control" type="datetime-local" name="thoi_gian_su_dung"></div>
                 <div class="col-12 d-flex justify-content-end"><button class="btn btn-primary" type="submit"><i class="fa-solid fa-floppy-disk me-1"></i> Lưu sử dụng dịch vụ</button></div>
             </form>
         </div>
     </section>
 </main>
+<script src="${pageContext.request.contextPath}/js/coupon-suggest.js?v=20261210-1"></script>
 <script>
 (() => {
+    const bookingSelect = document.getElementById('bookingSelect');
     const quantity = document.getElementById('usageQuantity');
     const subtotal = document.getElementById('usageSubtotal');
+    const couponSelect = document.getElementById('serviceCoupon');
+    const couponHint = document.getElementById('serviceCouponHint');
     if (!quantity || !subtotal) return;
     const unitPrice = Number('${dv.don_gia}') || 0;
-    const updateTotal = () => subtotal.value = Math.round(unitPrice * Math.max(1, Number(quantity.value) || 1));
+    const refreshCoupons = couponSelect ? window.initServiceCouponSuggester?.({
+        selectEl: couponSelect,
+        hintEl: couponHint,
+        getContext: () => {
+            const selectedBooking = bookingSelect?.selectedOptions[0];
+            const hasBooking = Boolean(bookingSelect && bookingSelect.value);
+            return {
+                subtotal: Number(subtotal.value) || 0,
+                tierPercent: hasBooking ? Number(selectedBooking?.dataset.tierPercent || 0) : 0,
+                baseOrderTotal: hasBooking && selectedBooking?.dataset.baseTotal !== '' ? Number(selectedBooking.dataset.baseTotal) : null,
+                eligibleCodes: hasBooking ? (selectedBooking?.dataset.eligibleCoupons ?? '') : null
+            };
+        }
+    }) : null;
+    const updateTotal = () => {
+        subtotal.value = Math.round(unitPrice * Math.max(1, Number(quantity.value) || 1));
+        refreshCoupons?.();
+    };
+    bookingSelect?.addEventListener('change', () => refreshCoupons?.());
     quantity.addEventListener('input', updateTotal);
     updateTotal();
 })();

@@ -180,7 +180,7 @@
                         <tr>
                             <td><c:out value="${sdv.datPhong.maDatPhong}"/></td>
                             <td><c:out value="${sdv.dichVu.ten_dich_vu}"/></td>
-                            <td class="num"><c:out value="${sdv.so_luong}"/></td>
+                            <td class="num"><fmt:formatNumber value="${sdv.so_luong}" maxFractionDigits="0" groupingUsed="true"/></td>
                             <td class="num"><fmt:formatNumber value="${sdv.thanh_tien}" groupingUsed="true"/> ₫</td>
                             <td><c:out value="${sdv.thoi_gian_su_dung}"/></td>
                         </tr>

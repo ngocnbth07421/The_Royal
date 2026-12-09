@@ -94,6 +94,7 @@
             </jsp:include>
 
             <section class="content" style="padding: 28px;">
+                <c:if test="${not empty loi}"><div class="alert-msg alert-danger" role="alert"><i class='bx bx-error-circle'></i> <c:out value="${loi}"/></div></c:if>
                 <div class="page-heading">
                     <div>
                         <div class="eyebrow" style="font-size: 11px; font-weight: 700; color: #557c56; letter-spacing: 2px;">CHỈNH SỬA HỒ SƠ NHÂN SỰ</div>

@@ -24,6 +24,11 @@ public class ThanhToanRepository {
     }
 
     public List<ThanhToan> search(String tuKhoa, String phuongThuc, String trangThai) {
+        return search(tuKhoa, phuongThuc, trangThai, null, null);
+    }
+
+    public List<ThanhToan> search(String tuKhoa, String phuongThuc, String trangThai,
+                                  String idTheOrQr, Long idDatPhong) {
         try (Session session = getSession()) {
             StringBuilder hql = new StringBuilder(
                     "SELECT tt FROM ThanhToan tt LEFT JOIN FETCH tt.datPhong dp LEFT JOIN FETCH dp.khachHang kh LEFT JOIN FETCH tt.theThanhVien tv WHERE 1 = 1");
@@ -36,6 +41,12 @@ public class ThanhToanRepository {
             if (trangThai != null && !trangThai.isBlank()) {
                 hql.append(" AND tt.trangThai = :tt");
             }
+            Long memberId = parseLong(idTheOrQr);
+            if (idTheOrQr != null && !idTheOrQr.isBlank()) {
+                if (memberId != null) hql.append(" AND (tv.id = :memberId OR LOWER(tv.maQr) LIKE :cardKw)");
+                else hql.append(" AND LOWER(tv.maQr) LIKE :cardKw");
+            }
+            if (idDatPhong != null) hql.append(" AND dp.id = :bookingId");
             hql.append(" ORDER BY tt.thoiGianThanhToan DESC, tt.id DESC");
             var q = session.createQuery(hql.toString(), ThanhToan.class);
             if (tuKhoa != null && !tuKhoa.isBlank()) {
@@ -47,8 +58,18 @@ public class ThanhToanRepository {
             if (trangThai != null && !trangThai.isBlank()) {
                 q.setParameter("tt", trangThai);
             }
+            if (idTheOrQr != null && !idTheOrQr.isBlank()) {
+                if (memberId != null) q.setParameter("memberId", memberId);
+                q.setParameter("cardKw", "%" + idTheOrQr.trim().toLowerCase(java.util.Locale.ROOT) + "%");
+            }
+            if (idDatPhong != null) q.setParameter("bookingId", idDatPhong);
             return q.list();
         }
+    }
+
+    private Long parseLong(String value) {
+        if (value == null || value.isBlank()) return null;
+        try { return Long.valueOf(value.trim()); } catch (NumberFormatException ignored) { return null; }
     }
 
     public ThanhToan findById(Long id) {
@@ -134,6 +155,61 @@ public class ThanhToanRepository {
             return session.createQuery(
                     "FROM TheThanhVien WHERE trangThai IN ('Hoạt động', 'HOAT_DONG') ORDER BY kichHoatLuc DESC, id DESC", TheThanhVien.class)
                     .list();
+        }
+    }
+
+    public List<TheThanhVien> timTheDeNap(String keyword) {
+        try (Session session = getSession()) {
+            StringBuilder hql = new StringBuilder("select tv from TheThanhVien tv join fetch tv.khachHang kh left join fetch tv.hangThanhVien where tv.trangThai in ('Hoạt động','HOAT_DONG')");
+            Long cardId = parseLong(keyword);
+            if (keyword != null && !keyword.isBlank()) {
+                if (cardId != null) hql.append(" and (tv.id=:cardId or lower(tv.maQr) like :kw or lower(kh.hoTen) like :kw or lower(kh.email) like :kw or kh.soDienThoai like :kw)");
+                else hql.append(" and (lower(tv.maQr) like :kw or lower(kh.hoTen) like :kw or lower(kh.email) like :kw or kh.soDienThoai like :kw)");
+            }
+            hql.append(" order by kh.hoTen, tv.id");
+            var q = session.createQuery(hql.toString(), TheThanhVien.class);
+            if (keyword != null && !keyword.isBlank()) {
+                if (cardId != null) q.setParameter("cardId", cardId);
+                q.setParameter("kw", "%" + keyword.trim().toLowerCase(java.util.Locale.ROOT) + "%");
+            }
+            return q.setMaxResults(50).list();
+        }
+    }
+
+    public void napTienTaiQuay(Long cardId, BigDecimal amount, String method) {
+        if (amount == null || amount.signum() <= 0 || amount.stripTrailingZeros().scale() > 0)
+            throw new NghiepVuException("Số tiền nạp phải là số nguyên dương (VND).");
+        if (amount.precision() > 14)
+            throw new NghiepVuException("Số tiền nạp vượt giới hạn lưu trữ của hệ thống.");
+        if (method == null || !List.of("Tiền mặt", "Chuyển khoản", "Thẻ ngân hàng (POS)").contains(method))
+            throw new NghiepVuException("Phương thức nạp tiền không hợp lệ.");
+        Transaction tx = null;
+        try (Session session = getSession()) {
+            tx = session.beginTransaction();
+            TheThanhVien card = cardId == null ? null : session.find(TheThanhVien.class, cardId,
+                    jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+            if (card == null || !(TheThanhVien.HOAT_DONG.equals(card.getTrangThai()) || "HOAT_DONG".equalsIgnoreCase(card.getTrangThai())))
+                throw new NghiepVuException("Không tìm thấy thẻ đang hoạt động.");
+            BigDecimal newBalance = (card.getSoDu() == null ? BigDecimal.ZERO : card.getSoDu()).add(amount);
+            if (newBalance.precision() > 14)
+                throw new NghiepVuException("Số dư sau khi nạp vượt giới hạn lưu trữ của hệ thống.");
+            card.setSoDu(newBalance);
+            ThanhToan transaction = new ThanhToan();
+            transaction.setTheThanhVien(card);
+            transaction.setPhuongThucThanhToan(method);
+            transaction.setTienThanhToan(amount);
+            transaction.setTrangThai("Thành công");
+            transaction.setThoiGianThanhToan(LocalDateTime.now());
+            session.persist(transaction);
+            session.flush();
+            HangThanhVienRepository.capNhatHangTheoNam(session, card.getId());
+            tx.commit();
+        } catch (NghiepVuException e) {
+            if (tx != null && tx.isActive()) tx.rollback();
+            throw e;
+        } catch (RuntimeException e) {
+            if (tx != null && tx.isActive()) tx.rollback();
+            throw new RuntimeException("Không ghi nhận được giao dịch nạp thẻ.", e);
         }
     }
 

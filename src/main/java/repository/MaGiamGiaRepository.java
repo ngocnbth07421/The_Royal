@@ -1,18 +1,72 @@
 package repository;
 
 import controller.NghiepVuException;
+import entity.DatPhong;
+import entity.KhachHang;
+import entity.KhachHangMaGiamGia;
 import entity.MaGiamGia;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
 import util.HibernateConfig;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 
 public class MaGiamGiaRepository {
+    private static final List<String> ACTIVE_CARD_STATUSES = List.of("Hoạt động", "HOAT_DONG");
+
+    public static class GoiYMaGiamGia {
+        private final MaGiamGia ma;
+        private final BigDecimal soTienGiam;
+        private final BigDecimal soTienTietKiemThem;
+        private final boolean totNhat;
+
+        public GoiYMaGiamGia(MaGiamGia ma, BigDecimal soTienGiam, BigDecimal soTienTietKiemThem, boolean totNhat) {
+            this.ma = ma;
+            this.soTienGiam = soTienGiam;
+            this.soTienTietKiemThem = soTienTietKiemThem;
+            this.totNhat = totNhat;
+        }
+
+        public MaGiamGia getMa() { return ma; }
+        public String getMaGiamGia() { return ma.getMaGiamGia(); }
+        public String getPhamViApDung() { return ma.getPhamViApDung(); }
+        public String getLoaiGiamGia() { return ma.getLoaiGiamGia(); }
+        public BigDecimal getGiaTri() { return ma.getGiaTri(); }
+        public Integer getSoLuotConDung() { return ma.getSoLuotConDung(); }
+        public BigDecimal getSoTienGiam() { return soTienGiam; }
+        public BigDecimal getSoTienTietKiemThem() { return soTienTietKiemThem; }
+        public boolean isTotNhat() { return totNhat; }
+    }
+
+    public static class ThongTinHoTroMaDichVu {
+        private final int tierServicePercent;
+        private final BigDecimal baseOrderTotal;
+        private final String eligibleCouponCodesJoined;
+
+        public ThongTinHoTroMaDichVu(int tierServicePercent, BigDecimal baseOrderTotal, Collection<String> eligibleCodes) {
+            this.tierServicePercent = tierServicePercent;
+            this.baseOrderTotal = baseOrderTotal;
+            this.eligibleCouponCodesJoined = eligibleCodes == null || eligibleCodes.isEmpty()
+                    ? "" : String.join("|", eligibleCodes);
+        }
+
+        public int getTierServicePercent() { return tierServicePercent; }
+        public BigDecimal getBaseOrderTotal() { return baseOrderTotal; }
+        public String getEligibleCouponCodesJoined() { return eligibleCouponCodesJoined; }
+    }
     private Session getSession() {
         return HibernateConfig.getFACTORY().openSession();
     }
@@ -256,6 +310,209 @@ public class MaGiamGiaRepository {
 
     public void xoaMaGiamGia(Long id) {
         delete(id);
+    }
+
+    public List<GoiYMaGiamGia> goiYMaChoHoaDon(Long idDatPhong) {
+        if (idDatPhong == null) return List.of();
+        LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        try (Session session = getSession()) {
+            DatPhong booking = session.createQuery(
+                            "select d from DatPhong d join fetch d.khachHang where d.id=:id", DatPhong.class)
+                    .setParameter("id", idDatPhong).uniqueResult();
+            if (booking == null || booking.getMaGiamGia() != null || booking.getKhachHang() == null) return List.of();
+
+            BigDecimal roomPrice = zero(booking.getTienPhong()).max(BigDecimal.ZERO);
+            BigDecimal currentRoomDiscount = zero(booking.getGiamGia()).max(BigDecimal.ZERO);
+            BigDecimal serviceGross = zero(session.createQuery("""
+                            select coalesce(sum(sd.thanh_tien), 0)
+                            from SuDungDichVu sd where sd.datPhong.id=:id
+                            """, BigDecimal.class).setParameter("id", idDatPhong).getSingleResult()).max(BigDecimal.ZERO);
+            BigDecimal currentServiceDiscount = zero(session.createQuery("""
+                            select coalesce(sum(sd.tien_giam_gia), 0)
+                            from SuDungDichVu sd where sd.datPhong.id=:id
+                            """, BigDecimal.class).setParameter("id", idDatPhong).getSingleResult()).max(BigDecimal.ZERO);
+            BigDecimal serviceNet = serviceGross.subtract(currentServiceDiscount).max(BigDecimal.ZERO);
+            BigDecimal orderTotal = roomPrice.subtract(currentRoomDiscount)
+                    .add(zero(booking.getPhiDichVu())).add(serviceNet).max(BigDecimal.ZERO);
+
+            KhachHang customer = booking.getKhachHang();
+            Long tierId = layHangKhachHang(session, customer.getId());
+            Set<Long> grantedIds = layMaDuocCapChoKhach(session, customer.getId());
+
+            List<MaGiamGia> candidates = session.createQuery("""
+                            SELECT m FROM MaGiamGia m LEFT JOIN FETCH m.hangThanhVien
+                            ORDER BY m.id DESC
+                            """, MaGiamGia.class)
+                    .getResultList()
+                    .stream()
+                    .filter(m -> maDangHieuLucTheoThoiGian(m, now))
+                    .toList();
+
+            List<GoiYMaGiamGia> matches = new java.util.ArrayList<>();
+            for (MaGiamGia coupon : candidates) {
+                if (!duDieuKienKhachHang(coupon, customer, tierId, grantedIds, now)) continue;
+                if (orderTotal.compareTo(zero(coupon.getDonHangToiThieu())) < 0) continue;
+
+                boolean serviceCoupon = laPhamViDichVu(coupon.getPhamViApDung());
+                BigDecimal applicableAmount = serviceCoupon ? serviceGross : roomPrice;
+                BigDecimal existingDiscount = serviceCoupon ? currentServiceDiscount : currentRoomDiscount;
+                BigDecimal couponDiscount = tinhSoTienGiam(coupon, applicableAmount);
+                if (couponDiscount.signum() <= 0 || couponDiscount.compareTo(existingDiscount) <= 0) continue;
+
+                BigDecimal extraSavings = couponDiscount.subtract(existingDiscount);
+                matches.add(new GoiYMaGiamGia(coupon, couponDiscount, extraSavings, false));
+            }
+            matches.sort(Comparator.comparing(GoiYMaGiamGia::getSoTienGiam).reversed()
+                    .thenComparing(GoiYMaGiamGia::getSoTienTietKiemThem, Comparator.reverseOrder())
+                    .thenComparing(item -> item.getSoLuotConDung() == null ? Integer.MAX_VALUE : item.getSoLuotConDung()));
+            if (matches.isEmpty()) return List.of();
+
+            List<GoiYMaGiamGia> result = new java.util.ArrayList<>(matches.size());
+            for (int i = 0; i < matches.size(); i++) {
+                GoiYMaGiamGia item = matches.get(i);
+                result.add(new GoiYMaGiamGia(item.getMa(), item.getSoTienGiam(), item.getSoTienTietKiemThem(), i == 0));
+            }
+            return result;
+        }
+    }
+
+    public Map<Long, ThongTinHoTroMaDichVu> layThongTinMaDichVuTheoDon(Collection<Long> bookingIds) {
+        if (bookingIds == null || bookingIds.isEmpty()) return Map.of();
+        List<Long> ids = bookingIds.stream().filter(java.util.Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) return Map.of();
+        LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        try (Session session = getSession()) {
+            List<DatPhong> bookings = session.createQuery("""
+                            select d from DatPhong d join fetch d.khachHang
+                            where d.id in :ids
+                            """, DatPhong.class).setParameter("ids", ids).getResultList();
+            if (bookings.isEmpty()) return Map.of();
+
+            List<MaGiamGia> serviceCoupons = session.createQuery("""
+                            SELECT m FROM MaGiamGia m LEFT JOIN FETCH m.hangThanhVien
+                            ORDER BY m.id DESC
+                            """, MaGiamGia.class).getResultList().stream()
+                    .filter(m -> laPhamViDichVu(m.getPhamViApDung()))
+                    .filter(m -> maDangHieuLucTheoThoiGian(m, now))
+                    .toList();
+
+            Map<Long, BigDecimal> priorServiceNets = new HashMap<>();
+            for (Object[] row : session.createQuery("""
+                            select sd.datPhong.id, coalesce(sum(sd.thanh_tien - coalesce(sd.tien_giam_gia, 0)), 0)
+                            from SuDungDichVu sd
+                            where sd.datPhong.id in :ids
+                            group by sd.datPhong.id
+                            """, Object[].class).setParameter("ids", ids).getResultList()) {
+                priorServiceNets.put(((Number) row[0]).longValue(), zero((BigDecimal) row[1]).max(BigDecimal.ZERO));
+            }
+
+            Map<Long, Integer> tierPercentByCustomer = new HashMap<>();
+            Map<Long, Long> tierIdByCustomer = new HashMap<>();
+            Map<Long, Set<Long>> grantedByCustomer = new HashMap<>();
+            Map<Long, ThongTinHoTroMaDichVu> hints = new HashMap<>();
+
+            for (DatPhong booking : bookings) {
+                KhachHang customer = booking.getKhachHang();
+                if (customer == null) continue;
+                Long customerId = customer.getId();
+                if (!tierIdByCustomer.containsKey(customerId)) {
+                    Object[] tierInfo = layHangVaPhanTramDichVuKhach(session, customerId);
+                    tierIdByCustomer.put(customerId, (Long) tierInfo[0]);
+                    tierPercentByCustomer.put(customerId, (Integer) tierInfo[1]);
+                    grantedByCustomer.put(customerId, layMaDuocCapChoKhach(session, customerId));
+                }
+                Long tierId = tierIdByCustomer.get(customerId);
+                int tierPercent = tierPercentByCustomer.getOrDefault(customerId, 0);
+                Set<Long> granted = grantedByCustomer.getOrDefault(customerId, Set.of());
+
+                Set<String> eligibleCodes = new LinkedHashSet<>();
+                for (MaGiamGia coupon : serviceCoupons) {
+                    if (duDieuKienKhachHang(coupon, customer, tierId, granted, now)) {
+                        eligibleCodes.add(coupon.getMaGiamGia());
+                    }
+                }
+                BigDecimal baseOrderTotal = zero(booking.getTienPhong())
+                        .subtract(zero(booking.getGiamGia()))
+                        .add(zero(booking.getPhiDichVu()))
+                        .add(priorServiceNets.getOrDefault(booking.getId(), BigDecimal.ZERO))
+                        .max(BigDecimal.ZERO);
+                hints.put(booking.getId(), new ThongTinHoTroMaDichVu(tierPercent, baseOrderTotal, eligibleCodes));
+            }
+            return hints;
+        }
+    }
+
+    private boolean maDangHieuLucTheoThoiGian(MaGiamGia m, LocalDateTime now) {
+        return laMaDangHoatDong(m.getTrangThai())
+                && m.getSoLuotConDung() != null && m.getSoLuotConDung() > 0
+                && m.getBatDauLuc() != null && !m.getBatDauLuc().isAfter(now)
+                && m.getKetThucLuc() != null && m.getKetThucLuc().isAfter(now);
+    }
+
+    private boolean duDieuKienKhachHang(MaGiamGia coupon, KhachHang customer, Long customerTierId,
+                                        Set<Long> grantedCouponIds, LocalDateTime now) {
+        boolean newAccountMode = Boolean.TRUE.equals(coupon.getYeuCauTaiKhoanMoi());
+        boolean unrankedMode = !newAccountMode && Boolean.TRUE.equals(coupon.getChiDanhChoKhachChuaCoHang());
+        boolean tierMode = !newAccountMode && !unrankedMode && coupon.getHangThanhVien() != null;
+        boolean assignedMode = !newAccountMode && !unrankedMode && !tierMode
+                && Boolean.TRUE.equals(coupon.getChiDanhChoKhachDuocCap());
+
+        if (unrankedMode && customerTierId != null) return false;
+        if (tierMode && !coupon.getHangThanhVien().getIdHangThanhVien().equals(customerTierId)) return false;
+        if (assignedMode && (grantedCouponIds == null || !grantedCouponIds.contains(coupon.getId()))) return false;
+        if (newAccountMode) {
+            LocalDate created = customer.getThoiGianTao() == null ? null : customer.getThoiGianTao().toLocalDate();
+            LocalDate oldestAllowed = now.toLocalDate().minusDays(30);
+            if (created == null || created.isBefore(oldestAllowed) || created.isAfter(now.toLocalDate())) return false;
+        }
+        return true;
+    }
+
+    private BigDecimal tinhSoTienGiam(MaGiamGia coupon, BigDecimal applicableAmount) {
+        BigDecimal gross = zero(applicableAmount).max(BigDecimal.ZERO);
+        if (gross.signum() <= 0 || coupon.getGiaTri() == null) return BigDecimal.ZERO;
+        BigDecimal discount = ("Phần trăm".equals(coupon.getLoaiGiamGia()) || "PHAN_TRAM".equals(coupon.getLoaiGiamGia()))
+                ? gross.multiply(coupon.getGiaTri()).divide(new BigDecimal("100"), 0, RoundingMode.HALF_UP)
+                : coupon.getGiaTri();
+        if (coupon.getGiaTriToiDa() != null) discount = discount.min(coupon.getGiaTriToiDa());
+        return discount.min(gross).max(BigDecimal.ZERO);
+    }
+
+    private Long layHangKhachHang(Session session, Long customerId) {
+        return (Long) layHangVaPhanTramDichVuKhach(session, customerId)[0];
+    }
+
+    private Object[] layHangVaPhanTramDichVuKhach(Session session, Long customerId) {
+        if (customerId == null) return new Object[]{null, 0};
+        List<Object[]> rows = session.createQuery("""
+                        select h.idHangThanhVien, h.phanTramGiamGiaDichVu
+                        from TheThanhVien t left join t.hangThanhVien h
+                        where t.khachHang.id=:customer and t.trangThai in :activeStatuses
+                        """, Object[].class)
+                .setParameter("customer", customerId)
+                .setParameter("activeStatuses", ACTIVE_CARD_STATUSES)
+                .setMaxResults(1).getResultList();
+        if (rows.isEmpty()) return new Object[]{null, 0};
+        Object[] row = rows.get(0);
+        Long tierId = (Long) row[0];
+        int servicePercent = row[1] == null ? 0 : ((Number) row[1]).intValue();
+        return new Object[]{tierId, servicePercent};
+    }
+
+    private Set<Long> layMaDuocCapChoKhach(Session session, Long customerId) {
+        if (customerId == null) return Set.of();
+        List<Long> ids = session.createQuery("""
+                        select g.maGiamGia.id from KhachHangMaGiamGia g
+                        where g.khachHang.id=:customer and g.trangThai=:status
+                        """, Long.class)
+                .setParameter("customer", customerId)
+                .setParameter("status", KhachHangMaGiamGia.CHO_SU_DUNG)
+                .getResultList();
+        return new HashSet<>(ids);
+    }
+
+    private BigDecimal zero(BigDecimal value) {
+        return value == null ? BigDecimal.ZERO : value;
     }
 
     private void ngungMaHetHanVaHetLuot() {

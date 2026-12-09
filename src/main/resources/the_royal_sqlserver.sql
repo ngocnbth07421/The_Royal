@@ -68,7 +68,7 @@ IF OBJECT_ID(N'dbo.khach_hang', N'U') IS NULL
 BEGIN
 CREATE TABLE khach_hang (
                             id_khach_hang BIGINT        IDENTITY(1,1) PRIMARY KEY,
-                            id_nguoi_dung BIGINT        NULL REFERENCES nguoi_dung(id_nguoi_dung),
+                            id_nguoi_dung BIGINT        NOT NULL REFERENCES nguoi_dung(id_nguoi_dung),
                             ho_ten        NVARCHAR(150) NOT NULL,
                             so_dien_thoai VARCHAR(20),
                             email         VARCHAR(150),

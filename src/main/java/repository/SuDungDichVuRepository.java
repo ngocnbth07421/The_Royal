@@ -21,36 +21,43 @@ import java.util.Locale;
 
 public class SuDungDichVuRepository {
 
+    private static final List<String> IN_STAY_STATUSES = List.of(
+            "Khách đang ở", "Đang ở", "Đang lưu trú", "Khách đang lưu trú",
+            "KHACH_DANG_O", "DANG_LUU_TRU", "DANG_O", "KHACH_DANG_LUU_TRU"
+    );
+    private static final List<String> ACTIVE_CARD_STATUSES = List.of("Hoạt động", "HOAT_DONG");
+
     public List<DatPhongChiTiet> getBookingRoomOptions() {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             return session.createQuery("""
                     SELECT DISTINCT ct FROM DatPhongChiTiet ct
                       JOIN FETCH ct.datPhong dp
-                      JOIN FETCH dp.khachHang
                       JOIN FETCH dp.khachHang kh
                       JOIN FETCH ct.phong p
-                    WHERE trim(ct.trangThai) IN ('Khách đang ở', 'Đang ở', 'Đang lưu trú', 'Khách đang lưu trú',
-                                           'KHACH_DANG_O', 'DANG_LUU_TRU', 'DANG_O', 'KHACH_DANG_LUU_TRU')
+                    WHERE trim(ct.trangThai) IN :inStayStatuses
                     ORDER BY dp.id DESC, p.maPhong
-                    """, DatPhongChiTiet.class).getResultList();
+                    """, DatPhongChiTiet.class)
+                    .setParameter("inStayStatuses", IN_STAY_STATUSES)
+                    .getResultList();
         }
     }
 
     public List<DatPhong> getBookingOptions() {
+        // Bind status lists as parameters so SQL Server compares NVARCHAR values accurately.
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             return session.createQuery("""
                     SELECT DISTINCT dp FROM DatPhong dp
                       JOIN FETCH dp.khachHang
-                    WHERE trim(dp.trangThai) IN ('Khách đang ở', 'Đang ở', 'Đang lưu trú', 'Khách đang lưu trú',
-                                           'KHACH_DANG_O', 'DANG_LUU_TRU', 'DANG_O', 'KHACH_DANG_LUU_TRU')
+                    WHERE trim(dp.trangThai) IN :inStayStatuses
                        OR EXISTS (
-                        SELECT ct.id FROM DatPhongChiTiet ct
-                        WHERE ct.datPhong = dp
-                          AND trim(ct.trangThai) IN ('Khách đang ở', 'Đang ở', 'Đang lưu trú', 'Khách đang lưu trú',
-                                               'KHACH_DANG_O', 'DANG_LUU_TRU', 'DANG_O', 'KHACH_DANG_LUU_TRU')
-                    )
+                            SELECT ct.id FROM DatPhongChiTiet ct
+                            WHERE ct.datPhong = dp
+                              AND trim(ct.trangThai) IN :inStayStatuses
+                        )
                     ORDER BY dp.id DESC
-                    """, DatPhong.class).getResultList();
+                    """, DatPhong.class)
+                    .setParameter("inStayStatuses", IN_STAY_STATUSES)
+                    .getResultList();
         }
     }
 
@@ -187,10 +194,11 @@ public class SuDungDichVuRepository {
             DichVu service = session.find(DichVu.class, sddv.getId_dich_vu());
             if (booking == null || service == null) throw new IllegalArgumentException("Đơn đặt phòng hoặc dịch vụ không tồn tại.");
             String inStayHql = "select count(ct.id) from DatPhongChiTiet ct where ct.datPhong.id=:booking "
-                    + (requiredRoomId == null ? "" : "and ct.phong.id=:room and ")
-                    + "(trim(ct.trangThai) in ('Khách đang ở', 'Đang ở', 'Đang lưu trú', 'Khách đang lưu trú', 'KHACH_DANG_O', 'DANG_LUU_TRU', 'DANG_O', 'KHACH_DANG_LUU_TRU') "
-                    + "or trim(ct.datPhong.trangThai) in ('Khách đang ở', 'Đang ở', 'Đang lưu trú', 'Khách đang lưu trú', 'KHACH_DANG_O', 'DANG_LUU_TRU', 'DANG_O', 'KHACH_DANG_LUU_TRU'))";
-            var inStayQuery = session.createQuery(inStayHql, Long.class).setParameter("booking", booking.getId());
+                    + (requiredRoomId == null ? "" : "and ct.phong.id=:room ")
+                    + "and (trim(ct.trangThai) in :inStayStatuses or trim(ct.datPhong.trangThai) in :inStayStatuses)";
+            var inStayQuery = session.createQuery(inStayHql, Long.class)
+                    .setParameter("booking", booking.getId())
+                    .setParameter("inStayStatuses", IN_STAY_STATUSES);
             if (requiredRoomId != null) inStayQuery.setParameter("room", requiredRoomId);
             Long inStayRooms = inStayQuery.getSingleResult();
             if (inStayRooms == null || inStayRooms == 0)
@@ -199,10 +207,7 @@ public class SuDungDichVuRepository {
                         : "Phòng này không thuộc đơn đang lưu trú. Tải lại sơ đồ phòng để thử lại.");
             sddv.setDatPhong(booking);
             sddv.setDichVu(service);
-            boolean cleaningRequest = laDichVuDonPhong(service)
-                    && DatPhongChiTiet.KHACH_DANG_O.equals(booking.getTrangThai());
-            if (laDichVuDonPhong(service) && !cleaningRequest)
-                throw new IllegalArgumentException("Chỉ tạo yêu cầu dọn phòng khi khách đang lưu trú.");
+            boolean cleaningRequest = laDichVuDonPhong(service);
             sddv.setTrang_thai(cleaningRequest ? "CHO_XU_LY" : "DA_HOAN_THANH");
             if (maGiamGiaDichVu != null && !maGiamGiaDichVu.isBlank()) {
                 applyServiceCoupon(session, booking, sddv, maGiamGiaDichVu.trim());
@@ -210,12 +215,19 @@ public class SuDungDichVuRepository {
             session.persist(sddv);
             TaiChinhDatPhong.dongBo(session, booking.getId());
             if (cleaningRequest) {
-                DatPhongChiTiet detail = session.createQuery("""
+                String detailHql = """
                                 select c from DatPhongChiTiet c join fetch c.phong
-                                where c.datPhong.id=:booking and c.trangThai in ('Khách đang ở','KHACH_DANG_O','DANG_LUU_TRU')
-                                order by c.id
-                                """, DatPhongChiTiet.class).setParameter("booking", booking.getId())
-                        .setMaxResults(1).uniqueResult();
+                                where c.datPhong.id=:booking
+                                  and (trim(c.trangThai) in :inStayStatuses or trim(c.datPhong.trangThai) in :inStayStatuses)
+                                """ + (requiredRoomId == null ? "" : " and c.phong.id=:room") + """
+                                 order by c.id
+                                """;
+                var detailQuery = session.createQuery(detailHql, DatPhongChiTiet.class)
+                        .setParameter("booking", booking.getId())
+                        .setParameter("inStayStatuses", IN_STAY_STATUSES)
+                        .setMaxResults(1);
+                if (requiredRoomId != null) detailQuery.setParameter("room", requiredRoomId);
+                DatPhongChiTiet detail = detailQuery.uniqueResult();
                 if (detail == null) throw new IllegalArgumentException("Không tìm thấy phòng đang lưu trú để tạo nhiệm vụ dọn phòng.");
                 NhiemVuDonPhong task = new NhiemVuDonPhong();
                 task.setDatPhongChiTiet(detail);
@@ -258,13 +270,19 @@ public class SuDungDichVuRepository {
         if (tierMode || unrankedMode) {
             Long cardId = session.createQuery("""
                             select t.id from TheThanhVien t
-                            where t.khachHang.id=:customer and t.trangThai in ('Hoạt động','HOAT_DONG')
-                            """, Long.class).setParameter("customer", customerId).setMaxResults(1).uniqueResult();
+                            where t.khachHang.id=:customer and t.trangThai in :activeStatuses
+                            """, Long.class)
+                    .setParameter("customer", customerId)
+                    .setParameter("activeStatuses", ACTIVE_CARD_STATUSES)
+                    .setMaxResults(1).uniqueResult();
             HangThanhVienRepository.capNhatHangTheoNam(session, cardId);
             Long tierId = session.createQuery("""
                             select h.idHangThanhVien from TheThanhVien t left join t.hangThanhVien h
-                            where t.khachHang.id=:customer and t.trangThai in ('Hoạt động','HOAT_DONG')
-                            """, Long.class).setParameter("customer", customerId).setMaxResults(1).uniqueResult();
+                            where t.khachHang.id=:customer and t.trangThai in :activeStatuses
+                            """, Long.class)
+                    .setParameter("customer", customerId)
+                    .setParameter("activeStatuses", ACTIVE_CARD_STATUSES)
+                    .setMaxResults(1).uniqueResult();
             if (unrankedMode && tierId != null)
                 throw new IllegalArgumentException("Mã này chỉ dành cho khách chưa có hạng thành viên.");
             if (tierMode && !coupon.getHangThanhVien().getIdHangThanhVien().equals(tierId))
@@ -298,15 +316,21 @@ public class SuDungDichVuRepository {
         if (orderTotal.compareTo(coupon.getDonHangToiThieu() == null ? BigDecimal.ZERO : coupon.getDonHangToiThieu()) < 0)
             throw new IllegalArgumentException("Đơn chưa đạt tổng tối thiểu để dùng mã giảm giá.");
 
-        BigDecimal currentDiscount = usage.getTien_giam_gia() == null ? BigDecimal.ZERO : usage.getTien_giam_gia();
-        BigDecimal eligibleAmount = gross.subtract(currentDiscount).max(BigDecimal.ZERO);
+        BigDecimal tierDiscount = usage.getTien_giam_gia() == null
+                ? BigDecimal.ZERO : usage.getTien_giam_gia().min(gross).max(BigDecimal.ZERO);
         BigDecimal couponDiscount = ("Phần trăm".equals(coupon.getLoaiGiamGia()) || "PHAN_TRAM".equals(coupon.getLoaiGiamGia()))
-                ? eligibleAmount.multiply(coupon.getGiaTri()).divide(new BigDecimal("100"), 0, java.math.RoundingMode.HALF_UP)
+                ? gross.multiply(coupon.getGiaTri()).divide(new BigDecimal("100"), 0, java.math.RoundingMode.HALF_UP)
                 : coupon.getGiaTri();
         if (coupon.getGiaTriToiDa() != null) couponDiscount = couponDiscount.min(coupon.getGiaTriToiDa());
-        couponDiscount = couponDiscount.min(eligibleAmount).max(BigDecimal.ZERO);
+        couponDiscount = couponDiscount.min(gross).max(BigDecimal.ZERO);
         if (couponDiscount.signum() <= 0)
             throw new IllegalArgumentException("Dịch vụ này không còn số tiền để áp dụng giảm giá.");
+
+        // Do not stack tier discount and coupon; keep whichever saves the customer more.
+        if (couponDiscount.compareTo(tierDiscount) <= 0) {
+            usage.setTien_giam_gia(tierDiscount);
+            return;
+        }
 
         int updated = session.createNativeQuery("""
                         UPDATE dbo.ma_giam_gia
@@ -321,7 +345,7 @@ public class SuDungDichVuRepository {
             session.createQuery("update KhachHangMaGiamGia g set g.trangThai=:used where g.id=:id")
                     .setParameter("used", KhachHangMaGiamGia.DA_SU_DUNG).setParameter("id", grantId).executeUpdate();
         }
-        usage.setTien_giam_gia(currentDiscount.add(couponDiscount));
+        usage.setTien_giam_gia(couponDiscount);
     }
 
     private boolean laDichVuDonPhong(DichVu service) {

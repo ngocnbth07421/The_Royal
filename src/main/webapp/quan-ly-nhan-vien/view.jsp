@@ -178,6 +178,8 @@
                 </div>
 
                 <!-- Thông báo -->
+                <c:if test="${not empty thongBao}"><div class="alert-msg alert-success"><i class='bx bx-check-circle'></i> <c:out value="${thongBao}"/></div></c:if>
+                <c:if test="${not empty loi}"><div class="alert-msg alert-danger"><i class='bx bx-error-circle'></i> <c:out value="${loi}"/></div></c:if>
                 <c:if test="${param.success == 'add'}">
                     <div class="alert-msg alert-success"><i class='bx bx-check-circle'></i> Thêm nhân viên mới thành công!</div>
                 </c:if>
@@ -300,11 +302,16 @@
 
                 <!-- CARD 2: BẢNG DANH SÁCH NHÂN VIÊN -->
                 <div class="card" style="padding: 0; overflow: hidden;">
-                    <div style="padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eef2ef;">
+                    <div style="padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; gap: 14px; border-bottom: 1px solid #eef2ef; flex-wrap: wrap;">
                         <div>
                             <h3 style="font-size: 16px; font-weight: 700; color: #222831; margin-bottom: 4px;">Danh Sách Nhân Sự</h3>
                             <small style="color: #6b7a70;">Tổng cộng ${totalStaff} nhân viên</small>
                         </div>
+                        <c:if test="${sessionScope.currentRole.maVaiTro == 'ADMIN'}">
+                            <form action="${pageContext.request.contextPath}/quan-ly-nhan-vien/cleanup-orphan-accounts" method="post" onsubmit="return confirm('Chỉ xóa tài khoản có vai trò nhân viên không còn liên kết hồ sơ nhân viên hoặc khách hàng. Tiếp tục dọn?');">
+                                <button type="submit" class="btn btn-outline-danger"><i class='bx bx-broom'></i> Dọn tài khoản nhân viên mồ côi</button>
+                            </form>
+                        </c:if>
                     </div>
 
                     <div style="overflow-x: auto;">

@@ -30,7 +30,20 @@
                         <div class="col-lg-4 col-md-3"><label class="form-label fw-semibold" for="usageSubtotal">Thành tiền</label><div class="input-group"><input class="form-control" type="number" name="thanh_tien" id="usageSubtotal" value="0" readonly><span class="input-group-text">₫</span></div></div>
                         <input type="hidden" name="tien_giam_gia" value="0">
                         <div class="col-lg-6"><label class="form-label fw-semibold" for="serviceCoupon">Mã giảm giá dịch vụ</label>
-                            <select class="form-select" id="serviceCoupon" name="maGiamGiaDichVu"><option value="">Không áp dụng mã</option><c:forEach var="coupon" items="${serviceCoupons}"><option value="${coupon.maGiamGia}"><c:out value="${coupon.maGiamGia}"/> · <c:out value="${coupon.loaiGiamGia}"/> <fmt:formatNumber value="${coupon.giaTri}" groupingUsed="true"/><c:if test="${coupon.loaiGiamGia eq 'Phần trăm' or coupon.loaiGiamGia eq 'PHAN_TRAM'}">%</c:if><c:if test="${coupon.loaiGiamGia ne 'Phần trăm' and coupon.loaiGiamGia ne 'PHAN_TRAM'}"> ₫</c:if> · còn ${coupon.soLuotConDung} lượt</option></c:forEach></select>
+                            <select class="form-select" id="serviceCoupon" name="maGiamGiaDichVu"
+                                    data-tier-percent="${bookingCouponHint != null ? bookingCouponHint.tierServicePercent : 0}"
+                                    data-base-total="${bookingCouponHint != null ? bookingCouponHint.baseOrderTotal : 0}"
+                                    data-eligible-coupons="${bookingCouponHint != null ? bookingCouponHint.eligibleCouponCodesJoined : ''}">
+                                <option value="">Không áp dụng mã</option>
+                                <c:forEach var="coupon" items="${serviceCoupons}">
+                                    <option value="${coupon.maGiamGia}"
+                                            data-type="${coupon.loaiGiamGia}"
+                                            data-value="${coupon.giaTri}"
+                                            data-max="${coupon.giaTriToiDa != null ? coupon.giaTriToiDa : 0}"
+                                            data-min-order="${coupon.donHangToiThieu != null ? coupon.donHangToiThieu : 0}"><c:out value="${coupon.maGiamGia}"/> · <c:out value="${coupon.loaiGiamGia}"/> <fmt:formatNumber value="${coupon.giaTri}" groupingUsed="true"/><c:if test="${coupon.loaiGiamGia eq 'Phần trăm' or coupon.loaiGiamGia eq 'PHAN_TRAM'}">%</c:if><c:if test="${coupon.loaiGiamGia ne 'Phần trăm' and coupon.loaiGiamGia ne 'PHAN_TRAM'}"> ₫</c:if> · còn ${coupon.soLuotConDung} lượt</option>
+                                </c:forEach>
+                            </select>
+                            <div id="serviceCouponHint" class="form-text text-muted mt-1"></div>
                         </div>
                         <div class="col-lg-6"><label class="form-label fw-semibold" for="usageTime">Thời gian sử dụng</label><input class="form-control" type="datetime-local" id="usageTime" name="thoi_gian_su_dung"></div>
                         <div class="col-12 d-flex justify-content-end pt-2"><button class="btn btn-primary" type="submit"><i class="fa-solid fa-floppy-disk me-1"></i> Lưu sử dụng dịch vụ</button></div>
@@ -40,16 +53,30 @@
         </c:otherwise>
     </c:choose>
 </main>
+<script src="${pageContext.request.contextPath}/js/coupon-suggest.js?v=20261210-1"></script>
 <script>
 (() => {
     const service = document.getElementById('serviceId');
     const quantity = document.getElementById('usageQuantity');
     const subtotal = document.getElementById('usageSubtotal');
+    const couponSelect = document.getElementById('serviceCoupon');
+    const couponHint = document.getElementById('serviceCouponHint');
     if (!service || !quantity || !subtotal) return;
+    const refreshCoupons = couponSelect ? window.initServiceCouponSuggester?.({
+        selectEl: couponSelect,
+        hintEl: couponHint,
+        getContext: () => ({
+            subtotal: Number(subtotal.value) || 0,
+            tierPercent: Number(couponSelect.dataset.tierPercent || 0),
+            baseOrderTotal: couponSelect.dataset.baseTotal === '' ? null : Number(couponSelect.dataset.baseTotal),
+            eligibleCodes: couponSelect.dataset.eligibleCoupons
+        })
+    }) : null;
     const updateTotal = () => {
         const price = Number(service.selectedOptions[0]?.dataset.price || 0);
         const count = Math.max(1, Math.trunc(Number(quantity.value) || 1));
         subtotal.value = Math.round(price * count);
+        refreshCoupons?.();
     };
     service.addEventListener('change', updateTotal);
     quantity.addEventListener('input', updateTotal);

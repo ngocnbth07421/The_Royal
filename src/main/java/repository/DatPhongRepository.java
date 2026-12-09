@@ -25,6 +25,13 @@ public class DatPhongRepository {
                     DatPhongChiTiet.KHACH_DANG_O, "TAM_GIU", "CHUA_XAC_NHAN", "DA_XAC_NHAN", "KHACH_DANG_O");
     private static final List<String> TRANG_THAI_DA_TRA_PHONG =
             List.of(DatPhongChiTiet.DA_TRA_PHONG, "DA_TRA_PHONG");
+    private static final List<String> TRANG_THAI_DANG_LUU_TRU = List.of(
+            "Khách đang ở", "Đang ở", "Đang lưu trú", "Khách đang lưu trú",
+            "KHACH_DANG_O", "DANG_LUU_TRU", "DANG_O", "KHACH_DANG_LUU_TRU"
+    );
+    private static final List<String> TRANG_THAI_THE_HOAT_DONG = List.of("Hoạt động", "HOAT_DONG");
+    private static final List<String> TRANG_THAI_THANH_TOAN_THANH_CONG = List.of("Thành công", "THANH_CONG");
+    private static final List<String> TRANG_THAI_DA_XAC_NHAN = List.of("Đã xác nhận", "DA_XAC_NHAN");
 
     // ------------------------------------------------------------------ TRA CỨU PHÒNG
 
@@ -164,8 +171,10 @@ public class DatPhongRepository {
 
     /** % giảm giá phòng theo hạng thẻ thành viên đang hoạt động của khách (0 nếu không có thẻ). */
     public int phanTramGiamHangThanhVien(Session s, Long idKhachHang) {
-        Long cardId = s.createQuery("select t.id from TheThanhVien t where t.khachHang.id=:id and t.trangThai in ('Hoạt động','HOAT_DONG')", Long.class)
-                .setParameter("id", idKhachHang).setMaxResults(1).uniqueResult();
+        Long cardId = s.createQuery("select t.id from TheThanhVien t where t.khachHang.id=:id and t.trangThai in :activeStatuses", Long.class)
+                .setParameter("id", idKhachHang)
+                .setParameter("activeStatuses", TRANG_THAI_THE_HOAT_DONG)
+                .setMaxResults(1).uniqueResult();
         HangThanhVienRepository.capNhatHangTheoNam(s, cardId);
         List<?> rs = s.createNativeQuery("""
                         SELECT h.phan_tram_giam_gia_phong
@@ -679,8 +688,11 @@ public class DatPhongRepository {
     BigDecimal tinhTienHoan(Session s, DatPhong dp, String loaiHuy) {
         BigDecimal daThu = s.createQuery("""
                         select coalesce(sum(t.tienThanhToan), 0) from ThanhToan t
-                        where t.datPhong.id = :id and t.trangThai in ('Thành công', 'THANH_CONG')
-                        """, BigDecimal.class).setParameter("id", dp.getId()).getSingleResult();
+                        where t.datPhong.id = :id and t.trangThai in :paidStatuses
+                        """, BigDecimal.class)
+                .setParameter("id", dp.getId())
+                .setParameter("paidStatuses", TRANG_THAI_THANH_TOAN_THANH_CONG)
+                .getSingleResult();
         if (daThu == null) daThu = BigDecimal.ZERO;
         if ("KHACH_SAN_HUY".equalsIgnoreCase(loaiHuy)) return daThu;
 
@@ -695,9 +707,10 @@ public class DatPhongRepository {
         if (amount == null || amount.signum() <= 0) return;
         TheThanhVien card = session.createQuery("""
                         select t from TheThanhVien t left join fetch t.hangThanhVien
-                        where t.khachHang.id=:customer and t.trangThai in ('Hoạt động','HOAT_DONG')
+                        where t.khachHang.id=:customer and t.trangThai in :activeStatuses
                         """, TheThanhVien.class)
                 .setParameter("customer", booking.getKhachHang().getId())
+                .setParameter("activeStatuses", TRANG_THAI_THE_HOAT_DONG)
                 .setMaxResults(1).uniqueResult();
         if (card == null) {
             card = new TheThanhVien();
@@ -747,10 +760,12 @@ public class DatPhongRepository {
             List<Object[]> rows = s.createQuery("""
                             select ct.phong.id, ct.datPhong.id
                             from DatPhongChiTiet ct
-                            where trim(ct.trangThai) in ('Khách đang ở', 'Đang ở', 'Đang lưu trú', 'Khách đang lưu trú',
-                                                  'KHACH_DANG_O', 'DANG_LUU_TRU', 'DANG_O', 'KHACH_DANG_LUU_TRU')
+                            where trim(ct.trangThai) in :inStayStatuses
+                               or trim(ct.datPhong.trangThai) in :inStayStatuses
                             order by ct.datPhong.id desc, ct.id desc
-                            """, Object[].class).getResultList();
+                            """, Object[].class)
+                    .setParameter("inStayStatuses", TRANG_THAI_DANG_LUU_TRU)
+                    .getResultList();
             for (Object[] row : rows) {
                 Long roomId = ((Number) row[0]).longValue();
                 Long bookingId = ((Number) row[1]).longValue();
@@ -760,21 +775,44 @@ public class DatPhongRepository {
         }
     }
 
-    public DatPhong layDonDangLuuTru(Long bookingId, Long roomId) {
-        if (bookingId == null || roomId == null) return null;
+    public Map<Long, String> layMaDonDangLuuTruTheoPhong() {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
-            return s.createQuery("""
+            Map<Long, String> bookingCodeByRoom = new LinkedHashMap<>();
+            List<Object[]> rows = s.createQuery("""
+                            select ct.phong.id, ct.datPhong.maDatPhong
+                            from DatPhongChiTiet ct
+                            where trim(ct.trangThai) in :inStayStatuses
+                               or trim(ct.datPhong.trangThai) in :inStayStatuses
+                            order by ct.datPhong.id desc, ct.id desc
+                            """, Object[].class)
+                    .setParameter("inStayStatuses", TRANG_THAI_DANG_LUU_TRU)
+                    .getResultList();
+            for (Object[] row : rows) {
+                Long roomId = ((Number) row[0]).longValue();
+                String bookingCode = (String) row[1];
+                bookingCodeByRoom.putIfAbsent(roomId, bookingCode);
+            }
+            return bookingCodeByRoom;
+        }
+    }
+
+    public DatPhong layDonDangLuuTru(Long bookingId, Long roomId) {
+        if (bookingId == null) return null;
+        try (Session s = HibernateConfig.getFACTORY().openSession()) {
+            String roomFilter = roomId == null ? "" : "and ct.phong.id=:room";
+            var query = s.createQuery("""
                             select dp from DatPhong dp join fetch dp.khachHang
                             where dp.id=:booking and exists (
                                 select ct.id from DatPhongChiTiet ct
-                                where ct.datPhong=dp and ct.phong.id=:room
-                                  and (trim(ct.trangThai) in ('Khách đang ở', 'Đang ở', 'Đang lưu trú', 'Khách đang lưu trú',
-                                                        'KHACH_DANG_O', 'DANG_LUU_TRU', 'DANG_O', 'KHACH_DANG_LUU_TRU')
-                                       or trim(dp.trangThai) in ('Khách đang ở', 'Đang ở', 'Đang lưu trú', 'Khách đang lưu trú',
-                                                           'KHACH_DANG_O', 'DANG_LUU_TRU', 'DANG_O', 'KHACH_DANG_LUU_TRU'))
+                                where ct.datPhong=dp %s
+                                  and (trim(ct.trangThai) in :inStayStatuses
+                                       or trim(dp.trangThai) in :inStayStatuses)
                             )
-                            """, DatPhong.class)
-                    .setParameter("booking", bookingId).setParameter("room", roomId).uniqueResult();
+                            """.formatted(roomFilter), DatPhong.class)
+                    .setParameter("booking", bookingId)
+                    .setParameter("inStayStatuses", TRANG_THAI_DANG_LUU_TRU);
+            if (roomId != null) query.setParameter("room", roomId);
+            return query.uniqueResult();
         }
     }
 
@@ -786,12 +824,15 @@ public class DatPhongRepository {
                             where exists (
                                 select ct.id from DatPhongChiTiet ct
                                 where ct.datPhong=dp and ct.phong.id=:room
-                                  and trim(ct.trangThai) in ('Khách đang ở', 'Đang ở', 'Đang lưu trú', 'Khách đang lưu trú',
-                                                              'KHACH_DANG_O', 'DANG_LUU_TRU', 'DANG_O', 'KHACH_DANG_LUU_TRU')
+                                  and (
+                                      trim(ct.trangThai) in :inStayStatuses
+                                      or trim(dp.trangThai) in :inStayStatuses
+                                  )
                             )
                             order by dp.id desc
                             """, DatPhong.class)
                     .setParameter("room", roomId)
+                    .setParameter("inStayStatuses", TRANG_THAI_DANG_LUU_TRU)
                     .setMaxResults(1)
                     .getResultList();
             return bookings.isEmpty() ? null : bookings.get(0);
@@ -1115,8 +1156,10 @@ public class DatPhongRepository {
                     NhiemVuDonPhongRepository.phanCongBuongPhong(s, cleaningTask);
                     s.persist(cleaningTask);
                 }
-                Long memberCardId = s.createQuery("select t.id from TheThanhVien t where t.khachHang.id=:customer and t.trangThai in ('Hoạt động','HOAT_DONG')", Long.class)
-                        .setParameter("customer", dp.getKhachHang().getId()).setMaxResults(1).uniqueResult();
+                Long memberCardId = s.createQuery("select t.id from TheThanhVien t where t.khachHang.id=:customer and t.trangThai in :activeStatuses", Long.class)
+                        .setParameter("customer", dp.getKhachHang().getId())
+                        .setParameter("activeStatuses", TRANG_THAI_THE_HOAT_DONG)
+                        .setMaxResults(1).uniqueResult();
                 HangThanhVienRepository.capNhatHangTheoNam(s, memberCardId);
             }
 
@@ -1352,8 +1395,9 @@ public class DatPhongRepository {
     private int capNhatDonKhongDen(Session s) {
         List<DatPhong> due = s.createQuery("""
                         select distinct d from DatPhong d left join fetch d.chiTiet
-                        where d.trangThai in ('Đã xác nhận', 'DA_XAC_NHAN') and d.thoiGianNhanPhong < :deadline
+                        where d.trangThai in :confirmedStatuses and d.thoiGianNhanPhong < :deadline
                         """, DatPhong.class)
+                .setParameter("confirmedStatuses", TRANG_THAI_DA_XAC_NHAN)
                 .setParameter("deadline", LocalDateTime.now().minusHours(1)).getResultList();
         int count = 0;
         for (DatPhong dp : due) {

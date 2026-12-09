@@ -63,9 +63,13 @@ public class HomeServlet extends HttpServlet {
         Map<Long, Boolean> sessionHoldRoomIds = new HashMap<>();
         for (Long id : datPhongRepository.layPhongGiuChoTheoPhien(session.getId())) sessionHoldRoomIds.put(id, true);
         req.setAttribute("sessionHoldRoomIds", sessionHoldRoomIds);
-        req.setAttribute("inStayBookingByRoom", datPhongRepository.layDonDangLuuTruTheoPhong());
+        Map<Long, Long> inStayBookingByRoom = datPhongRepository.layDonDangLuuTruTheoPhong();
+        req.setAttribute("inStayBookingByRoom", inStayBookingByRoom);
+        req.setAttribute("inStayBookingCodeByRoom", datPhongRepository.layMaDonDangLuuTruTheoPhong());
         req.setAttribute("drawerActiveServices", new DichVuRepository().search(null, "Hoạt động"));
-        req.setAttribute("drawerServiceCoupons", new MaGiamGiaRepository().findCurrentlyUsableServiceCoupons());
+        var couponRepo = new MaGiamGiaRepository();
+        req.setAttribute("drawerServiceCoupons", couponRepo.findCurrentlyUsableServiceCoupons());
+        req.setAttribute("inStayCouponHints", couponRepo.layThongTinMaDichVuTheoDon(inStayBookingByRoom.values()));
 
         // Lấy master data
         List<ToaNha> listToaNha = toaNhaRepository.getAll();

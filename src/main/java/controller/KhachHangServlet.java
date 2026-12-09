@@ -17,7 +17,9 @@ import java.io.IOException;
         "/quan-ly-khach-hang/detail",
         "/quan-ly-khach-hang/delete",
         "/quan-ly-khach-hang/lock",
-        "/quan-ly-khach-hang/cancel-card"
+        "/quan-ly-khach-hang/cancel-card",
+        "/quan-ly-khach-hang/create-card",
+        "/quan-ly-khach-hang/card-status"
 })
 public class KhachHangServlet extends HttpServlet {
 
@@ -67,6 +69,23 @@ public class KhachHangServlet extends HttpServlet {
         String url = req.getServletPath();
 
         try {
+            if (url.equals("/quan-ly-khach-hang/create-card") || url.equals("/quan-ly-khach-hang/card-status")) {
+                if (!coQuyenQuanLyThe(req)) {
+                    resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Chỉ quản trị viên hoặc quản lý được thao tác thẻ thành viên.");
+                    return;
+                }
+                Long id = RequestUtil.soLong(req, "id");
+                if (id == null) throw new NghiepVuException("Thiếu ID khách hàng.");
+                if (url.endsWith("create-card")) {
+                    khachHangRepository.taoTheThanhVien(id);
+                    FlashMessage.thanhCong(req, "Đã tạo thẻ thành viên và mã QR.");
+                } else {
+                    khachHangRepository.capNhatTrangThaiThe(id, RequestUtil.chuoi(req, "action"));
+                    FlashMessage.thanhCong(req, "Đã cập nhật trạng thái thẻ thành viên.");
+                }
+                resp.sendRedirect(req.getContextPath() + "/quan-ly-khach-hang/detail?id=" + id);
+                return;
+            }
             if ("/quan-ly-khach-hang/lock".equals(url)) {
                 Long id = RequestUtil.soLong(req, "id");
                 String status = RequestUtil.chuoi(req, "trangThai");
@@ -91,11 +110,28 @@ public class KhachHangServlet extends HttpServlet {
             }
         } catch (NghiepVuException e) {
             FlashMessage.loi(req, e.getMessage());
-            resp.sendRedirect(req.getContextPath() + "/quan-ly-khach-hang/view");
+            redirectSauThaoTacThe(req, resp, url);
         } catch (RuntimeException e) {
             log("Không thể cập nhật thao tác khách hàng trong SQL Server", e);
             FlashMessage.loi(req, "Chưa cập nhật được thao tác khách hàng. Vui lòng kiểm tra log Tomcat.");
-            resp.sendRedirect(req.getContextPath() + "/quan-ly-khach-hang/view");
+            redirectSauThaoTacThe(req, resp, url);
         }
+    }
+
+    private boolean coQuyenQuanLyThe(HttpServletRequest req) {
+        entity.VaiTro role = (entity.VaiTro) req.getSession().getAttribute("currentRole");
+        String code = role == null ? "" : role.getMaVaiTro();
+        return "ADMIN".equalsIgnoreCase(code) || "QUAN_LY".equalsIgnoreCase(code);
+    }
+
+    private void redirectSauThaoTacThe(HttpServletRequest req, HttpServletResponse resp, String url) throws IOException {
+        if (url.endsWith("create-card") || url.endsWith("card-status") || url.endsWith("cancel-card")) {
+            String id = req.getParameter("id");
+            if (id != null && id.matches("\\d+")) {
+                resp.sendRedirect(req.getContextPath() + "/quan-ly-khach-hang/detail?id=" + id);
+                return;
+            }
+        }
+        resp.sendRedirect(req.getContextPath() + "/quan-ly-khach-hang/view");
     }
 }

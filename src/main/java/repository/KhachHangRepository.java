@@ -139,6 +139,67 @@ public class KhachHangRepository {
         }
     }
 
+    public TheThanhVien taoTheThanhVien(Long idKhachHang) {
+        if (idKhachHang == null) throw new NghiepVuException("Thiếu ID khách hàng.");
+        Transaction tx = null;
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            tx = session.beginTransaction();
+            KhachHang customer = session.get(KhachHang.class, idKhachHang);
+            if (customer == null) throw new NghiepVuException("Không tìm thấy khách hàng.");
+            TheThanhVien existing = session.createQuery("from TheThanhVien t where t.khachHang.id=:id", TheThanhVien.class)
+                    .setParameter("id", idKhachHang).setMaxResults(1).uniqueResult();
+            if (existing != null) throw new NghiepVuException("Khách hàng đã có thẻ thành viên.");
+            TheThanhVien card = new TheThanhVien();
+            card.setKhachHang(customer);
+            card.setMaQr(java.util.UUID.randomUUID().toString().replace("-", "").toUpperCase(java.util.Locale.ROOT));
+            card.setTrangThai(TheThanhVien.HOAT_DONG);
+            card.setSoDu(java.math.BigDecimal.ZERO);
+            card.setKichHoatLuc(java.time.LocalDateTime.now());
+            session.persist(card);
+            tx.commit();
+            return card;
+        } catch (NghiepVuException e) {
+            if (tx != null && tx.isActive()) tx.rollback();
+            throw e;
+        } catch (RuntimeException e) {
+            if (tx != null && tx.isActive()) tx.rollback();
+            throw new RuntimeException("Không thể tạo thẻ thành viên.", e);
+        }
+    }
+
+    /** status=LOCK locks an active card; status=ACTIVATE reopens only a temporary lock. */
+    public void capNhatTrangThaiThe(Long idKhachHang, String action) {
+        if (idKhachHang == null) throw new NghiepVuException("Thiếu ID khách hàng.");
+        Transaction tx = null;
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            tx = session.beginTransaction();
+            TheThanhVien card = session.createQuery("from TheThanhVien t where t.khachHang.id=:id", TheThanhVien.class)
+                    .setParameter("id", idKhachHang).setLockMode(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+                    .setMaxResults(1).uniqueResult();
+            if (card == null) throw new NghiepVuException("Khách hàng chưa có thẻ thành viên.");
+            if ("LOCK".equals(action)) {
+                if (!TheThanhVien.HOAT_DONG.equals(card.getTrangThai()) && !"HOAT_DONG".equalsIgnoreCase(card.getTrangThai()))
+                    throw new NghiepVuException("Thẻ hiện không ở trạng thái hoạt động.");
+                card.setTrangThai(TheThanhVien.NGUNG_HOAT_DONG);
+                card.setDongTheLuc(null); // null distinguishes temporary lock from canceled/refunded card
+            } else if ("ACTIVATE".equals(action)) {
+                if (!TheThanhVien.NGUNG_HOAT_DONG.equals(card.getTrangThai()) || card.getDongTheLuc() != null)
+                    throw new NghiepVuException("Chỉ có thể kích hoạt lại thẻ đang tạm khóa; thẻ đã hủy không thể mở lại.");
+                card.setTrangThai(TheThanhVien.HOAT_DONG);
+                card.setKichHoatLuc(java.time.LocalDateTime.now());
+            } else {
+                throw new NghiepVuException("Thao tác trạng thái thẻ không hợp lệ.");
+            }
+            tx.commit();
+        } catch (NghiepVuException e) {
+            if (tx != null && tx.isActive()) tx.rollback();
+            throw e;
+        } catch (RuntimeException e) {
+            if (tx != null && tx.isActive()) tx.rollback();
+            throw new RuntimeException("Không thể cập nhật trạng thái thẻ.", e);
+        }
+    }
+
     /** Hủy thẻ và chi trả số dư tại quầy; chỉ được gọi sau khi quản lý xác nhận. */
     public java.math.BigDecimal huyTheVaHoanSoDuBangTienMat(Long idKhachHang) {
         Transaction tx = null;

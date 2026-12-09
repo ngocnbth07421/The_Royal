@@ -98,8 +98,8 @@
                         <td><c:out value="${item.datPhong.maDatPhong}"/></td>
                         <td><c:out value="${item.datPhong.khachHang.hoTen}"/></td>
                         <td><c:out value="${item.datPhong.khachHang.soDienThoai}"/></td>
-                        <td><strong><c:out value="${item.dichVu.ma_dich_vu}"/></strong><br><span class="text-muted"><c:out value="${item.dichVu.ten_dich_vu}"/></span></td>
-                        <td><c:out value="${item.so_luong}"/></td>
+                        <td><c:out value="${item.dichVu.ten_dich_vu}"/></td>
+                        <td><fmt:formatNumber value="${item.so_luong}" maxFractionDigits="0" groupingUsed="true"/></td>
                         <td><fmt:formatNumber value="${item.thanh_tien}" groupingUsed="true"/> đ</td>
                         <td>− <fmt:formatNumber value="${item.tien_giam_gia}" groupingUsed="true"/> đ</td>
                         <td><fmt:formatNumber value="${item.thanh_tien - item.tien_giam_gia}" groupingUsed="true"/> đ</td>

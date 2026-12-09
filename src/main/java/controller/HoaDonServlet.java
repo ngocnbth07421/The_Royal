@@ -39,8 +39,11 @@ public class HoaDonServlet extends HttpServlet {
         try {
             req.setAttribute("datPhong", bookings.layChiTiet(id));
             var booking = (entity.DatPhong) req.getAttribute("datPhong");
+            var maRepo = new repository.MaGiamGiaRepository();
             if (booking != null && booking.getIdMaGiamGia() != null)
-                req.setAttribute("maGiamGiaApDung", new repository.MaGiamGiaRepository().findById(booking.getIdMaGiamGia()));
+                req.setAttribute("maGiamGiaApDung", maRepo.findById(booking.getIdMaGiamGia()));
+            else if (staff && booking != null)
+                req.setAttribute("suggestedInvoiceCoupons", maRepo.goiYMaChoHoaDon(id));
             req.setAttribute("hoaDon", invoices.lapHoaDon(id));
             req.setAttribute("dsThanhToan", payments.layTheoDatPhong(id));
             req.getRequestDispatcher("/quan-ly-thanh-toan/hoa-don.jsp").forward(req, resp);

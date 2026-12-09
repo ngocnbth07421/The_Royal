@@ -36,6 +36,11 @@
         <a href="${pageContext.request.contextPath}/dat-phong" class="nav-item ${activeMenu == 'dat-phong' or activeMenu == 'don' ? 'active' : ''}">
             <i class='bx bx-calendar-check'></i> <span>Đặt phòng &amp; Tra cứu</span>
         </a>
+        <c:if test="${roleCode == 'ADMIN' or roleCode == 'QUAN_LY'}">
+            <a href="${pageContext.request.contextPath}/quan-ly-khu-vuc" class="nav-item ${activeMenu == 'khu-vuc' ? 'active' : ''}">
+                <i class='bx bx-buildings'></i> <span>Quản lý khu vực</span>
+            </a>
+        </c:if>
         <a href="${pageContext.request.contextPath}/loai-phong" class="nav-item ${param.activeMenu == 'loai-phong' ? 'active' : ''}">
             <i class='bx bx-layer'></i> <span>Danh mục loại phòng</span>
         </a>

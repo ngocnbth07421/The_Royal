@@ -89,8 +89,12 @@ public class DichVuServlet extends HttpServlet {
             return;
         }
         req.setAttribute("dv", service);
-        req.setAttribute("listBookings", suDungDichVuRepository.getBookingOptions());
-        req.setAttribute("serviceCoupons", new repository.MaGiamGiaRepository().findCurrentlyUsableServiceCoupons());
+        var bookingOptions = suDungDichVuRepository.getBookingOptions();
+        req.setAttribute("listBookings", bookingOptions);
+        var couponRepo = new repository.MaGiamGiaRepository();
+        req.setAttribute("serviceCoupons", couponRepo.findCurrentlyUsableServiceCoupons());
+        req.setAttribute("bookingCouponHints", couponRepo.layThongTinMaDichVuTheoDon(
+                bookingOptions.stream().map(entity.DatPhong::getId).toList()));
         req.setAttribute("tieuDe", "Chi tiết dịch vụ");
         req.setAttribute("menu", "dich-vu");
         req.getRequestDispatcher("/quan-ly-dich-vu/service-detail.jsp").forward(req, resp);
@@ -106,7 +110,11 @@ public class DichVuServlet extends HttpServlet {
         req.setAttribute("bookingId", bookingId);
         req.setAttribute("roomId", roomId);
         req.setAttribute("activeServices", dichVuRepository.search(null, "Hoạt động"));
-        req.setAttribute("serviceCoupons", new repository.MaGiamGiaRepository().findCurrentlyUsableServiceCoupons());
+        var couponRepo = new repository.MaGiamGiaRepository();
+        req.setAttribute("serviceCoupons", couponRepo.findCurrentlyUsableServiceCoupons());
+        if (booking != null) {
+            req.setAttribute("bookingCouponHint", couponRepo.layThongTinMaDichVuTheoDon(java.util.List.of(booking.getId())).get(booking.getId()));
+        }
         req.setAttribute("tieuDe", "Thêm dịch vụ cho khách đang lưu trú");
         req.setAttribute("menu", "dich-vu");
         req.getRequestDispatcher("/quan-ly-dich-vu/booking-use.jsp").forward(req, resp);
@@ -471,9 +479,15 @@ public class DichVuServlet extends HttpServlet {
         entity.DatPhong booking;
         if ("true".equals(req.getParameter("roomMapReturn"))) {
             Long roomId = parseLong(req.getParameter("roomId"));
-            booking = bookingId == null
-                    ? bookings.layDonDangLuuTruTheoPhong(roomId)
-                    : bookings.layDonDangLuuTru(bookingId, roomId);
+            // Prefer validating the booking id submitted with the selected
+            // room, then recover by room if the map's cached id is stale.
+            booking = bookingId == null ? null : bookings.layDonDangLuuTru(bookingId, roomId);
+            if (booking == null && roomId != null)
+                booking = bookings.layDonDangLuuTruTheoPhong(roomId);
+            // If the browser omitted roomId but submitted a valid in-stay
+            // booking id, still allow the service to be attached to that order.
+            if (booking == null && bookingId != null)
+                booking = bookings.layDonDangLuuTru(bookingId, null);
             if (booking == null)
                 throw new IllegalArgumentException("Không tìm thấy đơn lưu trú còn hiệu lực cho phòng này. Hãy tải lại sơ đồ.");
             bookingId = booking.getId();

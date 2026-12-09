@@ -21,18 +21,26 @@
     </c:if>
 
     <div class="alert alert-info d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-        <span><strong>Trang tra cứu chỉ đọc.</strong> Thanh toán đơn phòng được tạo trong chi tiết đơn đặt phòng.</span>
-        <a class="btn btn-outline-primary btn-sm" href="${pageContext.request.contextPath}/khach-hang#the-thanh-vien">Nạp tiền thẻ hội viên</a>
+        <span><strong>Tra cứu giao dịch và lịch sử nạp thẻ.</strong> Có thể quét QR thẻ để lọc lịch sử giao dịch.</span>
+        <a class="btn btn-primary btn-sm" href="${pageContext.request.contextPath}/thanh-toan/nap-the"><i class="fa-solid fa-wallet"></i> Nạp tiền thẻ thành viên</a>
     </div>
 
     <!-- TÌM KIẾM -->
-    <form class="card shadow-sm mb-4" method="get" action="${pageContext.request.contextPath}/thanh-toan">
+    <form id="paymentFilterForm" class="card shadow-sm mb-4" method="get" action="${pageContext.request.contextPath}/thanh-toan">
         <div class="card-body row g-2 align-items-end">
-            <div class="col-md-4">
-                <label class="form-label fw-bold">Mã đặt phòng / mã QR thẻ</label>
-                <input type="text" class="form-control" name="tuKhoa" value="<c:out value='${tuKhoa}'/>" placeholder="VD: DP2026001 hoặc mã QR">
-            </div>
             <div class="col-md-3">
+                <label class="form-label fw-bold">Từ khóa</label>
+                <input type="text" class="form-control" name="tuKhoa" value="<c:out value='${tuKhoa}'/>" placeholder="Tên khách, mã đơn hoặc mã thẻ">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-bold" for="idTheLoc">ID thẻ / quét mã QR</label>
+                <div class="input-group"><input id="idTheLoc" type="text" class="form-control" name="idTheLoc" value="<c:out value='${idTheLoc}'/>" placeholder="ID hoặc QR"><button class="btn btn-outline-secondary" id="startQrScan" type="button" title="Quét QR"><i class="fa-solid fa-camera"></i></button></div>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-bold">ID đặt phòng</label>
+                <input type="number" min="1" class="form-control" name="idDatPhongLoc" value="<c:out value='${idDatPhongLoc}'/>" placeholder="ID đơn">
+            </div>
+            <div class="col-md-2">
                 <label class="form-label fw-bold">Phương thức</label>
                 <select class="form-select" name="phuongThucLoc">
                     <option value="">Tất cả</option>
@@ -41,7 +49,7 @@
                     <option value="Thẻ" ${phuongThucLoc == 'Thẻ' ? 'selected' : ''}>Thẻ</option>
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label class="form-label fw-bold">Trạng thái</label>
                 <select class="form-select" name="trangThaiLoc">
                     <option value="">Tất cả</option>
@@ -51,10 +59,11 @@
                     <option value="Đã hoàn" ${trangThaiLoc == 'Đã hoàn' ? 'selected' : ''}>Đã hoàn</option>
                 </select>
             </div>
-            <div class="col-md-2 text-end">
+            <div class="col-md-1 text-end">
                 <button type="submit" class="btn btn-primary w-100"><i class="fa-solid fa-search"></i> Lọc</button>
             </div>
         </div>
+        <div id="qrScanPanel" class="px-3 pb-3" hidden><video id="qrVideo" playsinline style="width:min(100%,380px);border-radius:12px;background:#222"></video><div id="qrScanMessage" class="small text-muted mt-2"></div><button class="btn btn-sm btn-outline-secondary mt-2" id="stopQrScan" type="button">Dừng camera</button></div>
     </form>
 
     <!-- BẢNG DANH SÁCH -->
@@ -71,7 +80,8 @@
                     <thead class="table-dark">
                     <tr>
                         <th>ID</th>
-                        <th>Mã đặt phòng</th>
+                        <th>ID thẻ / mã QR</th>
+                        <th>ID đặt phòng / mã</th>
                         <th>Phương thức</th>
                         <th>Số tiền</th>
                         <th>Trạng thái</th>
@@ -81,13 +91,8 @@
                     <c:forEach var="tt" items="${dsThanhToan}">
                         <tr>
                             <td>${tt.id}</td>
-                            <td class="fw-bold">
-                                <c:choose>
-                                    <c:when test="${not empty tt.datPhong}">${tt.datPhong.maDatPhong}</c:when>
-                                    <c:when test="${not empty tt.theThanhVien}">Thẻ ${tt.theThanhVien.maQr}</c:when>
-                                    <c:otherwise>—</c:otherwise>
-                                </c:choose>
-                            </td>
+                            <td class="fw-bold"><c:choose><c:when test="${not empty tt.theThanhVien}">#${tt.theThanhVien.id} · <c:out value="${tt.theThanhVien.maQr}"/></c:when><c:otherwise>—</c:otherwise></c:choose></td>
+                            <td class="fw-bold"><c:choose><c:when test="${not empty tt.datPhong}">#${tt.datPhong.id} · <c:out value="${tt.datPhong.maDatPhong}"/></c:when><c:otherwise>—</c:otherwise></c:choose></td>
                             <td>${tt.phuongThucThanhToan}</td>
                             <td class="text-danger fw-bold"><fmt:formatNumber value="${tt.tienThanhToan}" type="number"/> đ</td>
                             <td>
@@ -98,7 +103,7 @@
                         </tr>
                     </c:forEach>
                     <c:if test="${empty dsThanhToan}">
-                        <tr><td colspan="5" class="text-muted">Chưa có giao dịch thanh toán nào.</td></tr>
+                        <tr><td colspan="6" class="text-muted">Chưa có giao dịch thanh toán nào.</td></tr>
                     </c:if>
                     </tbody>
                 </table>
@@ -106,4 +111,6 @@
         </div>
     </div>
 </div>
+<script src="${pageContext.request.contextPath}/js/qr-scan.js?v=20261210-1"></script>
+<script>window.setupQrScan({inputId:'idTheLoc',buttonId:'startQrScan',panelId:'qrScanPanel',videoId:'qrVideo',messageId:'qrScanMessage',stopId:'stopQrScan',formId:'paymentFilterForm'});</script>
 <%@ include file="/layout/footer.jspf" %>

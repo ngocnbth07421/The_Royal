@@ -945,6 +945,8 @@
                                             </c:when>
                                         </c:choose>
 
+                                        <c:set var="stayBookingId" value="${inStayBookingByRoom[room.id]}" />
+                                        <c:set var="stayCouponHint" value="${stayBookingId != null ? inStayCouponHints[stayBookingId] : null}" />
                                         <!-- Thẻ phòng sang trọng, thông thoáng -->
                                         <div class="room-box ${stClass}"
                                              data-room-id="${room.id}"
@@ -955,7 +957,11 @@
                                              data-room-view="<c:out value='${room.ghiChu}'/>"
                                              data-room-price="${lpInfo != null ? lpInfo.giaMoiDem : 0}"
                                              data-room-status="${room.trangThai}"
-                                             data-room-booking-id="${inStayBookingByRoom[room.id]}"
+                                             data-room-booking-id="${stayBookingId}"
+                                             data-room-booking-code="<c:out value='${inStayBookingCodeByRoom[room.id]}'/>"
+                                             data-room-tier-percent="${stayCouponHint != null ? stayCouponHint.tierServicePercent : 0}"
+                                             data-room-base-total="${stayCouponHint != null ? stayCouponHint.baseOrderTotal : 0}"
+                                             data-room-eligible-coupons="${stayCouponHint != null ? stayCouponHint.eligibleCouponCodesJoined : ''}"
                                              data-room-hold-mine="${sessionHoldRoomIds[room.id] == true}"
                                              data-room-adult-capacity="${lpInfo != null ? lpInfo.loaiGiuong.sucChuaNguoiLon : 1}"
                                              data-room-floor="${entry.key}"
@@ -1175,9 +1181,14 @@
                             <select id="drawerServiceCoupon" class="form-select" name="maGiamGiaDichVu">
                                 <option value="">Không áp dụng mã</option>
                                 <c:forEach var="coupon" items="${drawerServiceCoupons}">
-                                    <option value="${coupon.maGiamGia}"><c:out value="${coupon.maGiamGia}"/> · còn <c:out value="${coupon.soLuotConDung}"/> lượt</option>
+                                    <option value="${coupon.maGiamGia}"
+                                            data-type="${coupon.loaiGiamGia}"
+                                            data-value="${coupon.giaTri}"
+                                            data-max="${coupon.giaTriToiDa != null ? coupon.giaTriToiDa : 0}"
+                                            data-min-order="${coupon.donHangToiThieu != null ? coupon.donHangToiThieu : 0}"><c:out value="${coupon.maGiamGia}"/> · <c:out value="${coupon.loaiGiamGia}"/> <fmt:formatNumber value="${coupon.giaTri}" groupingUsed="true"/><c:if test="${coupon.loaiGiamGia eq 'Phần trăm' or coupon.loaiGiamGia eq 'PHAN_TRAM'}">%</c:if><c:if test="${coupon.loaiGiamGia ne 'Phần trăm' and coupon.loaiGiamGia ne 'PHAN_TRAM'}"> ₫</c:if> · còn <c:out value="${coupon.soLuotConDung}"/> lượt</option>
                                 </c:forEach>
                             </select>
+                            <div id="drawerServiceCouponHint" style="font-size:11.5px;color:#5a6b62;margin-top:4px;"></div>
                         </div>
                         <div style="margin-bottom:10px;">
                             <label for="drawerServiceTime" style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Thời gian sử dụng</label>
@@ -1201,6 +1212,7 @@
     </aside>
 
     <script src="${pageContext.request.contextPath}/js/booking-occupants.js?v=20261203-2"></script>
+    <script src="${pageContext.request.contextPath}/js/coupon-suggest.js?v=20261210-1"></script>
     <!-- Script điều khiển Right Drawer & Tương tác -->
     <script>
         const drawerDateForm = document.getElementById('drawerAvailabilityForm');
@@ -1259,7 +1271,7 @@
                 heldCheckIn = heldCheckOut = null;
                 drawerSubmit.disabled = true;
                 drawerSubmit.style.opacity = '.6';
-                if (activeHeldRoomCard) {
+                if (activeHeldRoomCard && activeHeldRoomCard.dataset.canToggleReadyHoldVisual === 'true') {
                     activeHeldRoomCard.dataset.roomHoldMine = 'false';
                     activeHeldRoomCard.dataset.roomStatus = 'Sẵn sàng';
                     activeHeldRoomCard.classList.remove('st-reserved');
@@ -1306,8 +1318,10 @@
                 drawerSubmit.disabled = false;
                 drawerSubmit.style.opacity = '1';
                 document.getElementById('bookingFormSection').style.display = 'block';
-                document.getElementById('otherStatusSection').style.display = 'none';
-                if (activeHeldRoomCard) {
+                if (document.getElementById('bookingFormSection').dataset.keepOtherStatus !== 'true') {
+                    document.getElementById('otherStatusSection').style.display = 'none';
+                }
+                if (activeHeldRoomCard && activeHeldRoomCard.dataset.canToggleReadyHoldVisual === 'true') {
                     activeHeldRoomCard.dataset.roomHoldMine = 'true';
                     activeHeldRoomCard.dataset.roomStatus = 'Tạm giữ';
                     activeHeldRoomCard.classList.remove('st-ready');
@@ -1334,7 +1348,8 @@
             const roomId = heldRoomId;
             heldRoomId = null;
             heldCheckIn = heldCheckOut = null;
-            if (activeHeldRoomCard && activeHeldRoomCard.dataset.roomHoldMine === 'true') {
+            if (activeHeldRoomCard && activeHeldRoomCard.dataset.roomHoldMine === 'true'
+                    && activeHeldRoomCard.dataset.canToggleReadyHoldVisual === 'true') {
                 activeHeldRoomCard.dataset.roomHoldMine = 'false';
                 activeHeldRoomCard.dataset.roomStatus = 'Sẵn sàng';
                 activeHeldRoomCard.classList.remove('st-reserved');
@@ -1445,6 +1460,19 @@
             if (show) panel.scrollIntoView({behavior: 'smooth', block: 'nearest'});
         }
 
+        const refreshDrawerServiceCoupons = window.initServiceCouponSuggester?.({
+            selectEl: document.getElementById('drawerServiceCoupon'),
+            hintEl: document.getElementById('drawerServiceCouponHint'),
+            getContext: () => ({
+                subtotal: Number(document.getElementById('drawerServiceSubtotal')?.value || 0),
+                tierPercent: Number(activeHeldRoomCard?.dataset.roomTierPercent || 0),
+                baseOrderTotal: activeHeldRoomCard?.dataset.roomBookingId && activeHeldRoomCard?.dataset.roomBaseTotal !== ''
+                    ? Number(activeHeldRoomCard.dataset.roomBaseTotal) : null,
+                eligibleCodes: activeHeldRoomCard?.dataset.roomBookingId
+                    ? (activeHeldRoomCard.dataset.roomEligibleCoupons ?? '') : null
+            })
+        });
+
         function updateDrawerServiceSubtotal() {
             const select = document.getElementById('drawerServiceSelect');
             const quantity = document.getElementById('drawerServiceQuantity');
@@ -1453,6 +1481,7 @@
             const price = Number(select.selectedOptions[0]?.dataset.price || 0);
             const count = Math.max(1, Math.trunc(Number(quantity.value) || 1));
             subtotal.value = Math.round(price * count);
+            refreshDrawerServiceCoupons?.();
         }
         document.getElementById('drawerServiceSelect')?.addEventListener('change', updateDrawerServiceSubtotal);
         document.getElementById('drawerServiceQuantity')?.addEventListener('input', updateDrawerServiceSubtotal);
@@ -1518,16 +1547,18 @@
             const otherMsg = document.getElementById('otherStatusMsg');
             const actionBtns = document.getElementById('statusActionButtons');
             bookingSection.dataset.roomId = '';
+            bookingSection.dataset.keepOtherStatus = '';
             const drawerServiceAction = document.getElementById('drawerServiceAction');
             drawerServiceAction.style.display = 'none';
             document.getElementById('drawerServiceFormPanel').style.display = 'none';
             document.getElementById('drawerServiceBookingId').value = room.dataset.roomBookingId || '';
             document.getElementById('drawerServiceRoomId').value = id;
-            document.getElementById('drawerServiceBookingPreview').value = room.dataset.roomBookingId
-                ? 'Đơn đang lưu trú #' + room.dataset.roomBookingId
+            document.getElementById('drawerServiceBookingPreview').value = room.dataset.roomBookingCode
+                ? room.dataset.roomBookingCode
                 : 'Tự động theo đơn lưu trú của phòng';
             document.getElementById('drawerServiceSelect').value = '';
             document.getElementById('drawerServiceQuantity').value = '1';
+            document.getElementById('drawerServiceCoupon').value = '';
             updateDrawerServiceSubtotal();
             toggleDrawerServiceForm(false);
 
@@ -1536,6 +1567,7 @@
             const isHeldRoom = ['GIU_CHO', 'DAT_TRUOC', 'TAM_GIU'].includes(roomState);
             const isDateCheckRoom = isHeldRoom || isOccupiedRoom || ['CAN_DON', 'CHO_DON', 'CHO_DON_DEP'].includes(roomState);
             const isMyTemporaryHold = isHeldRoom && room.dataset.roomHoldMine === 'true';
+            room.dataset.canToggleReadyHoldVisual = (isReadyRoom || isMyTemporaryHold) ? 'true' : 'false';
             if (isMyTemporaryHold && roomMap.dataset.canQuickBook === 'true' && room.dataset.roomTypeId) {
                 badgeEl.innerHTML = '<span class="badge" style="background:#f3e5f5;color:#8e24aa;padding:4px 10px;border-radius:12px;font-weight:700;"><i class="bx bx-time-five"></i> Giữ chỗ (đang tạm giữ)</span>';
                 bookingSection.style.display = 'block';
@@ -1562,18 +1594,21 @@
                     actionBtns.replaceChildren();
                 }
             } else if (isDateCheckRoom && roomMap.dataset.canQuickBook === 'true') {
-                badgeEl.innerHTML = '<span class="badge" style="background:#fff8e1;color:#8a6100;padding:4px 10px;border-radius:12px;font-weight:700;">' + (status || 'Đang có trạng thái vận hành') + '</span>';
+                badgeEl.innerHTML = isOccupiedRoom
+                    ? '<span class="badge" style="background:#e3f2fd;color:#1565c0;padding:4px 10px;border-radius:12px;font-weight:700;">Khách đang lưu trú</span>'
+                    : '<span class="badge" style="background:#fff8e1;color:#8a6100;padding:4px 10px;border-radius:12px;font-weight:700;">' + (status || 'Đang có trạng thái vận hành') + '</span>';
                 if (!room.dataset.roomTypeId) {
                     bookingSection.style.display = 'none';
                     otherSection.style.display = 'block';
                     otherMsg.textContent = 'Phòng chưa được phân loại nên chưa thể tạo đặt phòng. Vui lòng gán loại phòng trước.';
                     actionBtns.replaceChildren();
                 } else {
-                    bookingSection.style.display = isOccupiedRoom ? 'none' : 'block';
-                    bookingSection.dataset.roomId = isOccupiedRoom ? '' : id;
+                    bookingSection.style.display = 'block';
+                    bookingSection.dataset.roomId = id;
+                    bookingSection.dataset.keepOtherStatus = 'true';
                     otherSection.style.display = 'block';
                     otherMsg.textContent = isOccupiedRoom
-                        ? 'Phòng đang có khách lưu trú. Bạn có thể thêm dịch vụ cho đơn hiện tại hoặc thực hiện trả phòng.'
+                        ? 'Phòng đang có khách lưu trú. Bạn có thể thêm dịch vụ, trả phòng, hoặc chọn ngày nhận/trả để đặt trước nếu khoảng thời gian đó còn trống.'
                         : 'Phòng hiện đang ' + (status || 'được sử dụng') + '. Chọn ngày nhận và trả phòng; nếu khoảng thời gian không trùng đơn khác và đủ thời gian dọn, hệ thống sẽ cho đặt.';
                     if (isHeldRoom && roomState !== 'TAM_GIU') {
                         actionBtns.innerHTML = `
@@ -1688,7 +1723,8 @@
             holdRequestSequence++;
             releaseDrawerRoomHold();
             document.getElementById('bookingFormSection').dataset.roomId = '';
-            if (!heldRoomId && activeHeldRoomCard && activeHeldRoomCard.dataset.roomHoldMine === 'true') {
+            if (!heldRoomId && activeHeldRoomCard && activeHeldRoomCard.dataset.roomHoldMine === 'true'
+                    && activeHeldRoomCard.dataset.canToggleReadyHoldVisual === 'true') {
                 activeHeldRoomCard.dataset.roomHoldMine = 'false';
                 activeHeldRoomCard.dataset.roomStatus = 'Sẵn sàng';
                 activeHeldRoomCard.classList.remove('st-reserved');

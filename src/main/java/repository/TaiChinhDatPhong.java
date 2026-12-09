@@ -4,9 +4,12 @@ import entity.DatPhong;
 import org.hibernate.Session;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 /** Keeps the booking's financial snapshot aligned with successful payments and used services. */
 public final class TaiChinhDatPhong {
+    private static final List<String> PAID_STATUSES = List.of("Thành công", "THANH_CONG");
+
     private TaiChinhDatPhong() { }
 
     public static void dongBo(Session session, Long idDatPhong) {
@@ -15,8 +18,11 @@ public final class TaiChinhDatPhong {
 
         BigDecimal paid = session.createQuery("""
                         select coalesce(sum(t.tienThanhToan), 0) from ThanhToan t
-                        where t.datPhong.id = :id and t.trangThai in ('Thành công', 'THANH_CONG')
-                        """, BigDecimal.class).setParameter("id", idDatPhong).getSingleResult();
+                        where t.datPhong.id = :id and t.trangThai in :paidStatuses
+                        """, BigDecimal.class)
+                .setParameter("id", idDatPhong)
+                .setParameter("paidStatuses", PAID_STATUSES)
+                .getSingleResult();
         BigDecimal services = session.createQuery("""
                         select coalesce(sum(sd.thanh_tien - coalesce(sd.tien_giam_gia, 0)), 0)
                         from SuDungDichVu sd where sd.datPhong.id = :id

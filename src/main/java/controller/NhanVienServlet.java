@@ -11,6 +11,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import repository.NguoiDungRepository;
 import repository.NhanVienRepository;
 import repository.VaiTroRepository;
+import util.FlashMessage;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -24,7 +25,8 @@ import java.util.*;
         "/quan-ly-nhan-vien/delete",
         "/quan-ly-nhan-vien/view-update",
         "/quan-ly-nhan-vien/update",
-        "/quan-ly-nhan-vien/add"
+        "/quan-ly-nhan-vien/add",
+        "/quan-ly-nhan-vien/cleanup-orphan-accounts"
 })
 public class NhanVienServlet extends HttpServlet {
     private final NhanVienRepository nhanVienRepository = new NhanVienRepository();
@@ -37,6 +39,7 @@ public class NhanVienServlet extends HttpServlet {
         req.setCharacterEncoding("UTF-8");
         resp.setCharacterEncoding("UTF-8");
         if (!coQuyenQuanLy(req, resp)) return;
+        FlashMessage.nap(req);
 
         String uri = req.getRequestURI();
         if (uri.contains("view-update")) {
@@ -192,6 +195,14 @@ public class NhanVienServlet extends HttpServlet {
             add(req, resp);
         } else if (uri.contains("update")) {
             update(req, resp);
+        } else if (uri.contains("cleanup-orphan-accounts")) {
+            if (!"ADMIN".equalsIgnoreCase(maVaiTroHienTai(req))) {
+                resp.sendError(HttpServletResponse.SC_FORBIDDEN);
+                return;
+            }
+            int cleaned = nhanVienRepository.cleanOrphanStaffAccounts();
+            FlashMessage.thanhCong(req, "Đã dọn " + cleaned + " tài khoản nhân viên mồ côi; tài khoản khách và quản trị viên được giữ nguyên.");
+            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view");
         }
     }
 
@@ -337,9 +348,17 @@ public class NhanVienServlet extends HttpServlet {
         nv.setLuongCoBan(parseBigDecimal(luongCoBanStr, nv.getLuongCoBan()));
         nv.setPhuCap(parseBigDecimal(phuCapStr, nv.getPhuCap()));
         nv.setKhauTru(parseBigDecimal(khauTruStr, nv.getKhauTru()));
-        nhanVienRepository.updateWithAccount(nv, email, trangThai);
-
-        resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view?success=update");
+        try {
+            nhanVienRepository.updateWithAccount(nv, email, trangThai);
+            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view?success=update");
+        } catch (NghiepVuException e) {
+            FlashMessage.loi(req, e.getMessage());
+            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view-update?id=" + id);
+        } catch (RuntimeException e) {
+            log("Không thể cập nhật hồ sơ nhân viên " + id, e);
+            FlashMessage.loi(req, "Không thể cập nhật nhân viên lúc này. Vui lòng thử lại.");
+            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view-update?id=" + id);
+        }
     }
 
     private BigDecimal parseBigDecimal(String val, BigDecimal defaultVal) {

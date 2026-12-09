@@ -1,5 +1,6 @@
 package repository;
 
+import controller.NghiepVuException;
 import entity.NhanVien;
 import entity.NguoiDung;
 import entity.VaiTro;
@@ -125,40 +126,51 @@ public class NhanVienRepository {
     }
 
     private void updateEmployee(NhanVien nhanVien, String email, String status, boolean updateAccount) {
-        Transaction tx = null;
         try (Session session = getSession()) {
-            tx = session.beginTransaction();
-            NhanVien managed = session.find(NhanVien.class, nhanVien.getIdNhanVien());
-            if (managed == null) throw new IllegalArgumentException("Không tìm thấy nhân viên cần cập nhật.");
+            Transaction tx = session.beginTransaction();
+            try {
+                NhanVien managed = session.createQuery(
+                                "SELECT nv FROM NhanVien nv LEFT JOIN FETCH nv.nguoiDung WHERE nv.idNhanVien=:id",
+                                NhanVien.class)
+                        .setParameter("id", nhanVien.getIdNhanVien()).uniqueResult();
+                if (managed == null) throw new NghiepVuException("Không tìm thấy nhân viên cần cập nhật.");
 
-            managed.setMaNhanVien(nhanVien.getMaNhanVien());
-            managed.setHoTen(nhanVien.getHoTen());
-            managed.setSoDienThoai(nhanVien.getSoDienThoai());
-            managed.setNgayVaoLam(nhanVien.getNgayVaoLam());
-            managed.setLuongCoBan(nhanVien.getLuongCoBan());
-            managed.setPhuCap(nhanVien.getPhuCap());
-            managed.setKhauTru(nhanVien.getKhauTru());
-            Long roleId = nhanVien.getIdVaiTro();
-            if (roleId != null) managed.setVaiTro(session.getReference(VaiTro.class, roleId));
-            if (updateAccount && managed.getNguoiDung() != null) {
-                NguoiDung account = managed.getNguoiDung();
-                if (email != null && !email.isBlank()) {
-                    Long duplicateCount = session.createQuery(
-                                    "SELECT COUNT(u.idNguoiDung) FROM NguoiDung u WHERE LOWER(u.email) = :email AND u.idNguoiDung <> :id",
-                                    Long.class)
-                            .setParameter("email", email.trim().toLowerCase())
-                            .setParameter("id", account.getIdNguoiDung())
-                            .getSingleResult();
-                    if (duplicateCount > 0) throw new IllegalArgumentException("Email này đã được tài khoản khác sử dụng.");
-                    account.setEmail(email.trim().toLowerCase());
+                managed.setMaNhanVien(nhanVien.getMaNhanVien());
+                managed.setHoTen(nhanVien.getHoTen());
+                managed.setSoDienThoai(nhanVien.getSoDienThoai());
+                managed.setNgayVaoLam(nhanVien.getNgayVaoLam());
+                managed.setLuongCoBan(nhanVien.getLuongCoBan());
+                managed.setPhuCap(nhanVien.getPhuCap());
+                managed.setKhauTru(nhanVien.getKhauTru());
+                Long roleId = nhanVien.getIdVaiTro();
+                if (roleId != null) managed.setVaiTro(session.getReference(VaiTro.class, roleId));
+                if (updateAccount && managed.getNguoiDung() != null) {
+                    NguoiDung account = managed.getNguoiDung();
+                    if (email != null && !email.isBlank()) {
+                        String normalizedEmail = email.trim().toLowerCase(java.util.Locale.ROOT);
+                        if (normalizedEmail.length() > 150 || !normalizedEmail.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"))
+                            throw new NghiepVuException("Email không hợp lệ hoặc vượt quá 150 ký tự.");
+                        Long duplicateCount = session.createQuery(
+                                        "SELECT COUNT(u.idNguoiDung) FROM NguoiDung u WHERE LOWER(u.email) = :email AND u.idNguoiDung <> :id",
+                                        Long.class)
+                                .setParameter("email", normalizedEmail)
+                                .setParameter("id", account.getIdNguoiDung())
+                                .getSingleResult();
+                        if (duplicateCount > 0) throw new NghiepVuException("Email này đã được tài khoản khác sử dụng.");
+                        account.setEmail(normalizedEmail);
+                    }
+                    if (roleId != null) account.setVaiTro(session.getReference(VaiTro.class, roleId));
+                    if (status != null && !status.isBlank()) account.setTrangThai(status);
                 }
-                if (roleId != null) account.setVaiTro(session.getReference(VaiTro.class, roleId));
-                account.setTrangThai(status);
+                tx.commit();
+            } catch (RuntimeException e) {
+                if (tx.isActive()) {
+                    try { tx.rollback(); }
+                    catch (RuntimeException rollbackError) { e.addSuppressed(rollbackError); }
+                }
+                if (e instanceof NghiepVuException) throw e;
+                throw new NghiepVuException("Không thể lưu hồ sơ nhân viên. Vui lòng kiểm tra dữ liệu và thử lại.", e);
             }
-            tx.commit();
-        } catch (RuntimeException e) {
-            if (tx != null && tx.isActive()) tx.rollback();
-            throw e;
         }
     }
 
@@ -177,9 +189,41 @@ public class NhanVienRepository {
             if (employee != null) {
                 NguoiDung account = employee.getNguoiDung();
                 session.remove(employee);
-                if (account != null) session.remove(account);
+                // Keep the login row until it is proven to be an orphan. It may also
+                // be referenced by a customer profile or another employee record.
+                session.flush();
+                if (account != null) {
+                    Long employeeRefs = session.createQuery(
+                                    "select count(nv.idNhanVien) from NhanVien nv where nv.nguoiDung.idNguoiDung=:id", Long.class)
+                            .setParameter("id", account.getIdNguoiDung()).getSingleResult();
+                    Long customerRefs = session.createQuery(
+                                    "select count(k.id) from KhachHang k where k.nguoiDung.idNguoiDung=:id", Long.class)
+                            .setParameter("id", account.getIdNguoiDung()).getSingleResult();
+                    if (employeeRefs == 0 && customerRefs == 0) session.remove(account);
+                }
             }
             tx.commit();
+        } catch (RuntimeException e) {
+            if (tx != null && tx.isActive()) tx.rollback();
+            throw e;
+        }
+    }
+
+    /** Deletes only unreferenced login accounts belonging to staff roles. */
+    public int cleanOrphanStaffAccounts() {
+        Transaction tx = null;
+        try (Session session = getSession()) {
+            tx = session.beginTransaction();
+            List<NguoiDung> orphans = session.createQuery("""
+                    select nd from NguoiDung nd
+                    join fetch nd.vaiTro vt
+                    where vt.maVaiTro in ('LE_TAN', 'BUONG_PHONG', 'KE_TOAN')
+                      and nd.nhanVien is null and nd.khachHang is null
+                    """, NguoiDung.class).list();
+            for (NguoiDung account : orphans) session.remove(account);
+            session.flush();
+            tx.commit();
+            return orphans.size();
         } catch (RuntimeException e) {
             if (tx != null && tx.isActive()) tx.rollback();
             throw e;
