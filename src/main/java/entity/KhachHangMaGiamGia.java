@@ -3,6 +3,7 @@ package entity;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 @Entity
 @Table(name = "khach_hang_ma_giam_gia",
@@ -38,6 +39,9 @@ public class KhachHangMaGiamGia {
     public MaGiamGia getMaGiamGia() { return maGiamGia; }
     public void setMaGiamGia(MaGiamGia maGiamGia) { this.maGiamGia = maGiamGia; }
     public LocalDateTime getThoiGianCap() { return thoiGianCap; }
+    public String getNgayCapHienThi() {
+        return thoiGianCap == null ? "—" : thoiGianCap.format(DateTimeFormatter.ofPattern("dd/MM/yy"));
+    }
     public void setThoiGianCap(LocalDateTime thoiGianCap) { this.thoiGianCap = thoiGianCap; }
     public String getTrangThai() { return trangThai; }
     public void setTrangThai(String trangThai) { this.trangThai = trangThai; }

@@ -350,7 +350,7 @@
                                         </span>
                                     </td>
                                     <td style="padding: 12px 16px; font-size: 13px; color: #6b7a70;">
-                                        <fmt:formatDate value="${nv.ngayVaoLam}" pattern="dd/MM/yyyy"/>
+                                        <fmt:formatDate value="${nv.ngayVaoLam}" pattern="dd/MM/yy"/>
                                     </td>
                                     <td style="padding: 12px 16px; font-size: 13px; color: #3d4a41;">
                                         <fmt:formatNumber value="${nv.luongCoBan}" type="currency" currencySymbol="₫" maxFractionDigits="0"/>

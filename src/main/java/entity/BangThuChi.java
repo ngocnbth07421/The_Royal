@@ -47,6 +47,6 @@ public class BangThuChi {
 
     @Transient
     public String getThoiGianHienThi() {
-        return thoiGian == null ? "" : thoiGian.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+        return thoiGian == null ? "" : thoiGian.format(DateTimeFormatter.ofPattern("dd/MM/yy HH:mm"));
     }
 }

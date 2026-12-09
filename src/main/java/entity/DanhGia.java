@@ -40,7 +40,7 @@ public class DanhGia {
 
     @Transient
     public String getNgayDanhGiaHienThi() {
-        return thoiGianDanhGia == null ? "" : thoiGianDanhGia.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        return thoiGianDanhGia == null ? "" : thoiGianDanhGia.format(DateTimeFormatter.ofPattern("dd/MM/yy"));
     }
 
     public Phong getPhong() { return phong; }

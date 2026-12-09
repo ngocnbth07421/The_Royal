@@ -212,15 +212,20 @@ IF OBJECT_ID(N'dbo.ma_giam_gia', N'U') IS NULL
 BEGIN
 CREATE TABLE ma_giam_gia (
                              id_ma_giam_gia  BIGINT        IDENTITY(1,1) PRIMARY KEY,
-                             id_hang_thanh_vien BIGINT    NOT NULL REFERENCES hang_thanh_vien(id_hang_thanh_vien),
+                             id_hang_thanh_vien BIGINT    NULL REFERENCES hang_thanh_vien(id_hang_thanh_vien),
                              ma_giam_gia     VARCHAR(30)   NOT NULL UNIQUE,
                              loai_giam_gia   NVARCHAR(20)  NOT NULL CHECK (loai_giam_gia IN (N'Phần trăm', N'Số tiền', 'PHAN_TRAM', 'SO_TIEN')),
                              gia_tri         NUMERIC(14,2) NOT NULL CHECK (gia_tri > 0),
                              bat_dau_luc     DATETIME2     NOT NULL,
                              ket_thuc_luc    DATETIME2     NOT NULL,
                              so_luot_con_dung INT          NOT NULL DEFAULT 0 CHECK (so_luot_con_dung >= 0),
+                             so_luong INT NOT NULL CONSTRAINT DF_ma_giam_gia_so_luong DEFAULT 0,
+                             don_hang_toi_thieu NUMERIC(14,0) NOT NULL CONSTRAINT DF_ma_giam_gia_don_toi_thieu DEFAULT 0,
+                             gia_tri_toi_da NUMERIC(14,0) NULL,
+                             pham_vi_ap_dung NVARCHAR(20) NOT NULL CONSTRAINT DF_ma_giam_gia_pham_vi DEFAULT N'TIEN_PHONG',
                              yeu_cau_tai_khoan_moi BIT NOT NULL DEFAULT 0,
                              chi_danh_cho_khach_duoc_cap BIT NOT NULL DEFAULT 0,
+                             chi_danh_cho_khach_chua_co_hang BIT NOT NULL DEFAULT 0,
                              trang_thai      NVARCHAR(20)  NOT NULL DEFAULT N'Hoạt động'
                                  CHECK (trang_thai IN (N'Hoạt động', N'Ngưng', 'HOAT_DONG', 'NGUNG')),
                              CHECK (ket_thuc_luc > bat_dau_luc)
@@ -516,8 +521,7 @@ END;
 IF OBJECT_ID(N'dbo.thanh_toan', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.thanh_toan', N'id_dat_phong') IS NOT NULL
     ALTER TABLE dbo.thanh_toan ALTER COLUMN id_dat_phong BIGINT NULL;
 
--- Chi tiết hóa đơn được tổng hợp từ dat_phong và thanh_toan, không lưu bảng riêng.
-IF OBJECT_ID(N'dbo.hoa_don', N'U') IS NOT NULL DROP TABLE dbo.hoa_don;
+-- Bảng hóa đơn cũ được giữ nguyên để bảo toàn dữ liệu; ứng dụng hiện tại tổng hợp hóa đơn từ đơn và giao dịch.
 
 -- Luu thoi diem ghi nhan giao dich de tong hop doanh thu theo ngay/thang/quy/nam.
 IF COL_LENGTH('dbo.thanh_toan','thoi_gian_thanh_toan') IS NULL
@@ -636,9 +640,7 @@ IF NOT EXISTS (SELECT 1 FROM dbo.danh_muc_chi WHERE ten_danh_muc=N'Doanh thu kh�
     INSERT INTO dbo.danh_muc_chi(ten_danh_muc,loai_chi_phi,so_tien,ghi_chu)
     VALUES (N'Doanh thu khác',N'Khác',0,N'Danh mục ghi nhận các khoản thu khác.');
 
--- Bỏ mô hình quỹ riêng; các khoản thu chi được lưu trực tiếp trong bang_thu_chi.
-IF OBJECT_ID(N'dbo.giao_dich_quy', N'U') IS NOT NULL DROP TABLE dbo.giao_dich_quy;
-IF OBJECT_ID(N'dbo.tai_khoan_tai_chinh', N'U') IS NOT NULL DROP TABLE dbo.tai_khoan_tai_chinh;
+-- Các bảng quỹ cũ được giữ lại để bảo toàn dữ liệu; ứng dụng hiện tại không sử dụng chúng.
 
 -- =====================================================================
 -- MIGRATION: CAP NHAT SCHEMA CU MA KHONG XOA DU LIEU
@@ -909,13 +911,11 @@ BEGIN
 END;
 
 IF COL_LENGTH('dbo.ma_giam_gia','id_hang_thanh_vien') IS NULL ALTER TABLE dbo.ma_giam_gia ADD id_hang_thanh_vien BIGINT NULL;
-IF EXISTS (SELECT 1 FROM dbo.ma_giam_gia) AND NOT EXISTS (SELECT 1 FROM dbo.hang_thanh_vien)
-    THROW 51001, 'Cannot link existing coupons because the membership-tier table is empty.', 1;
-IF EXISTS (SELECT 1 FROM dbo.hang_thanh_vien)
-    UPDATE mg SET id_hang_thanh_vien=COALESCE(mg.id_hang_thanh_vien,h.id_hang_thanh_vien)
-    FROM dbo.ma_giam_gia mg CROSS APPLY
-        (SELECT TOP(1) id_hang_thanh_vien FROM dbo.hang_thanh_vien ORDER BY so_dem_toi_thieu) h;
-ALTER TABLE dbo.ma_giam_gia ALTER COLUMN id_hang_thanh_vien BIGINT NOT NULL;
+IF EXISTS (
+    SELECT 1 FROM sys.columns
+    WHERE object_id=OBJECT_ID('dbo.ma_giam_gia') AND name='id_hang_thanh_vien' AND is_nullable=0
+)
+    ALTER TABLE dbo.ma_giam_gia ALTER COLUMN id_hang_thanh_vien BIGINT NULL;
 IF NOT EXISTS (
     SELECT 1 FROM sys.foreign_key_columns fkc
     JOIN sys.columns c ON c.object_id=fkc.parent_object_id AND c.column_id=fkc.parent_column_id
@@ -926,7 +926,46 @@ IF NOT EXISTS (
 IF COL_LENGTH('dbo.ma_giam_gia','yeu_cau_tai_khoan_moi') IS NULL
     ALTER TABLE dbo.ma_giam_gia ADD yeu_cau_tai_khoan_moi BIT NOT NULL CONSTRAINT DF_ma_giam_gia_tai_khoan_moi DEFAULT 0;
 IF COL_LENGTH('dbo.ma_giam_gia','chi_danh_cho_khach_duoc_cap') IS NULL
-    ALTER TABLE dbo.ma_giam_gia ADD chi_danh_cho_khach_duoc_cap BIT NOT NULL CONSTRAINT DF_ma_giam_gia_chi_danh DEFAULT 0;
+    ALTER TABLE dbo.ma_giam_gia ADD chi_danh_cho_khach_duoc_cap BIT NOT NULL CONSTRAINT DF_ma_giam_gia_chi_danh DEFAULT 1;
+IF COL_LENGTH('dbo.ma_giam_gia','chi_danh_cho_khach_chua_co_hang') IS NULL
+    ALTER TABLE dbo.ma_giam_gia ADD chi_danh_cho_khach_chua_co_hang BIT NOT NULL CONSTRAINT DF_ma_giam_gia_chua_co_hang DEFAULT 0;
+IF COL_LENGTH('dbo.ma_giam_gia','so_luong') IS NULL
+BEGIN
+    IF COL_LENGTH('dbo.ma_giam_gia','so_luot_ban_dau') IS NOT NULL
+        EXEC sys.sp_rename N'dbo.ma_giam_gia.so_luot_ban_dau', N'so_luong', N'COLUMN';
+    ELSE
+        ALTER TABLE dbo.ma_giam_gia ADD so_luong INT NOT NULL CONSTRAINT DF_ma_giam_gia_so_luong DEFAULT 0;
+END;
+IF COL_LENGTH('dbo.ma_giam_gia','so_luot_ban_dau') IS NOT NULL
+    EXEC sys.sp_executesql N'UPDATE dbo.ma_giam_gia SET so_luong=so_luot_ban_dau WHERE so_luong=0 AND so_luot_ban_dau>0;';
+IF COL_LENGTH('dbo.ma_giam_gia','don_hang_toi_thieu') IS NULL
+    ALTER TABLE dbo.ma_giam_gia ADD don_hang_toi_thieu NUMERIC(14,0) NOT NULL CONSTRAINT DF_ma_giam_gia_don_toi_thieu DEFAULT 0;
+IF COL_LENGTH('dbo.ma_giam_gia','gia_tri_toi_da') IS NULL
+    ALTER TABLE dbo.ma_giam_gia ADD gia_tri_toi_da NUMERIC(14,0) NULL;
+IF COL_LENGTH('dbo.ma_giam_gia','pham_vi_ap_dung') IS NULL
+    ALTER TABLE dbo.ma_giam_gia ADD pham_vi_ap_dung NVARCHAR(20) NOT NULL CONSTRAINT DF_ma_giam_gia_pham_vi DEFAULT N'TIEN_PHONG';
+-- Legacy coupons did not store the original quota. Backfill it once from
+-- remaining quota plus known redemptions; new coupons always use the entered quota.
+EXEC sys.sp_executesql N'
+    UPDATE mg
+    SET so_luong = mg.so_luot_con_dung +
+        CASE WHEN usedCount.so_luot_da_dung > bookingCount.so_luot_da_dung
+             THEN usedCount.so_luot_da_dung ELSE bookingCount.so_luot_da_dung END
+    FROM dbo.ma_giam_gia mg
+    OUTER APPLY (
+        SELECT COUNT(*) AS so_luot_da_dung
+        FROM dbo.khach_hang_ma_giam_gia g
+        WHERE g.id_ma_giam_gia=mg.id_ma_giam_gia AND g.trang_thai=''DA_SU_DUNG''
+    ) usedCount
+    OUTER APPLY (
+        SELECT COUNT(*) AS so_luot_da_dung
+        FROM dbo.dat_phong dp
+        WHERE dp.id_ma_giam_gia=mg.id_ma_giam_gia
+    ) bookingCount
+    WHERE (mg.so_luong=0
+           OR (mg.so_luong=mg.so_luot_con_dung
+               AND (usedCount.so_luot_da_dung>0 OR bookingCount.so_luot_da_dung>0)))
+      AND (mg.so_luot_con_dung>0 OR usedCount.so_luot_da_dung>0 OR bookingCount.so_luot_da_dung>0);';
 
 IF OBJECT_ID('dbo.khach_hang_ma_giam_gia','U') IS NULL
 BEGIN
@@ -939,6 +978,86 @@ BEGIN
             CHECK (trang_thai IN ('CHO_SU_DUNG','DA_SU_DUNG','THU_HOI')),
         CONSTRAINT UQ_khach_hang_ma_giam_gia UNIQUE(id_khach_hang,id_ma_giam_gia)
     );
+END;
+
+-- One-time cleanup requested for the existing coupon test data.
+-- Keep this guarded so coupons created later through the website survive reruns.
+IF NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'TheRoyal_ClearExistingCoupons_20261209')
+BEGIN
+    DECLARE @existingCouponIds TABLE (id_ma_giam_gia BIGINT PRIMARY KEY);
+    INSERT INTO @existingCouponIds(id_ma_giam_gia)
+    SELECT id_ma_giam_gia FROM dbo.ma_giam_gia;
+
+    UPDATE dbo.dat_phong SET id_ma_giam_gia=NULL
+    WHERE id_ma_giam_gia IN (SELECT id_ma_giam_gia FROM @existingCouponIds);
+    DELETE dbo.khach_hang_ma_giam_gia
+    WHERE id_ma_giam_gia IN (SELECT id_ma_giam_gia FROM @existingCouponIds);
+    DELETE dbo.ma_giam_gia
+    WHERE id_ma_giam_gia IN (SELECT id_ma_giam_gia FROM @existingCouponIds);
+
+    EXEC sys.sp_addextendedproperty
+        @name=N'TheRoyal_ClearExistingCoupons_20261209',
+        @value=N'Existing coupons and grants cleared once on 2026-12-09.';
+END;
+
+-- Remove the old built-in demonstration coupons once. Keep future web-created
+-- coupons (even if they reuse one of these codes) when this script is rerun.
+IF NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'TheRoyal_CouponSeedCleanup_20261208')
+BEGIN
+    DECLARE @couponSeedIds TABLE (id_ma_giam_gia BIGINT PRIMARY KEY);
+    INSERT INTO @couponSeedIds(id_ma_giam_gia)
+    SELECT id_ma_giam_gia FROM dbo.ma_giam_gia
+    WHERE ma_giam_gia IN ('WELCOME10','SUMMER20','LOYAL500K','NEWYR25','FLASH15',
+                          'VIP1M','BDAY30','CORP10','EARLYBIRD','WEEKEND12');
+
+    UPDATE dbo.dat_phong SET id_ma_giam_gia=NULL
+    WHERE id_ma_giam_gia IN (SELECT id_ma_giam_gia FROM @couponSeedIds);
+    DELETE dbo.khach_hang_ma_giam_gia
+    WHERE id_ma_giam_gia IN (SELECT id_ma_giam_gia FROM @couponSeedIds);
+    DELETE dbo.ma_giam_gia
+    WHERE id_ma_giam_gia IN (SELECT id_ma_giam_gia FROM @couponSeedIds);
+
+    EXEC sys.sp_addextendedproperty
+        @name=N'TheRoyal_CouponSeedCleanup_20261208',
+        @value=N'Old built-in demonstration coupons removed once.';
+END;
+
+-- Remove the two temporary coupons shown during the December 2026 setup once.
+IF NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'TheRoyal_RemoveWeekendTestCoupons_20261208')
+BEGIN
+    DECLARE @weekendTestCouponIds TABLE (id_ma_giam_gia BIGINT PRIMARY KEY);
+    INSERT INTO @weekendTestCouponIds(id_ma_giam_gia)
+    SELECT id_ma_giam_gia FROM dbo.ma_giam_gia WHERE ma_giam_gia IN ('WEEKEND13','WEEKEND14');
+
+    UPDATE dbo.dat_phong SET id_ma_giam_gia=NULL
+    WHERE id_ma_giam_gia IN (SELECT id_ma_giam_gia FROM @weekendTestCouponIds);
+    DELETE dbo.khach_hang_ma_giam_gia
+    WHERE id_ma_giam_gia IN (SELECT id_ma_giam_gia FROM @weekendTestCouponIds);
+    DELETE dbo.ma_giam_gia
+    WHERE id_ma_giam_gia IN (SELECT id_ma_giam_gia FROM @weekendTestCouponIds);
+
+    EXEC sys.sp_addextendedproperty
+        @name=N'TheRoyal_RemoveWeekendTestCoupons_20261208',
+        @value=N'Temporary WEEKEND13 and WEEKEND14 coupons removed once.';
+END;
+
+-- Clean their grant-history rows as a separate idempotent migration for databases
+-- that already recorded the coupon-removal migration but still display old history.
+IF NOT EXISTS (SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'TheRoyal_RemoveWeekendTestGrantHistory_20261208')
+BEGIN
+    DECLARE @weekendHistoryIds TABLE (id_ma_giam_gia BIGINT PRIMARY KEY);
+    INSERT INTO @weekendHistoryIds(id_ma_giam_gia)
+    SELECT id_ma_giam_gia FROM dbo.ma_giam_gia WHERE ma_giam_gia IN ('WEEKEND13','WEEKEND14');
+
+    UPDATE dbo.dat_phong SET id_ma_giam_gia=NULL
+    WHERE id_ma_giam_gia IN (SELECT id_ma_giam_gia FROM @weekendHistoryIds);
+    DELETE g FROM dbo.khach_hang_ma_giam_gia g
+    JOIN @weekendHistoryIds ids ON ids.id_ma_giam_gia=g.id_ma_giam_gia;
+    DELETE dbo.ma_giam_gia WHERE id_ma_giam_gia IN (SELECT id_ma_giam_gia FROM @weekendHistoryIds);
+
+    EXEC sys.sp_addextendedproperty
+        @name=N'TheRoyal_RemoveWeekendTestGrantHistory_20261208',
+        @value=N'WEEKEND13 and WEEKEND14 grant history removed once.';
 END;
 
 COMMIT TRANSACTION;
@@ -1076,6 +1195,7 @@ INSERT INTO vai_tro(ma_vai_tro, ten_vai_tro) VALUES
 INSERT INTO hang_thanh_vien(ma_hang_thanh_vien, ten_hang_thanh_vien,
                             so_dem_toi_thieu, muc_nap_toi_thieu,
                             phan_tram_giam_gia_phong, phan_tram_giam_gia_dich_vu) VALUES
+                                                                                      ('NULL',  N'NULL',    0,  0,  0,  0),
                                                                                       ('HOI_VIEN',  N'Hội viên',    1,  10000000,  0,  5),
                                                                                       ('BAC',       N'Bạc',        10,  60000000,  5, 10),
                                                                                       ('VANG',      N'Vàng',       25, 130000000, 20, 25),
@@ -1328,20 +1448,6 @@ FROM (VALUES
           (N'Trương Minh Quân',   '0912001009', 'quan.truong@gmail.com')
      ) AS d(ho_ten, sdt, email)
 JOIN nguoi_dung nd ON nd.email = d.email;
-
-INSERT INTO ma_giam_gia(id_hang_thanh_vien, ma_giam_gia, loai_giam_gia, gia_tri,
-                        bat_dau_luc, ket_thuc_luc, so_luot_con_dung,
-                        yeu_cau_tai_khoan_moi, chi_danh_cho_khach_duoc_cap, trang_thai) VALUES
- (1,'WELCOME10', N'Phần trăm',10,'2026-01-01','2026-12-31 23:59:59',95,1,0,N'Hoạt động'),
- (3,'SUMMER20',N'Phần trăm',20,'2026-06-01','2026-08-31 23:59:59',50,0,0,N'Hoạt động'),
- (2,'LOYAL500K',N'Số tiền',500000,'2026-01-01','2026-12-31 23:59:59',20,0,0,N'Hoạt động'),
- (1,'NEWYR25',N'Phần trăm',25,'2026-01-01','2026-01-07 23:59:59',0,0,0,N'Ngưng'),
- (1,'FLASH15',N'Phần trăm',15,'2026-11-11','2026-11-15 23:59:59',100,0,0,N'Hoạt động'),
- (4,'VIP1M',N'Số tiền',1000000,'2026-01-01','2026-12-31 23:59:59',10,0,1,N'Hoạt động'),
- (3,'BDAY30',N'Phần trăm',30,'2026-01-01','2026-12-31 23:59:59',30,0,1,N'Hoạt động'),
- (4,'CORP10',N'Phần trăm',10,'2026-04-01','2026-09-30 23:59:59',0,0,1,N'Ngưng'),
- (2,'EARLYBIRD',N'Số tiền',200000,'2026-09-01','2026-12-31 23:59:59',40,0,0,N'Hoạt động'),
- (1,'WEEKEND12',N'Phần trăm',12,'2026-01-01','2026-12-31 23:59:59',25,0,0,N'Hoạt động');
 
 -- ---------------------------------------------------------------------
 -- LOP 2: the_thanh_vien (9), tien_nghi_phong (10)

@@ -29,10 +29,18 @@
     .dashboard-revenue-chart { grid-column: 1 / -1; }
     .dashboard-revenue-chart .dashboard-stat-head { justify-content: space-between; }
     .dashboard-revenue-total { margin: 0 0 2px; font-size: 27px; line-height: 1.2; font-weight: 700; color: var(--color-dark); font-variant-numeric: tabular-nums; }
+    .revenue-filter-form { display: flex; flex-wrap: nowrap; align-items: end; gap: 10px; margin: 8px 0 12px; }
+    .revenue-filter-field { min-width: 90px; flex: 1 1 0; display: grid; gap: 5px; color: var(--text-muted); font: 500 12px 'DM Sans', sans-serif; }
+    .revenue-date-field { min-width: 128px; }
+    .revenue-filter-field select, .revenue-filter-field input { box-sizing: border-box; width: 100%; min-width: 0; height: 42px; padding: 8px 11px; border: 1px solid var(--border-color); border-radius: 9px; background: var(--surface); color: var(--text-main); font: 400 13px 'DM Sans', sans-serif; }
+    .revenue-filter-field select:focus, .revenue-filter-field input:focus { outline: 0; border-color: var(--color-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 14%, transparent); }
+    .revenue-filter-actions { flex: 0 0 auto; display: flex; justify-content: flex-end; gap: 8px; margin-left: auto; }
     .dashboard-revenue-canvas-wrap { height: 330px; width: 100%; margin-top: 12px; }
     .dashboard-revenue-canvas-wrap canvas { width: 100%; height: 100%; display: block; }
     @media (max-width: 1100px) { .dashboard-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 650px) { .dashboard-stats-grid { grid-template-columns: 1fr; } .dashboard-stat { padding: 16px; } }
+    @media (max-width: 1250px) { .revenue-filter-form { flex-wrap: wrap; } .revenue-filter-field { flex: 1 1 calc(25% - 10px); } .revenue-filter-actions { margin-left: auto; } }
+    @media (max-width: 900px) { .revenue-filter-field { flex: 1 1 calc(50% - 10px); } }
+    @media (max-width: 650px) { .dashboard-stats-grid { grid-template-columns: 1fr; } .dashboard-stat { padding: 16px; } .revenue-filter-form { flex-wrap: wrap; } .revenue-filter-field { flex: 1 1 100%; min-width: 0; } .revenue-filter-actions { width: 100%; margin-left: 0; flex-wrap: wrap; } .revenue-filter-actions .btn { flex: 1 1 100%; } }
 </style>
 
 <div class="dashboard-content">
@@ -57,26 +65,54 @@
                 <div style="display:flex;align-items:center;gap:12px"><span class="dashboard-stat-icon"><i class='bx bx-wallet'></i></span><div><h2 class="dashboard-stat-title">Doanh thu đã thu</h2><div class="dashboard-stat-caption"><c:out value="${periodLabel}"/> · <c:out value="${rangeLabel}"/></div></div></div>
                 <div style="text-align:right"><p class="dashboard-revenue-total"><fmt:formatNumber value="${reportRevenueCollected}" groupingUsed="true"/> ₫</p><div class="dashboard-stat-caption"><fmt:formatNumber value="${reportPaymentCount}" groupingUsed="true"/> giao dịch thành công trong kỳ</div></div>
             </div>
-            <form method="get" action="${ctx}/trang-chu" style="display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:6px 0 12px">
-                <label style="display:grid;gap:4px;font-size:11px;color:var(--text-muted)">Xem theo
-                    <select name="period" id="revenuePeriod" style="min-width:130px;padding:8px 10px;border:1px solid var(--border-color);border-radius:8px;background:var(--surface);color:var(--text-main)">
+            <form method="get" action="${ctx}/trang-chu" class="revenue-filter-form">
+                <label class="revenue-filter-field">Xem theo
+                    <select name="period" id="revenuePeriod">
                         <option value="day" ${period eq 'day' ? 'selected' : ''}>Ngày</option>
                         <option value="month" ${period eq 'month' ? 'selected' : ''}>Tháng</option>
                         <option value="quarter" ${period eq 'quarter' ? 'selected' : ''}>Quý</option>
                         <option value="year" ${period eq 'year' ? 'selected' : ''}>Năm</option>
+                        <option value="range" ${period eq 'range' ? 'selected' : ''}>Khoảng ngày</option>
                     </select>
                 </label>
-                <label id="revenueYearField" style="display:${period eq 'year' ? 'none' : 'grid'};gap:4px;font-size:11px;color:var(--text-muted)">Năm
-                    <input type="number" name="year" min="2000" max="2200" value="${selectedYear}" style="width:110px;padding:8px 10px;border:1px solid var(--border-color);border-radius:8px;background:var(--surface);color:var(--text-main)">
+                <label id="revenueYearField" class="revenue-filter-field" style="display:${period eq 'year' or period eq 'range' ? 'none' : 'grid'}">Năm
+                    <input type="number" name="year" min="2000" max="2200" value="${selectedYear}">
                 </label>
-                <label id="revenueMonthField" style="display:${period eq 'day' ? 'grid' : 'none'};gap:4px;font-size:11px;color:var(--text-muted)">Tháng
-                    <select name="month" style="min-width:110px;padding:8px 10px;border:1px solid var(--border-color);border-radius:8px;background:var(--surface);color:var(--text-main)">
+                <label id="revenueMonthField" class="revenue-filter-field" style="display:${period eq 'day' ? 'grid' : 'none'}">Tháng
+                    <select name="month">
                         <c:forEach begin="1" end="12" var="m"><option value="${m}" ${selectedMonth == m ? 'selected' : ''}>${m}</option></c:forEach>
                     </select>
                 </label>
-                <button class="btn btn-secondary" type="submit"><i class='bx bx-filter-alt'></i> Xem báo cáo</button>
-                <button class="btn btn-primary" type="submit" name="action" value="exportRevenue" formaction="${ctx}/trang-chu"><i class='bx bx-download'></i> Xuất Excel tổng quan</button>
+                <label id="revenueStartDateField" class="revenue-filter-field revenue-date-field" style="display:${period eq 'range' ? 'grid' : 'none'}">Từ ngày
+                    <input type="date" name="startDate" value="${startDate}" ${period eq 'range' ? 'required' : ''}>
+                </label>
+                <label id="revenueEndDateField" class="revenue-filter-field revenue-date-field" style="display:${period eq 'range' ? 'grid' : 'none'}">Đến ngày
+                    <input type="date" name="endDate" value="${endDate}" ${period eq 'range' ? 'required' : ''}>
+                </label>
+                <label class="revenue-filter-field">Tòa
+                    <select name="towerId" id="revenueTower">
+                        <option value="">Tất cả tòa</option>
+                        <c:forEach var="building" items="${buildings}"><option value="${building.id}" ${selectedTowerId == building.id ? 'selected' : ''}><c:out value="${building.name}"/></option></c:forEach>
+                    </select>
+                </label>
+                <label class="revenue-filter-field">Tầng
+                    <select name="floorId" id="revenueFloor">
+                        <option value="">Tất cả tầng</option>
+                        <c:forEach var="floor" items="${floors}"><option value="${floor.id}" data-tower="${floor.towerId}" ${selectedFloorId == floor.id ? 'selected' : ''}>Tầng <c:out value="${floor.number}"/></option></c:forEach>
+                    </select>
+                </label>
+                <label class="revenue-filter-field">Phòng
+                    <select name="roomId" id="revenueRoom">
+                        <option value="">Tất cả phòng</option>
+                        <c:forEach var="room" items="${rooms}"><option value="${room.id}" data-tower="${room.towerId}" data-floor="${room.floorId}" ${selectedRoomId == room.id ? 'selected' : ''}><c:out value="${room.code}"/></option></c:forEach>
+                    </select>
+                </label>
+                <div class="revenue-filter-actions">
+                    <button class="btn btn-secondary" type="submit"><i class='bx bx-filter-alt'></i> Xem báo cáo</button>
+                    <button class="btn btn-primary" type="submit" name="action" value="exportRevenue" formaction="${ctx}/trang-chu"><i class='bx bx-download'></i> Xuất Excel tổng quan</button>
+                </div>
             </form>
+            <c:if test="${not empty rangeError}"><div class="alert alert-warning py-2" role="alert"><c:out value="${rangeError}"/></div></c:if>
             <div class="dashboard-revenue-canvas-wrap"><canvas id="dashboardRevenueChart" role="img" aria-label="Biểu đồ cột doanh thu theo đơn đặt phòng, trục tung chia mỗi 10 triệu đồng"></canvas></div>
             <div id="dashboardRevenueData" hidden><c:forEach var="point" items="${revenueRows}"><span data-label="${fn:escapeXml(point.label)}" data-value="${point.value}"></span></c:forEach></div>
         </article>
@@ -128,8 +164,41 @@
     const period = document.getElementById('revenuePeriod');
     if (period) period.addEventListener('change', () => {
         document.getElementById('revenueYearField').style.display = period.value === 'year' ? 'none' : 'grid';
+        if (period.value === 'range') document.getElementById('revenueYearField').style.display = 'none';
         document.getElementById('revenueMonthField').style.display = period.value === 'day' ? 'grid' : 'none';
+        document.getElementById('revenueStartDateField').style.display = period.value === 'range' ? 'grid' : 'none';
+        document.getElementById('revenueEndDateField').style.display = period.value === 'range' ? 'grid' : 'none';
+        document.querySelector('input[name="startDate"]').required = period.value === 'range';
+        document.querySelector('input[name="endDate"]').required = period.value === 'range';
     });
+    const tower = document.getElementById('revenueTower');
+    const floor = document.getElementById('revenueFloor');
+    const room = document.getElementById('revenueRoom');
+    function updateLocationFilters(changed) {
+        const towerId = tower.value;
+        const floorId = floor.value;
+        Array.from(floor.options).forEach((option, index) => {
+            if (index === 0) return;
+            option.hidden = !!towerId && option.dataset.tower !== towerId;
+            if (option.hidden && option.selected) floor.value = '';
+        });
+        const selectedFloor = floor.value;
+        Array.from(room.options).forEach((option, index) => {
+            if (index === 0) return;
+            option.hidden = (!!towerId && option.dataset.tower !== towerId) || (!!selectedFloor && option.dataset.floor !== selectedFloor);
+            if (option.hidden && option.selected) room.value = '';
+        });
+        if (changed === 'tower') {
+            floor.value = '';
+            room.value = '';
+            updateLocationFilters('cascade');
+        } else if (changed === 'floor') room.value = '';
+    }
+    if (tower && floor && room) {
+        tower.addEventListener('change', () => updateLocationFilters('tower'));
+        floor.addEventListener('change', () => updateLocationFilters('floor'));
+        updateLocationFilters('initial');
+    }
     const canvas = document.getElementById('dashboardRevenueChart');
     const dataRoot = document.getElementById('dashboardRevenueData');
     if (!canvas || !dataRoot) return;

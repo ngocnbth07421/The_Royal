@@ -132,7 +132,7 @@ public class DatPhongServlet extends HttpServlet {
                 if (DatPhongChiTiet.KHACH_DANG_O.equals(ct.getTrangThai()))
                     dsPhongDoiTheoChiTiet.put(ct.getId(), service.layPhongCoTheDoi(ct.getId()));
             req.setAttribute("dsPhongDoiTheoChiTiet", dsPhongDoiTheoChiTiet);
-            java.time.format.DateTimeFormatter displayTime = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+            java.time.format.DateTimeFormatter displayTime = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yy HH:mm");
             if (dp.getThoiGianNhanPhong() != null)
                 req.setAttribute("thoiGianNhanPhongHienThi", dp.getThoiGianNhanPhong().format(displayTime));
             if (dp.getThoiGianTraPhong() != null)
@@ -153,10 +153,15 @@ public class DatPhongServlet extends HttpServlet {
                 req.setAttribute("paymentCountdownInitial", remainingSeconds == 0 ? "Đã hết hạn"
                         : String.format(java.util.Locale.ROOT, "%02d:%02d", remainingSeconds / 60, remainingSeconds % 60));
                 req.setAttribute("thoiGianDatPhongHienThi", history.getThoiGianDatPhong()
-                        .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
+                        .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yy HH:mm")));
             }
             req.setAttribute("laNhanVien", coQuyenNhanVien(req.getSession(false)));
-            req.setAttribute("lichSuDichVu", new repository.SuDungDichVuRepository().getBookingServiceHistory(id));
+            java.util.List<entity.SuDungDichVu> lichSuDichVu = new repository.SuDungDichVuRepository().getBookingServiceHistory(id);
+            req.setAttribute("lichSuDichVu", lichSuDichVu);
+            BigDecimal giamGiaDichVu = lichSuDichVu.stream()
+                    .map(sd -> sd.getTien_giam_gia() == null ? BigDecimal.ZERO : sd.getTien_giam_gia())
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            req.setAttribute("giamGiaDichVu", giamGiaDichVu);
             req.setAttribute("dsGiaoDich", new repository.ThanhToanRepository().findByBookingId(id));
             BigDecimal phuThuThoiGian = dp.getChiTiet().stream()
                     .map(ct -> (ct.getPhuThuNhanPhong() == null ? BigDecimal.ZERO : ct.getPhuThuNhanPhong())

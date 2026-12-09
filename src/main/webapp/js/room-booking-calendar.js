@@ -60,12 +60,12 @@
     }
     function updatePeriod() {
         if (view === 'year') periodLabel.textContent = String(selectedDate.getFullYear());
-        else if (view === 'month') periodLabel.textContent = formatDate(selectedDate, { month: 'long', year: 'numeric' });
+        else if (view === 'month') periodLabel.textContent = formatDate(selectedDate, { month: 'long', year: '2-digit' });
         else if (view === 'week') {
             const start = weekStart(selectedDate);
             const end = new Date(start); end.setDate(end.getDate() + 6);
-            periodLabel.textContent = `${formatDate(start, { day: 'numeric', month: 'short' })} – ${formatDate(end, { day: 'numeric', month: 'short', year: 'numeric' })}`;
-        } else periodLabel.textContent = formatDate(selectedDate, { day: 'numeric', month: 'long', year: 'numeric' });
+            periodLabel.textContent = `${formatDate(start, { day: 'numeric', month: 'short' })} – ${formatDate(end, { day: 'numeric', month: 'short', year: '2-digit' })}`;
+        } else periodLabel.textContent = formatDate(selectedDate, { day: 'numeric', month: 'long', year: '2-digit' });
     }
     function updateClock() {
         if (!clockLabel) return;

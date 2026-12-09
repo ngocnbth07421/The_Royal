@@ -63,6 +63,9 @@ public class HomeServlet extends HttpServlet {
         Map<Long, Boolean> sessionHoldRoomIds = new HashMap<>();
         for (Long id : datPhongRepository.layPhongGiuChoTheoPhien(session.getId())) sessionHoldRoomIds.put(id, true);
         req.setAttribute("sessionHoldRoomIds", sessionHoldRoomIds);
+        req.setAttribute("inStayBookingByRoom", datPhongRepository.layDonDangLuuTruTheoPhong());
+        req.setAttribute("drawerActiveServices", new DichVuRepository().search(null, "Hoạt động"));
+        req.setAttribute("drawerServiceCoupons", new MaGiamGiaRepository().findCurrentlyUsableServiceCoupons());
 
         // Lấy master data
         List<ToaNha> listToaNha = toaNhaRepository.getAll();
@@ -131,6 +134,19 @@ public class HomeServlet extends HttpServlet {
                 ? phongRepository.getBookingRoomStatuses(selectedCheckIn, selectedCheckOut)
                 : phongRepository.getBookingRoomStatuses();
         phongRepository.apDungTrangThaiDon(allRooms, bookingRoomStatuses);
+        if (selectedCheckIn != null && selectedCheckOut != null) {
+            for (Phong room : allRooms) {
+                String state = room.getTrangThai();
+                boolean waitingForCleaning = Phong.CAN_DON.equalsIgnoreCase(state)
+                        || "Chờ dọn phòng".equalsIgnoreCase(state)
+                        || "CHO_DON".equalsIgnoreCase(state)
+                        || "CHO_DON_DEP".equalsIgnoreCase(state);
+                if (waitingForCleaning && room.getLoaiPhong() != null
+                        && datPhongRepository.phongDatDuoc(room.getId(), selectedCheckIn, selectedCheckOut, session.getId())) {
+                    room.setTrangThai(Phong.SAN_SANG);
+                }
+            }
+        }
 
         // Đếm trạng thái phòng
         long countReady = 0;

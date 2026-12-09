@@ -7,6 +7,7 @@ import org.hibernate.Transaction;
 import util.HibernateConfig;
 
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -18,9 +19,47 @@ public class KhachHangMaGiamGiaRepository {
                     SELECT g FROM KhachHangMaGiamGia g
                     JOIN FETCH g.khachHang
                     JOIN FETCH g.maGiamGia m
-                    JOIN FETCH m.hangThanhVien
+                    LEFT JOIN FETCH m.hangThanhVien
                     ORDER BY g.thoiGianCap DESC
                     """, KhachHangMaGiamGia.class).list();
+        }
+    }
+
+    public List<KhachHangMaGiamGia> searchHistory(String customerKeyword, String couponKeyword,
+                                                   String tierFilter, String status,
+                                                   LocalDate fromDate, LocalDate toDate) {
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            StringBuilder hql = new StringBuilder("""
+                    SELECT g FROM KhachHangMaGiamGia g
+                    JOIN FETCH g.khachHang kh
+                    JOIN FETCH g.maGiamGia m
+                    LEFT JOIN FETCH m.hangThanhVien
+                    WHERE m.chiDanhChoKhachDuocCap = true
+                    """);
+            if (customerKeyword != null && !customerKeyword.isBlank()) {
+                hql.append(" AND (LOWER(kh.hoTen) LIKE :customerKeyword OR LOWER(kh.soDienThoai) LIKE :customerKeyword OR LOWER(kh.email) LIKE :customerKeyword)");
+            }
+            if (couponKeyword != null && !couponKeyword.isBlank()) hql.append(" AND m.maGiamGia = :couponKeyword");
+            if (status != null && !status.isBlank()) hql.append(" AND g.trangThai = :status");
+            if (tierFilter != null && !tierFilter.isBlank()) {
+                if ("NONE".equals(tierFilter)) {
+                    hql.append(" AND NOT EXISTS (SELECT tv.id FROM TheThanhVien tv WHERE tv.khachHang.id = kh.id AND tv.trangThai IN ('Hoạt động', 'HOAT_DONG') AND tv.hangThanhVien.idHangThanhVien IS NOT NULL)");
+                } else {
+                    hql.append(" AND EXISTS (SELECT tv.id FROM TheThanhVien tv WHERE tv.khachHang.id = kh.id AND tv.trangThai IN ('Hoạt động', 'HOAT_DONG') AND tv.hangThanhVien.idHangThanhVien = :tierId)");
+                }
+            }
+            if (fromDate != null) hql.append(" AND g.thoiGianCap >= :fromDate");
+            if (toDate != null) hql.append(" AND g.thoiGianCap < :toDate");
+            hql.append(" ORDER BY g.thoiGianCap DESC");
+
+            var query = session.createQuery(hql.toString(), KhachHangMaGiamGia.class);
+            if (customerKeyword != null && !customerKeyword.isBlank()) query.setParameter("customerKeyword", "%" + customerKeyword.trim().toLowerCase() + "%");
+            if (couponKeyword != null && !couponKeyword.isBlank()) query.setParameter("couponKeyword", couponKeyword.trim());
+            if (status != null && !status.isBlank()) query.setParameter("status", status);
+            if (tierFilter != null && !tierFilter.isBlank() && !"NONE".equals(tierFilter)) query.setParameter("tierId", Long.valueOf(tierFilter));
+            if (fromDate != null) query.setParameter("fromDate", fromDate.atStartOfDay());
+            if (toDate != null) query.setParameter("toDate", toDate.plusDays(1).atStartOfDay());
+            return query.getResultList();
         }
     }
 

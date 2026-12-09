@@ -32,21 +32,26 @@
                     <select id="idMaGiamGia" name="idMaGiamGia" class="form-select" required>
                         <option value="">-- Chọn mã giảm giá --</option>
                         <c:forEach var="m" items="${dsMaGiamGia}">
-                            <option value="${m.id}"><c:out value="${m.maGiamGia}"/> — <c:out value="${m.hangThanhVien.tenHangThanhVien}"/> (${m.trangThai})</option>
+                            <option value="${m.id}"><c:out value="${m.maGiamGia}"/> — Chỉ khách được cấp (${m.trangThai}, còn ${m.soLuotConDung}/${m.soLuong} lượt)</option>
                         </c:forEach>
                     </select>
-                    <c:if test="${empty dsMaGiamGia}"><div class="form-text text-danger">Chưa có mã giảm giá để cấp.</div></c:if>
+                    <c:if test="${empty dsMaGiamGia}"><div class="form-text text-danger">Không có mã nào ở chế độ “Chỉ khách được cấp mã” còn hiệu lực và còn lượt. Mã theo hạng hoặc tài khoản mới không hiện ở đây vì mọi khách đủ điều kiện đều dùng được, không cần cấp riêng. Muốn cấp riêng, hãy tạo mã mới và chọn đúng điều kiện đó.</div></c:if>
                 </div>
                 <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
-                    <input id="grantCustomerSearch" type="search" class="form-control" style="max-width:360px" placeholder="Tìm tên, số điện thoại hoặc email..." oninput="filterGrantCustomers()">
+                    <input id="grantCustomerSearch" type="search" class="form-control" style="max-width:360px" placeholder="Tìm tên, số điện thoại hoặc email...">
+                    <select id="grantTierFilter" class="form-select" style="max-width:220px" aria-label="Lọc khách theo hạng">
+                        <option value="ALL">Tất cả hạng</option>
+                        <option value="NONE">Chưa có hạng</option>
+                        <c:forEach var="hang" items="${dsHangThanhVien}"><option value="${hang.idHangThanhVien}"><c:out value="${hang.tenHangThanhVien}"/></option></c:forEach>
+                    </select>
                     <label class="form-check d-flex align-items-center gap-2 mb-0"><input id="grantSelectVisible" class="form-check-input mt-0" type="checkbox" onchange="toggleVisibleGrantCustomers(this)"><span>Chọn tất cả khách đang hiển thị</span></label>
                     <span class="text-muted small">Đã chọn: <b id="grantSelectedCount">0</b></span>
                 </div>
                 <div class="border rounded p-2 mb-3" style="max-height:360px;overflow:auto" id="grantCustomerList">
                     <c:forEach var="kh" items="${dsKhachHang}">
-                        <label class="grant-customer-row form-check d-flex align-items-center gap-2 p-2 mb-0 border-bottom">
+                        <label class="grant-customer-row form-check d-flex align-items-center gap-2 p-2 mb-0 border-bottom" data-tier="${empty hangTheoKhach[kh.id] ? 'NONE' : hangTheoKhach[kh.id]}">
                             <input class="form-check-input mt-0 grant-customer-check" type="checkbox" name="idKhachHang" value="${kh.id}" onchange="updateGrantSelection()">
-                            <span><b><c:out value="${kh.hoTen}"/></b> <small class="text-muted">— <c:out value="${kh.soDienThoai}"/> — <c:out value="${kh.email}"/></small></span>
+                            <span><b><c:out value="${kh.hoTen}"/></b> <small class="text-muted">— <c:out value="${kh.soDienThoai}"/> — <c:out value="${kh.email}"/> — <c:choose><c:when test="${empty hangTheoKhach[kh.id]}">Chưa có hạng</c:when><c:otherwise><c:forEach var="hang" items="${dsHangThanhVien}"><c:if test="${hang.idHangThanhVien == hangTheoKhach[kh.id]}"><c:out value="${hang.tenHangThanhVien}"/></c:if></c:forEach></c:otherwise></c:choose></small></span>
                         </label>
                     </c:forEach>
                     <c:if test="${empty dsKhachHang}"><div class="text-muted p-2">Không có khách hàng.</div></c:if>
@@ -60,24 +65,6 @@
         </div>
     </div>
 
-    <div class="card shadow-sm">
-        <div class="card-header bg-secondary text-white"><h5 class="mb-0">Lịch sử cấp mã</h5></div>
-        <div class="card-body table-responsive">
-            <table class="table table-bordered table-sm align-middle coupon-grant-table">
-                <thead><tr><th>Khách hàng</th><th>Mã giảm giá</th><th>Hạng</th><th>Thời gian cấp</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
-                <tbody>
-                <c:forEach var="g" items="${dsCapQuyen}">
-                    <tr>
-                        <td><c:out value="${g.khachHang.hoTen}"/></td><td><c:out value="${g.maGiamGia.maGiamGia}"/></td>
-                        <td><c:out value="${g.maGiamGia.hangThanhVien.tenHangThanhVien}"/></td><td><c:out value="${g.thoiGianCap}"/></td><td><c:out value="${g.trangThai}"/></td>
-                        <td><c:if test="${g.trangThai == 'CHO_SU_DUNG'}"><form action="${pageContext.request.contextPath}/ma-giam-gia" method="post"><input type="hidden" name="action" value="thuHoi"><input type="hidden" name="idCapQuyen" value="${g.id}"><button class="btn btn-outline-danger btn-sm" type="submit">Thu hồi</button></form></c:if></td>
-                    </tr>
-                </c:forEach>
-                <c:if test="${empty dsCapQuyen}"><tr><td colspan="6" class="text-center text-muted">Chưa có mã được cấp riêng.</td></tr></c:if>
-                </tbody>
-            </table>
-        </div>
-    </div>
 </div>
 <script>
     function grantRows() { return Array.from(document.querySelectorAll('.grant-customer-row')); }
@@ -85,18 +72,24 @@
         const checks = document.querySelectorAll('.grant-customer-check');
         const selected = Array.from(checks).filter(c => c.checked).length;
         document.getElementById('grantSelectedCount').textContent = selected;
-        const visible = Array.from(checks).filter(c => c.closest('.grant-customer-row').style.display !== 'none');
+        const visible = Array.from(checks).filter(c => !c.closest('.grant-customer-row').classList.contains('grant-customer-hidden'));
         const selectAll = document.getElementById('grantSelectVisible');
         selectAll.checked = visible.length > 0 && visible.every(c => c.checked);
         selectAll.indeterminate = visible.some(c => c.checked) && !selectAll.checked;
     }
     function filterGrantCustomers() {
-        const query = document.getElementById('grantCustomerSearch').value.trim().toLocaleLowerCase('vi');
-        grantRows().forEach(row => row.style.display = row.textContent.toLocaleLowerCase('vi').includes(query) ? '' : 'none');
+        const normalize = value => value.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd');
+        const query = normalize(document.getElementById('grantCustomerSearch').value.trim());
+        const tier = document.getElementById('grantTierFilter').value;
+        grantRows().forEach(row => {
+            const matchesText = normalize(row.textContent).includes(query);
+            const matchesTier = tier === 'ALL' || row.dataset.tier === tier;
+            row.classList.toggle('grant-customer-hidden', !(matchesText && matchesTier));
+        });
         updateGrantSelection();
     }
     function toggleVisibleGrantCustomers(master) {
-        grantRows().forEach(row => { if (row.style.display !== 'none') row.querySelector('.grant-customer-check').checked = master.checked; });
+        grantRows().forEach(row => { if (!row.classList.contains('grant-customer-hidden')) row.querySelector('.grant-customer-check').checked = master.checked; });
         updateGrantSelection();
     }
     function validateGrantSelection() {
@@ -104,5 +97,8 @@
         alert('Vui lòng tích chọn ít nhất một khách hàng.');
         return false;
     }
+    document.getElementById('grantCustomerSearch').addEventListener('input', filterGrantCustomers);
+    document.getElementById('grantTierFilter').addEventListener('change', filterGrantCustomers);
+    filterGrantCustomers();
 </script>
 <%@ include file="/layout/footer.jspf" %>

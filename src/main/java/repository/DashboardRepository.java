@@ -16,13 +16,37 @@ import java.util.TreeMap;
 /** Read-only aggregates for the administrator dashboard. */
 public class DashboardRepository {
     public Map<String, Object> loadRevenueReport(String period, int year, int month) {
+        return loadRevenueReport(period, year, month, null, null, null);
+    }
+
+    public Map<String, Object> loadRevenueReport(String period, int year, int month,
+                                                  Long towerId, Long floorId, Long roomId) {
+        return loadRevenueReport(period, year, month, towerId, floorId, roomId, null, null);
+    }
+
+    public Map<String, Object> loadRevenueReport(String period, int year, int month,
+                                                  Long towerId, Long floorId, Long roomId,
+                                                  LocalDate startDate, LocalDate endDate) {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
-            List<ThanhToan> payments = session.createQuery("""
-                            from ThanhToan tt join fetch tt.datPhong
-                            where tt.trangThai in ('Thành công', 'THANH_CONG')
-                            order by tt.thoiGianThanhToan asc, tt.id asc
-                            """, ThanhToan.class)
-                    .getResultList();
+            StringBuilder hql = new StringBuilder("""
+                    from ThanhToan tt
+                    where tt.datPhong is not null
+                      and tt.trangThai in ('Thành công', 'THANH_CONG')
+                    """);
+            boolean hasLocationFilter = towerId != null || floorId != null || roomId != null;
+            if (hasLocationFilter) {
+                hql.append(" and exists (select ct.id from DatPhongChiTiet ct join ct.phong p join p.tang t where ct.datPhong.id = tt.datPhong.id");
+                if (towerId != null) hql.append(" and t.toaNha.idToaNha = :towerId");
+                if (floorId != null) hql.append(" and t.idTang = :floorId");
+                if (roomId != null) hql.append(" and p.id = :roomId");
+                hql.append(")");
+            }
+            hql.append(" order by tt.thoiGianThanhToan asc, tt.id asc");
+            var query = session.createQuery(hql.toString(), ThanhToan.class);
+            if (towerId != null) query.setParameter("towerId", towerId);
+            if (floorId != null) query.setParameter("floorId", floorId);
+            if (roomId != null) query.setParameter("roomId", roomId);
+            List<ThanhToan> payments = query.getResultList();
             Map<String, Object[]> grouped = new TreeMap<>();
             int yearMin = year;
             int yearMax = year;
@@ -30,6 +54,10 @@ public class DashboardRepository {
                 LocalDateTime paidAt = payment.getThoiGianThanhToan();
                 if (paidAt == null) continue;
                 LocalDate date = paidAt.toLocalDate();
+                if ("range".equals(period)
+                        && (startDate == null || endDate == null || endDate.isBefore(startDate))) continue;
+                if (startDate != null && date.isBefore(startDate)) continue;
+                if (endDate != null && date.isAfter(endDate)) continue;
                 yearMin = Math.min(yearMin, date.getYear());
                 yearMax = Math.max(yearMax, date.getYear());
                 String key;
@@ -49,6 +77,10 @@ public class DashboardRepository {
                     case "year" -> {
                         key = String.valueOf(date.getYear());
                         label = key;
+                    }
+                    case "range" -> {
+                        key = date.toString();
+                        label = String.format("%02d/%02d", date.getDayOfMonth(), date.getMonthValue());
                     }
                     default -> {
                         if (date.getYear() != year) continue;
@@ -81,6 +113,12 @@ public class DashboardRepository {
                     String key = "Q" + q;
                     grouped.putIfAbsent(key, new Object[]{key, BigDecimal.ZERO, 0L});
                 }
+            } else if ("range".equals(period) && startDate != null && endDate != null
+                    && !endDate.isBefore(startDate)) {
+                for (LocalDate date = startDate; !date.isAfter(endDate); date = date.plusDays(1)) {
+                    grouped.putIfAbsent(date.toString(), new Object[]{
+                            String.format("%02d/%02d", date.getDayOfMonth(), date.getMonthValue()), BigDecimal.ZERO, 0L});
+                }
             }
 
             List<Map<String, Object>> rows = new ArrayList<>();
@@ -102,6 +140,16 @@ public class DashboardRepository {
             report.put("reportYearMin", yearMin);
             report.put("reportYearMax", yearMax);
             return report;
+        }
+    }
+
+    public List<Object[]> loadRoomFilterRows() {
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            return session.createQuery("""
+                    select b.idToaNha, b.ten, t.idTang, t.soTang, p.id, p.maPhong
+                    from Phong p join p.tang t join t.toaNha b
+                    order by b.idToaNha, t.soTang, p.maPhong
+                    """, Object[].class).getResultList();
         }
     }
 

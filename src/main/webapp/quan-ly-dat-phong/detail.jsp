@@ -174,7 +174,7 @@
         <div class="table-panel">
             <div class="table-scroll">
                 <table>
-                    <thead><tr><th>Mã đơn</th><th>Dịch vụ</th><th class="num">Số lượng</th><th class="num">Thành tiền</th><th>Thời gian sử dụng</th></tr></thead>
+                    <thead><tr><th>Mã đơn</th><th>Dịch vụ</th><th class="num">Số lượng</th><th class="num">Thành tiền (giá gốc)</th><th>Thời gian sử dụng</th></tr></thead>
                     <tbody>
                     <c:forEach var="sdv" items="${lichSuDichVu}">
                         <tr>
@@ -196,7 +196,7 @@
         <h3 class="section-title" style="margin-top:0">Chi phí</h3>
         <div class="pricing-calc-box">
             <div class="calc-row"><span>Tiền phòng</span><span><fmt:formatNumber value="${datPhong.tienPhong}" groupingUsed="true"/> ₫</span></div>
-            <div class="calc-row"><span>Giảm giá</span><span>- <fmt:formatNumber value="${datPhong.giamGia}" groupingUsed="true"/> ₫</span></div>
+            <div class="calc-row"><span>Giảm giá</span><span>- <fmt:formatNumber value="${datPhong.giamGia + giamGiaDichVu}" groupingUsed="true"/> ₫</span></div>
             <div class="calc-row"><span>Phụ thu trẻ em / dịch vụ đặt trước</span><span><fmt:formatNumber value="${phiDichVuKhac}" groupingUsed="true"/> ₫</span></div>
             <c:if test="${phuThuThoiGian gt 0}"><div class="calc-row"><span>Phụ thu nhận/trả phòng sớm hoặc muộn</span><span><fmt:formatNumber value="${phuThuThoiGian}" groupingUsed="true"/> ₫</span></div></c:if>
             <div class="calc-row"><span>Đã thanh toán (gồm tiền cọc)</span><span><fmt:formatNumber value="${datPhong.tienCoc}" groupingUsed="true"/> ₫</span></div>

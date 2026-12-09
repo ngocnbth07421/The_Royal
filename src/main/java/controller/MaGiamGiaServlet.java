@@ -19,7 +19,6 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -44,6 +43,7 @@ public class MaGiamGiaServlet extends HttpServlet {
         switch (action) {
             case "form" -> hienForm(req, resp);
             case "capQuyenForm" -> hienFormCapQuyen(req, resp);
+            case "lichSuCapQuyen" -> hienLichSuCapQuyen(req, resp);
             default -> hienDanhSach(req, resp);
         }
     }
@@ -75,62 +75,105 @@ public class MaGiamGiaServlet extends HttpServlet {
         String hangStr = RequestUtil.chuoi(req, "idHangThanhVien");
         String tuNgayStr = RequestUtil.chuoi(req, "tuNgay");
         String denNgayStr = RequestUtil.chuoi(req, "denNgay");
-        Long idHang = null;
+        LocalDate ngayBatDau = null;
+        LocalDate ngayKetThuc = null;
         LocalDateTime tuLuc = null;
         LocalDateTime denLuc = null;
         try {
-            if (hangStr != null && !hangStr.isBlank()) idHang = Long.valueOf(hangStr);
-            if (tuNgayStr != null && !tuNgayStr.isBlank()) tuLuc = LocalDate.parse(tuNgayStr).atStartOfDay();
-            if (denNgayStr != null && !denNgayStr.isBlank()) denLuc = LocalDate.parse(denNgayStr).atTime(LocalTime.MAX);
-            if (tuLuc != null && denLuc != null && denLuc.isBefore(tuLuc)) {
+            if (hangStr != null && !hangStr.isBlank() && !"NULL".equals(hangStr)) Long.parseLong(hangStr);
+            if (tuNgayStr != null && !tuNgayStr.isBlank()) ngayBatDau = LocalDate.parse(tuNgayStr);
+            if (denNgayStr != null && !denNgayStr.isBlank()) ngayKetThuc = LocalDate.parse(denNgayStr);
+            if (ngayBatDau != null && ngayKetThuc != null && ngayKetThuc.isBefore(ngayBatDau)) {
                 throw new IllegalArgumentException("Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.");
             }
+            if (ngayBatDau != null) tuLuc = ngayBatDau.atStartOfDay();
+            if (ngayKetThuc != null) denLuc = ngayKetThuc.plusDays(1).atStartOfDay();
         } catch (RuntimeException e) {
             req.setAttribute("loi", e instanceof IllegalArgumentException && e.getMessage() != null
                     ? e.getMessage() : "Bộ lọc hạng hoặc thời gian không hợp lệ.");
-            idHang = null;
+            hangStr = null;
             tuLuc = null;
             denLuc = null;
         }
         req.setAttribute("tuKhoa", tuKhoa);
         req.setAttribute("trangThai", trangThai);
-        req.setAttribute("idHangThanhVienLoc", idHang == null ? hangStr : idHang.toString());
+        req.setAttribute("idHangThanhVienLoc", hangStr);
         req.setAttribute("tuNgay", tuNgayStr);
         req.setAttribute("denNgay", denNgayStr);
-        req.setAttribute("dsMaGiamGia", service.layDanhSach(tuKhoa, trangThai, idHang, tuLuc, denLuc));
+        req.setAttribute("dsMaGiamGia", service.layDanhSachTheoHang(tuKhoa, trangThai, hangStr, tuLuc, denLuc));
         req.setAttribute("dsHangThanhVien", hangRepo.getAll());
         req.getRequestDispatcher(VIEW + "view.jsp").forward(req, resp);
     }
 
     private void hienFormCapQuyen(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        req.setAttribute("dsMaGiamGia", service.layDanhSach());
+        req.setAttribute("dsMaGiamGia", service.findCurrentlyUsable());
         req.setAttribute("dsKhachHang", khachHangRepo.getAll());
-        req.setAttribute("dsCapQuyen", capQuyenRepo.getAll());
+        req.setAttribute("dsHangThanhVien", hangRepo.getAll());
+        req.setAttribute("hangTheoKhach", khachHangRepo.layHangHienTaiTheoKhachHang());
         req.getRequestDispatcher(VIEW + "view-cap-quyen.jsp").forward(req, resp);
     }
 
-    private void hienForm(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        Long id = RequestUtil.soLong(req, "id");
-        if (id != null) {
-            req.setAttribute("mggSua", service.timTheoId(id));
+    private void hienLichSuCapQuyen(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        String khach = RequestUtil.chuoi(req, "khach");
+        String ma = RequestUtil.chuoi(req, "maGiamGia");
+        String hang = RequestUtil.chuoi(req, "hang");
+        String trangThai = RequestUtil.chuoi(req, "trangThaiCap");
+        String tuNgay = RequestUtil.chuoi(req, "tuNgayCap");
+        String denNgay = RequestUtil.chuoi(req, "denNgayCap");
+        LocalDate tuLuc = null;
+        LocalDate denLuc = null;
+        try {
+            if (hang != null && !hang.isBlank() && !"NONE".equals(hang)) Long.parseLong(hang);
+            if (tuNgay != null && !tuNgay.isBlank()) tuLuc = LocalDate.parse(tuNgay);
+            if (denNgay != null && !denNgay.isBlank()) denLuc = LocalDate.parse(denNgay);
+            if (tuLuc != null && denLuc != null && denLuc.isBefore(tuLuc))
+                throw new IllegalArgumentException("Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.");
+        } catch (RuntimeException e) {
+            req.setAttribute("loi", e instanceof IllegalArgumentException && e.getMessage() != null
+                    ? e.getMessage() : "Hạng hoặc thời gian tìm kiếm không hợp lệ.");
+            hang = null;
+            tuLuc = null;
+            denLuc = null;
         }
+        req.setAttribute("khachLoc", khach);
+        req.setAttribute("maLoc", ma);
+        req.setAttribute("hangLoc", hang);
+        req.setAttribute("trangThaiCapLoc", trangThai);
+        req.setAttribute("tuNgayCap", tuNgay);
+        req.setAttribute("denNgayCap", denNgay);
+        req.setAttribute("dsMaCapRieng", service.findCurrentlyUsable());
+        req.setAttribute("dsHangThanhVien", hangRepo.getAll());
+        req.setAttribute("hangTheoKhach", khachHangRepo.layHangHienTaiTheoKhachHang());
+        req.setAttribute("dsCapQuyen", capQuyenRepo.searchHistory(khach, ma, hang, trangThai, tuLuc, denLuc));
+        req.getRequestDispatcher(VIEW + "view-lich-su-cap-quyen.jsp").forward(req, resp);
+    }
+
+    private void hienForm(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setAttribute("dsHangThanhVien", hangRepo.getAll());
         req.getRequestDispatcher(VIEW + "view-update.jsp").forward(req, resp);
     }
 
     private void luu(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         Long id = RequestUtil.soLong(req, "id");
+        if (id != null) throw new NghiepVuException("Mã giảm giá đã tạo chỉ được xem, không thể chỉnh sửa.");
         String maCode = RequestUtil.chuoi(req, "maGiamGia");
         String loaiGiamGia = RequestUtil.chuoi(req, "loaiGiamGia");
         String giaTriStr = RequestUtil.chuoi(req, "giaTri");
         String batDauStr = RequestUtil.chuoi(req, "batDauLuc");
         String ketThucStr = RequestUtil.chuoi(req, "ketThucLuc");
-        String soLuotStr = RequestUtil.chuoi(req, "soLuotConDung");
-        if (soLuotStr == null) soLuotStr = RequestUtil.chuoi(req, "soLuotDaDung");
+        String soLuotStr = RequestUtil.chuoi(req, "soLuong");
+        String donToiThieuStr = RequestUtil.chuoi(req, "donHangToiThieu");
+        String phamVi = RequestUtil.chuoi(req, "phamViApDung");
         String trangThai = RequestUtil.chuoi(req, "trangThai");
-        Long idHang = RequestUtil.soLong(req, "idHangThanhVien");
+        String dieuKienSuDung = RequestUtil.chuoi(req, "dieuKienSuDung");
+        if (!"HANG".equals(dieuKienSuDung) && !"CAP_RIENG".equals(dieuKienSuDung)
+                && !"TAI_KHOAN_MOI".equals(dieuKienSuDung))
+            throw new NghiepVuException("Hãy chọn đúng một điều kiện sử dụng mã giảm giá.");
+        String hangInput = RequestUtil.chuoi(req, "idHangThanhVien");
+        boolean chiKhachChuaCoHang = "HANG".equals(dieuKienSuDung) && "NULL".equals(hangInput);
+        Long idHang = "HANG".equals(dieuKienSuDung) && !chiKhachChuaCoHang ? RequestUtil.soLong(req, "idHangThanhVien") : null;
         var hang = idHang == null ? null : hangRepo.getOne(idHang);
-        if (hang == null) throw new NghiepVuException("Vui lòng chọn hạng thành viên.");
+        if (idHang != null && hang == null) throw new NghiepVuException("Hạng thành viên đã chọn không tồn tại.");
 
         BigDecimal giaTri;
         try {
@@ -141,8 +184,9 @@ public class MaGiamGiaServlet extends HttpServlet {
 
         LocalDateTime batDau, ketThuc;
         try {
-            batDau = batDauStr != null ? LocalDateTime.parse(batDauStr) : null;
-            ketThuc = ketThucStr != null ? LocalDateTime.parse(ketThucStr) : null;
+            batDau = batDauStr != null ? java.time.LocalDate.parse(batDauStr).atStartOfDay() : null;
+            // Dùng đầu ngày kế tiếp làm mốc hết hạn để ngày kết thúc có hiệu lực trọn đến 23:59:59.
+            ketThuc = ketThucStr != null ? java.time.LocalDate.parse(ketThucStr).plusDays(1).atStartOfDay() : null;
         } catch (DateTimeParseException e) {
             throw new NghiepVuException("Thời gian không hợp lệ.");
         }
@@ -151,8 +195,15 @@ public class MaGiamGiaServlet extends HttpServlet {
         try {
             if (soLuotStr != null) soLuot = Integer.parseInt(soLuotStr);
         } catch (NumberFormatException e) {
-            throw new NghiepVuException("Số lượt còn dùng không hợp lệ.");
+            throw new NghiepVuException("Số lượng mã ban đầu không hợp lệ.");
         }
+        BigDecimal donToiThieu;
+        try { donToiThieu = donToiThieuStr == null || donToiThieuStr.isBlank() ? BigDecimal.ZERO : new BigDecimal(donToiThieuStr); }
+        catch (NumberFormatException e) { throw new NghiepVuException("Tổng đơn tối thiểu không hợp lệ."); }
+        String giaTriToiDaStr = RequestUtil.chuoi(req, "giaTriToiDa");
+        BigDecimal giaTriToiDa;
+        try { giaTriToiDa = giaTriToiDaStr == null || giaTriToiDaStr.isBlank() ? null : new BigDecimal(giaTriToiDaStr); }
+        catch (NumberFormatException e) { throw new NghiepVuException("Giá trị giảm tối đa không hợp lệ."); }
 
         MaGiamGia mgg = new MaGiamGia();
         mgg.setId(id);
@@ -161,11 +212,16 @@ public class MaGiamGiaServlet extends HttpServlet {
         mgg.setGiaTri(giaTri);
         mgg.setBatDauLuc(batDau);
         mgg.setKetThucLuc(ketThuc);
+        mgg.setSoLuong(soLuot);
         mgg.setSoLuotConDung(soLuot);
+        mgg.setDonHangToiThieu(donToiThieu);
+        mgg.setGiaTriToiDa(giaTriToiDa);
+        mgg.setPhamViApDung(phamVi);
         mgg.setTrangThai(trangThai != null ? trangThai : MaGiamGia.HOAT_DONG);
-        mgg.setHangThanhVien(hang);
-        mgg.setYeuCauTaiKhoanMoi(req.getParameter("yeuCauTaiKhoanMoi") != null);
-        mgg.setChiDanhChoKhachDuocCap(req.getParameter("chiDanhChoKhachDuocCap") != null);
+        mgg.setHangThanhVien("HANG".equals(dieuKienSuDung) ? hang : null);
+        mgg.setYeuCauTaiKhoanMoi("TAI_KHOAN_MOI".equals(dieuKienSuDung));
+        mgg.setChiDanhChoKhachDuocCap("CAP_RIENG".equals(dieuKienSuDung));
+        mgg.setChiDanhChoKhachChuaCoHang(chiKhachChuaCoHang);
 
         service.luuMaGiamGia(mgg);
         FlashMessage.thanhCong(req, id == null ? "Đã thêm mã giảm giá mới." : "Đã cập nhật mã giảm giá.");
@@ -211,9 +267,7 @@ public class MaGiamGiaServlet extends HttpServlet {
     }
 
     private void xoa(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        Long id = RequestUtil.soLong(req, "id");
-        service.xoaMaGiamGia(id);
-        FlashMessage.thanhCong(req, "Đã xóa mã giảm giá.");
+        FlashMessage.loi(req, "Mã giảm giá không thể xóa.");
         resp.sendRedirect(req.getContextPath() + "/ma-giam-gia");
     }
 }

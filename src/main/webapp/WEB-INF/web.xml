@@ -3,6 +3,27 @@
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_5_0.xsd"
          version="5.0">
+    <servlet>
+        <servlet-name>DichVuServlet</servlet-name>
+        <servlet-class>controller.DichVuServlet</servlet-class>
+        <load-on-startup>1</load-on-startup>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>DichVuServlet</servlet-name>
+        <url-pattern>/quan-ly-dich-vu/view</url-pattern>
+        <url-pattern>/quan-ly-dich-vu/create</url-pattern>
+        <url-pattern>/quan-ly-dich-vu/service-detail</url-pattern>
+        <url-pattern>/quan-ly-dich-vu/booking-use</url-pattern>
+        <url-pattern>/quan-ly-dich-vu/detail</url-pattern>
+        <url-pattern>/quan-ly-dich-vu/status</url-pattern>
+        <url-pattern>/quan-ly-dich-vu/view-update</url-pattern>
+        <url-pattern>/quan-ly-dich-vu/update</url-pattern>
+        <url-pattern>/quan-ly-dich-vu/add</url-pattern>
+        <url-pattern>/quan-ly-dich-vu/sddv-delete</url-pattern>
+        <url-pattern>/quan-ly-dich-vu/sddv-view-update</url-pattern>
+        <url-pattern>/quan-ly-dich-vu/sddv-update</url-pattern>
+        <url-pattern>/quan-ly-dich-vu/sddv-add</url-pattern>
+    </servlet-mapping>
     <welcome-file-list>
         <welcome-file>khach-hang</welcome-file>
     </welcome-file-list>

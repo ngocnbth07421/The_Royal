@@ -11,6 +11,8 @@ import org.hibernate.Transaction;
 import util.HibernateConfig;
 
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 
 public class KhachHangRepository {
 
@@ -92,6 +94,22 @@ public class KhachHangRepository {
                     .setParameter("id", idKhachHang)
                     .list();
             return rs.isEmpty() ? null : rs.get(0);
+        }
+    }
+
+    /** Returns the tier id for each customer who currently has an active membership card. */
+    public Map<Long, Long> layHangHienTaiTheoKhachHang() {
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            List<Object[]> rows = session.createQuery("""
+                    select t.khachHang.id, h.idHangThanhVien
+                    from TheThanhVien t left join t.hangThanhVien h
+                    where t.trangThai in ('Hoạt động', 'HOAT_DONG')
+                    """, Object[].class).getResultList();
+            Map<Long, Long> tiers = new HashMap<>();
+            for (Object[] row : rows) {
+                if (row[0] instanceof Long customerId) tiers.put(customerId, (Long) row[1]);
+            }
+            return tiers;
         }
     }
 

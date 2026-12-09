@@ -1,5 +1,0 @@
-# Copy to src/main/resources/vnpay.properties for local testing.
-VNPAY_HASH_SECRET=FWFCDEKHAVPCBCIUCCIDGVOCVGIHYHUC
-VNPAY_TMN_CODE=TW7OE0GK
-VNPAY_PAYMENT_URL=https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html
-VNPAY_RETURN_URL=https://theroyal.inanga-bull.ts.net/vnpay/return

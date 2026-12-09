@@ -3,14 +3,132 @@ package repository;
 import controller.NghiepVuException;
 import entity.DatPhong;
 import entity.HoaDon;
+import entity.MaGiamGia;
+import entity.KhachHangMaGiamGia;
+import entity.SuDungDichVu;
 import org.hibernate.Session;
+import org.hibernate.LockMode;
+import org.hibernate.Transaction;
 import util.HibernateConfig;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.util.Locale;
 
 /** Builds an invoice view from the booking, used services, and payment ledger. */
 public class HoaDonRepository {
+    public void apDungMaGiamGia(Long idDatPhong, String maCode) {
+        if (idDatPhong == null || maCode == null || maCode.isBlank())
+            throw new NghiepVuException("Nhập mã giảm giá cần áp dụng.");
+        try (Session s = HibernateConfig.getFACTORY().openSession()) {
+            Transaction tx = s.beginTransaction();
+            try {
+                DatPhong booking = s.createQuery("select d from DatPhong d join fetch d.khachHang where d.id=:id", DatPhong.class)
+                        .setParameter("id", idDatPhong).setLockMode("d", LockMode.PESSIMISTIC_WRITE).uniqueResult();
+                if (booking == null) throw new NghiepVuException("Không tìm thấy đơn đặt phòng.");
+                if (booking.getMaGiamGia() != null) throw new NghiepVuException("Đơn này đã áp dụng mã giảm giá.");
+                LocalDateTime now = LocalDateTime.now();
+                MaGiamGia coupon = s.createQuery("select m from MaGiamGia m left join fetch m.hangThanhVien where lower(m.maGiamGia)=:code", MaGiamGia.class)
+                        .setParameter("code", maCode.trim().toLowerCase(Locale.ROOT))
+                        .setLockMode("m", LockMode.PESSIMISTIC_WRITE).uniqueResult();
+                if (coupon == null) throw new NghiepVuException("Không tìm thấy mã giảm giá.");
+                LocalDate today = now.toLocalDate();
+                LocalDate endDate = coupon.getNgayKetThucHienThi();
+                if (!(MaGiamGia.HOAT_DONG.equals(coupon.getTrangThai()) || "HOAT_DONG".equals(coupon.getTrangThai()))
+                        || coupon.getSoLuotConDung() == null || coupon.getSoLuotConDung() <= 0
+                        || coupon.getBatDauLuc() == null || coupon.getBatDauLuc().toLocalDate().isAfter(today)
+                        || endDate == null || endDate.isBefore(today))
+                    throw new NghiepVuException("Mã giảm giá đã ngưng, hết lượt hoặc ngoài thời gian áp dụng.");
+
+                // Legacy coupons may have multiple flags because older versions forced
+                // the grant flag on. Resolve them in a stable order: new-account, tier, grant.
+                boolean newAccountMode = Boolean.TRUE.equals(coupon.getYeuCauTaiKhoanMoi());
+                boolean unrankedMode = !newAccountMode && Boolean.TRUE.equals(coupon.getChiDanhChoKhachChuaCoHang());
+                boolean tierMode = !newAccountMode && !unrankedMode && coupon.getHangThanhVien() != null;
+                boolean assignedMode = !newAccountMode && !unrankedMode && !tierMode
+                        && Boolean.TRUE.equals(coupon.getChiDanhChoKhachDuocCap());
+                if (tierMode || unrankedMode) {
+                    Long cardId = s.createQuery("select t.id from TheThanhVien t where t.khachHang.id=:customer and t.trangThai in ('Hoạt động','HOAT_DONG')", Long.class)
+                            .setParameter("customer", booking.getKhachHang().getId()).setMaxResults(1).uniqueResult();
+                    HangThanhVienRepository.capNhatHangTheoNam(s, cardId);
+                    Long currentTierId = s.createQuery("""
+                                    select h.idHangThanhVien from TheThanhVien t left join t.hangThanhVien h
+                                    where t.khachHang.id=:customer and t.trangThai in ('Hoạt động','HOAT_DONG')
+                                    """, Long.class).setParameter("customer", booking.getKhachHang().getId())
+                            .setMaxResults(1).uniqueResult();
+                    if (unrankedMode && currentTierId != null)
+                        throw new NghiepVuException("Mã này chỉ dành cho khách chưa có hạng thành viên.");
+                    if (tierMode && !coupon.getHangThanhVien().getIdHangThanhVien().equals(currentTierId))
+                        throw new NghiepVuException("Mã này chỉ dùng được cho khách đúng hạng thành viên được chọn.");
+                }
+
+                Long grantId = s.createQuery("""
+                                select g.id from KhachHangMaGiamGia g
+                                where g.khachHang.id=:customer and g.maGiamGia.id=:coupon and g.trangThai=:status
+                                """, Long.class)
+                        .setParameter("customer", booking.getKhachHang().getId()).setParameter("coupon", coupon.getId())
+                        .setParameter("status", KhachHangMaGiamGia.CHO_SU_DUNG).setMaxResults(1).uniqueResult();
+                if (assignedMode && grantId == null)
+                    throw new NghiepVuException("Mã này chỉ dành cho khách được quản lý cấp mã.");
+
+                if (newAccountMode) {
+                    LocalDate createdDate = booking.getKhachHang().getThoiGianTao() == null
+                            ? null : booking.getKhachHang().getThoiGianTao().toLocalDate();
+                    LocalDate oldestEligibleDate = now.toLocalDate().minusDays(30);
+                    if (createdDate == null || createdDate.isBefore(oldestEligibleDate) || createdDate.isAfter(now.toLocalDate()))
+                        throw new NghiepVuException("Mã này chỉ dành cho tài khoản được tạo trong 30 ngày gần nhất.");
+                }
+
+                BigDecimal services = s.createQuery("""
+                                select coalesce(sum(sd.thanh_tien - coalesce(sd.tien_giam_gia, 0)), 0)
+                                from SuDungDichVu sd where sd.datPhong.id=:id
+                                """, BigDecimal.class).setParameter("id", idDatPhong).getSingleResult();
+                BigDecimal serviceAmount = services == null ? BigDecimal.ZERO : services;
+                BigDecimal orderTotal = booking.getTienPhong().subtract(booking.getGiamGia())
+                        .add(booking.getPhiDichVu()).add(serviceAmount).max(BigDecimal.ZERO);
+                if (orderTotal.compareTo(coupon.getDonHangToiThieu() == null ? BigDecimal.ZERO : coupon.getDonHangToiThieu()) < 0)
+                    throw new NghiepVuException("Đơn chưa đạt tổng tối thiểu " + coupon.getDonHangToiThieu() + " ₫ để dùng mã.");
+
+                boolean serviceCoupon = "TIEN_DICH_VU".equals(coupon.getPhamViApDung());
+                BigDecimal applicableAmount = serviceCoupon
+                        ? serviceAmount : booking.getTienPhong().subtract(booking.getGiamGia()).max(BigDecimal.ZERO);
+                BigDecimal couponDiscount = ("Phần trăm".equals(coupon.getLoaiGiamGia()) || "PHAN_TRAM".equals(coupon.getLoaiGiamGia()))
+                        ? applicableAmount.multiply(coupon.getGiaTri()).divide(new BigDecimal("100"), 0, java.math.RoundingMode.HALF_UP)
+                        : coupon.getGiaTri();
+                if (coupon.getGiaTriToiDa() != null) couponDiscount = couponDiscount.min(coupon.getGiaTriToiDa());
+                couponDiscount = couponDiscount.min(applicableAmount).max(BigDecimal.ZERO);
+                if (couponDiscount.signum() <= 0) throw new NghiepVuException("Khoản áp dụng mã giảm giá hiện không có giá trị.");
+
+                int updated = s.createNativeQuery("""
+                                UPDATE dbo.ma_giam_gia
+                                SET so_luot_con_dung=so_luot_con_dung-1,
+                                    trang_thai=CASE WHEN so_luot_con_dung=1 THEN N'Ngưng' ELSE trang_thai END
+                                WHERE id_ma_giam_gia=:id AND so_luot_con_dung>0
+                                  AND trang_thai IN (N'Hoạt động','HOAT_DONG')
+                                  AND bat_dau_luc<=:now AND ket_thuc_luc>:now
+                                """).setParameter("id", coupon.getId()).setParameter("now", now).executeUpdate();
+                if (updated != 1) throw new NghiepVuException("Mã giảm giá vừa hết lượt hoặc hết hạn. Hãy thử mã khác.");
+                if (grantId != null) {
+                    s.createQuery("update KhachHangMaGiamGia g set g.trangThai=:used where g.id=:id")
+                            .setParameter("used", KhachHangMaGiamGia.DA_SU_DUNG).setParameter("id", grantId).executeUpdate();
+                }
+                booking.setMaGiamGia(coupon);
+                if (serviceCoupon) {
+                    allocateServiceDiscount(s, idDatPhong, couponDiscount);
+                } else {
+                    booking.setGiamGia(booking.getGiamGia().add(couponDiscount));
+                }
+                TaiChinhDatPhong.dongBo(s, idDatPhong);
+                tx.commit();
+            } catch (RuntimeException e) {
+                if (tx.isActive()) tx.rollback();
+                if (e instanceof NghiepVuException ne) throw ne;
+                throw new NghiepVuException("Không thể áp dụng mã giảm giá. Vui lòng thử lại.");
+            }
+        }
+    }
+
     public HoaDon lapHoaDon(Long idDatPhong) {
         if (idDatPhong == null) throw new NghiepVuException("Thiếu đơn đặt phòng.");
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
@@ -19,8 +137,12 @@ public class HoaDonRepository {
                     .setParameter("id", idDatPhong).uniqueResult();
             if (booking == null) throw new NghiepVuException("Không tìm thấy đơn đặt phòng.");
 
-            BigDecimal services = s.createQuery("""
-                            select coalesce(sum(sd.thanh_tien - coalesce(sd.tien_giam_gia, 0)), 0)
+            BigDecimal serviceGross = s.createQuery("""
+                            select coalesce(sum(sd.thanh_tien), 0)
+                            from SuDungDichVu sd where sd.datPhong.id=:id
+                            """, BigDecimal.class).setParameter("id", idDatPhong).getSingleResult();
+            BigDecimal serviceDiscount = s.createQuery("""
+                            select coalesce(sum(sd.tien_giam_gia), 0)
                             from SuDungDichVu sd where sd.datPhong.id=:id
                             """, BigDecimal.class).setParameter("id", idDatPhong).getSingleResult();
             BigDecimal paid = s.createQuery("""
@@ -28,7 +150,9 @@ public class HoaDonRepository {
                             where t.datPhong.id=:id and t.trangThai in ('Thành công', 'THANH_CONG')
                             """, BigDecimal.class).setParameter("id", idDatPhong).getSingleResult();
 
-            BigDecimal serviceAmount = services == null ? BigDecimal.ZERO : services;
+            BigDecimal grossServices = serviceGross == null ? BigDecimal.ZERO : serviceGross;
+            BigDecimal serviceDiscounts = serviceDiscount == null ? BigDecimal.ZERO : serviceDiscount;
+            BigDecimal serviceAmount = grossServices.subtract(serviceDiscounts).max(BigDecimal.ZERO);
             BigDecimal collected = paid == null ? BigDecimal.ZERO : paid;
             BigDecimal total = booking.getTienPhong().subtract(booking.getGiamGia())
                     .add(booking.getPhiDichVu()).add(serviceAmount).max(BigDecimal.ZERO).max(collected);
@@ -36,13 +160,38 @@ public class HoaDonRepository {
             invoice.setThoiGianLap(LocalDateTime.now());
             invoice.setTienPhong(booking.getTienPhong());
             invoice.setGiamGia(booking.getGiamGia());
-            invoice.setPhiDichVu(booking.getPhiDichVu().add(serviceAmount));
+            invoice.setPhiDichVu(booking.getPhiDichVu());
+            invoice.setTienDichVu(grossServices);
+            invoice.setGiamGiaDichVu(serviceDiscounts);
             invoice.setTongTien(total);
             invoice.setDaThanhToan(collected);
             invoice.setConPhaiTra(total.subtract(collected).max(BigDecimal.ZERO));
             invoice.setGhiChu("Tổng tiền đơn = đã thanh toán + còn phải trả; không cộng VAT 10%.");
             return invoice;
         }
+    }
+
+    private void allocateServiceDiscount(Session session, Long idDatPhong, BigDecimal discount) {
+        BigDecimal remaining = discount == null ? BigDecimal.ZERO : discount;
+        if (remaining.signum() <= 0) return;
+        var rows = session.createQuery("""
+                select sd from SuDungDichVu sd
+                where sd.datPhong.id=:id
+                order by sd.id_su_dung_dich_vu
+                """, SuDungDichVu.class).setParameter("id", idDatPhong).getResultList();
+        for (SuDungDichVu row : rows) {
+            BigDecimal gross = row.getThanh_tien() == null ? BigDecimal.ZERO : row.getThanh_tien();
+            BigDecimal currentDiscount = row.getTien_giam_gia() == null ? BigDecimal.ZERO : row.getTien_giam_gia();
+            BigDecimal available = gross.subtract(currentDiscount).max(BigDecimal.ZERO);
+            BigDecimal applied = remaining.min(available);
+            if (applied.signum() > 0) {
+                row.setTien_giam_gia(currentDiscount.add(applied));
+                remaining = remaining.subtract(applied);
+            }
+            if (remaining.signum() <= 0) break;
+        }
+        if (remaining.signum() > 0)
+            throw new NghiepVuException("Giá trị giảm vượt quá tổng tiền dịch vụ có thể áp dụng.");
     }
 
     /** Invoice rendering no longer requires creating a separate database record. */

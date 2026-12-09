@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 @Getter
 @Setter
@@ -70,5 +71,10 @@ public class SuDungDichVu {
         } else {
             this.dichVu = null;
         }
+    }
+
+    @Transient
+    public String getThoiGianHienThi() {
+        return thoi_gian_su_dung == null ? "" : thoi_gian_su_dung.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
     }
 }

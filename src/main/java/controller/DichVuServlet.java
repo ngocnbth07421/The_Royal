@@ -2,11 +2,9 @@
 package controller;
 
 import entity.SuDungDichVu;
-import entity.MaGiamGia;
 import entity.DichVu;
 import entity.DatPhongChiTiet;
 import jakarta.servlet.ServletException;
-import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -16,20 +14,10 @@ import repository.SuDungDichVuRepository;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.text.Normalizer;
+import java.util.Locale;
 
-@WebServlet(name = "DichVuServlet", value = {
-        "/quan-ly-dich-vu/view",
-        "/quan-ly-dich-vu/detail",
-        "/quan-ly-dich-vu/delete",
-        "/quan-ly-dich-vu/view-update",
-        "/quan-ly-dich-vu/update",
-        "/quan-ly-dich-vu/add",
-
-        "/quan-ly-dich-vu/sddv-delete",
-        "/quan-ly-dich-vu/sddv-view-update",
-        "/quan-ly-dich-vu/sddv-update",
-        "/quan-ly-dich-vu/sddv-add"
-})
 public class DichVuServlet extends HttpServlet {
 
     private final DichVuRepository dichVuRepository =
@@ -37,8 +25,6 @@ public class DichVuServlet extends HttpServlet {
 
     private final SuDungDichVuRepository suDungDichVuRepository =
             new SuDungDichVuRepository();
-    private final repository.MaGiamGiaRepository maGiamGiaRepository =
-            new repository.MaGiamGiaRepository();
 
     // =========================
     // LOAD DU LIEU CUA CA 2 BANG
@@ -48,34 +34,89 @@ public class DichVuServlet extends HttpServlet {
         if (req.getAttribute("serviceTab") == null) {
             req.setAttribute("serviceTab", req.getParameter("tab"));
         }
-        String tuKhoa = util.RequestUtil.chuoi(req, "tuKhoa");
-        String trangThai = util.RequestUtil.chuoi(req, "trangThai");
-        req.setAttribute("tuKhoa", tuKhoa);
-        req.setAttribute("trangThai", trangThai);
-        req.setAttribute("listDichVu", dichVuRepository.search(tuKhoa, trangThai));
-        req.setAttribute("listSuDungDichVu", suDungDichVuRepository.getAll());
-        req.setAttribute("listBookings", suDungDichVuRepository.getBookingOptions());
-        req.setAttribute("listServiceCoupons", maGiamGiaRepository.findCurrentlyUsable());
+        if ("usage".equals(req.getAttribute("serviceTab"))) {
+            String keyword = util.RequestUtil.chuoi(req, "usageKeyword");
+            String status = util.RequestUtil.chuoi(req, "usageStatus");
+            Long serviceId = parseLong(req.getParameter("usageServiceId"));
+            LocalDate fromDate = parseDate(req.getParameter("usageFrom"));
+            LocalDate toDate = parseDate(req.getParameter("usageTo"));
+            int page = Math.max(1, parseInt(req.getParameter("usagePage"), 1));
+            int pageSize = 10;
+            long total = suDungDichVuRepository.countUsageHistory(keyword, serviceId, status, fromDate, toDate);
+            int totalPages = Math.max(1, (int) ((total + pageSize - 1) / pageSize));
+            page = Math.min(page, totalPages);
+            req.setAttribute("usageKeyword", keyword);
+            req.setAttribute("usageStatus", status);
+            req.setAttribute("usageServiceId", serviceId);
+            req.setAttribute("usageFrom", req.getParameter("usageFrom"));
+            req.setAttribute("usageTo", req.getParameter("usageTo"));
+            req.setAttribute("usagePage", page);
+            req.setAttribute("usagePageSize", pageSize);
+            req.setAttribute("usageTotal", total);
+            req.setAttribute("usageTotalPages", totalPages);
+            req.setAttribute("listSuDungDichVu", suDungDichVuRepository.searchUsageHistory(keyword, serviceId, status, fromDate, toDate, page, pageSize));
+            req.setAttribute("usageServiceOptions", dichVuRepository.getAll());
+        } else {
+            String tuKhoa = util.RequestUtil.chuoi(req, "tuKhoa");
+            String trangThai = util.RequestUtil.chuoi(req, "trangThai");
+            req.setAttribute("tuKhoa", tuKhoa);
+            req.setAttribute("trangThai", trangThai);
+            req.setAttribute("listDichVu", dichVuRepository.search(tuKhoa, trangThai));
+            req.setAttribute("usageCounts", dichVuRepository.getUsageCounts());
+        }
     }
 
-    private BigDecimal calculateServiceDiscount(Long couponId, BigDecimal subtotal, Long idKhachHang) {
+    private Long parseLong(String value) {
+        try { return value == null || value.isBlank() ? null : Long.valueOf(value); }
+        catch (NumberFormatException ignored) { return null; }
+    }
+
+    private int parseInt(String value, int fallback) {
+        try { return value == null || value.isBlank() ? fallback : Integer.parseInt(value); }
+        catch (NumberFormatException ignored) { return fallback; }
+    }
+
+    private LocalDate parseDate(String value) {
+        try { return value == null || value.isBlank() ? null : LocalDate.parse(value); }
+        catch (java.time.format.DateTimeParseException ignored) { return null; }
+    }
+
+    private void showServiceDetail(HttpServletRequest req, HttpServletResponse resp, Long serviceId)
+            throws ServletException, IOException {
+        DichVu service = dichVuRepository.getOne(serviceId);
+        if (service == null) {
+            showError(req, resp, "Không tìm thấy dịch vụ!");
+            return;
+        }
+        req.setAttribute("dv", service);
+        req.setAttribute("listBookings", suDungDichVuRepository.getBookingOptions());
+        req.setAttribute("serviceCoupons", new repository.MaGiamGiaRepository().findCurrentlyUsableServiceCoupons());
+        req.setAttribute("tieuDe", "Chi tiết dịch vụ");
+        req.setAttribute("menu", "dich-vu");
+        req.getRequestDispatcher("/quan-ly-dich-vu/service-detail.jsp").forward(req, resp);
+    }
+
+    private void showBookingUsage(HttpServletRequest req, HttpServletResponse resp, Long bookingId, Long roomId)
+            throws ServletException, IOException {
+        repository.DatPhongRepository bookingRepository = new repository.DatPhongRepository();
+        entity.DatPhong booking = bookingRepository.layDonDangLuuTru(bookingId, roomId);
+        if (booking == null && roomId != null)
+            booking = bookingRepository.layDonDangLuuTruTheoPhong(roomId);
+        req.setAttribute("booking", booking);
+        req.setAttribute("bookingId", bookingId);
+        req.setAttribute("roomId", roomId);
+        req.setAttribute("activeServices", dichVuRepository.search(null, "Hoạt động"));
+        req.setAttribute("serviceCoupons", new repository.MaGiamGiaRepository().findCurrentlyUsableServiceCoupons());
+        req.setAttribute("tieuDe", "Thêm dịch vụ cho khách đang lưu trú");
+        req.setAttribute("menu", "dich-vu");
+        req.getRequestDispatcher("/quan-ly-dich-vu/booking-use.jsp").forward(req, resp);
+    }
+
+    private BigDecimal calculateServiceDiscount(BigDecimal subtotal, Long idKhachHang) {
         int tierPercent = new repository.HangThanhVienRepository().phanTramGiamDichVuCuaKhach(idKhachHang);
         BigDecimal tierDiscount = subtotal.multiply(BigDecimal.valueOf(tierPercent))
                 .divide(BigDecimal.valueOf(100), 0, java.math.RoundingMode.HALF_UP);
-        if (couponId == null || couponId == 0) return tierDiscount.min(subtotal);
-        MaGiamGia coupon = maGiamGiaRepository.findById(couponId);
-        if (coupon == null || coupon.getSoLuotConDung() == null || coupon.getSoLuotConDung() <= 0
-                || coupon.getBatDauLuc().isAfter(LocalDateTime.now())
-                || coupon.getKetThucLuc().isBefore(LocalDateTime.now())
-                || !("Hoạt động".equalsIgnoreCase(coupon.getTrangThai()) || "HOAT_DONG".equalsIgnoreCase(coupon.getTrangThai()))) {
-            throw new IllegalArgumentException("Mã giảm giá không còn hiệu lực.");
-        }
-        BigDecimal couponDiscount = coupon.getLoaiGiamGia().toUpperCase().contains("PHAN_TRAM")
-                || coupon.getLoaiGiamGia().toLowerCase().contains("phần trăm")
-                ? subtotal.multiply(coupon.getGiaTri()).divide(new BigDecimal("100"), 0, java.math.RoundingMode.HALF_UP)
-                : coupon.getGiaTri();
-        // Quyền lợi hạng và mã ưu đãi không cộng dồn; chỉ lấy mức giảm cao hơn.
-        return tierDiscount.max(couponDiscount).min(subtotal).max(BigDecimal.ZERO);
+        return tierDiscount.min(subtotal).max(BigDecimal.ZERO);
     }
 
     private void showPage(HttpServletRequest req,
@@ -129,6 +170,12 @@ public class DichVuServlet extends HttpServlet {
                 showPage(req, resp);
                 break;
 
+            case "/quan-ly-dich-vu/create":
+                req.setAttribute("tieuDe", "Tạo dịch vụ");
+                req.setAttribute("menu", "dich-vu");
+                req.getRequestDispatcher("/quan-ly-dich-vu/create.jsp").forward(req, resp);
+                break;
+
             case "/quan-ly-dich-vu/view-update":
                 Long idEdit = Long.valueOf(req.getParameter("id"));
                 DichVu dvEdit = dichVuRepository.getOne(idEdit);
@@ -136,41 +183,24 @@ public class DichVuServlet extends HttpServlet {
                     showError(req, resp, "Không tìm thấy dịch vụ!");
                     return;
                 }
+                if (dichVuRepository.hasUsage(idEdit)) {
+                    req.setAttribute("errorMessage", "Dịch vụ đã phát sinh lượt sử dụng nên không thể sửa. Hãy tạo dịch vụ mới để thay đổi thông tin.");
+                    showPage(req, resp);
+                    return;
+                }
                 req.setAttribute("dv", dvEdit);
-                showPage(req, resp);
+                req.setAttribute("tieuDe", "Cập nhật dịch vụ");
+                req.setAttribute("menu", "dich-vu");
+                req.getRequestDispatcher("/quan-ly-dich-vu/create.jsp").forward(req, resp);
                 break;
 
             case "/quan-ly-dich-vu/detail":
-
-                Long idDichVu = Long.valueOf(req.getParameter("id"));
-
-                DichVu dv = dichVuRepository.getOne(idDichVu);
-
-                if (dv == null) {
-                    showError(req, resp, "Không tìm thấy dịch vụ!");
-                    return;
-                }
-
-                req.setAttribute("dv", dv);
-                showPage(req, resp);
+            case "/quan-ly-dich-vu/service-detail":
+                showServiceDetail(req, resp, Long.valueOf(req.getParameter("id")));
                 break;
 
-            // XOA DICH VU
-            case "/quan-ly-dich-vu/delete":
-
-                try {
-                    Long id = Long.valueOf(req.getParameter("id"));
-
-                    dichVuRepository.delete(id);
-
-                    redirectView(req, resp);
-
-                } catch (Exception e) {
-                    e.printStackTrace();
-
-                    showError(req, resp,
-                            "Không thể xóa dịch vụ đang được sử dụng!");
-                }
+            case "/quan-ly-dich-vu/booking-use":
+                showBookingUsage(req, resp, parseLong(req.getParameter("bookingId")), parseLong(req.getParameter("roomId")));
                 break;
 
             // SUA SU DUNG DICH VU
@@ -241,11 +271,9 @@ public class DichVuServlet extends HttpServlet {
 
                     DichVu dv = new DichVu();
 
-                    dv.setMa_dich_vu(
-                            req.getParameter("ma_dich_vu"));
-
                     dv.setTen_dich_vu(
                             req.getParameter("ten_dich_vu"));
+                    dv.setMa_dich_vu(generateServiceCode(dv.getTen_dich_vu()));
 
                     dv.setDanh_muc(
                             req.getParameter("danh_muc"));
@@ -256,8 +284,8 @@ public class DichVuServlet extends HttpServlet {
                     dv.setDon_gia(
                             new BigDecimal(req.getParameter("don_gia")));
 
-                    dv.setTrang_thai(
-                            req.getParameter("trang_thai"));
+                    String createStatus = req.getParameter("trang_thai");
+                    dv.setTrang_thai(createStatus == null || createStatus.isBlank() ? "HOAT_DONG" : createStatus);
 
                     dichVuRepository.add(dv);
 
@@ -277,11 +305,9 @@ public class DichVuServlet extends HttpServlet {
 
                     dvUpdate.setId_dich_vu(id);
 
-                    dvUpdate.setMa_dich_vu(
-                            req.getParameter("ma_dich_vu"));
-
                     dvUpdate.setTen_dich_vu(
                             req.getParameter("ten_dich_vu"));
+                    dvUpdate.setMa_dich_vu(generateServiceCode(dvUpdate.getTen_dich_vu()));
 
                     dvUpdate.setDanh_muc(
                             req.getParameter("danh_muc"));
@@ -297,6 +323,11 @@ public class DichVuServlet extends HttpServlet {
 
                     dichVuRepository.update(dvUpdate);
 
+                    redirectView(req, resp);
+                    break;
+
+                case "/quan-ly-dich-vu/status":
+                    dichVuRepository.toggleStatus(Long.valueOf(req.getParameter("id")));
                     redirectView(req, resp);
                     break;
 
@@ -319,9 +350,17 @@ public class DichVuServlet extends HttpServlet {
                                 LocalDateTime.parse(thoiGianThem));
                     }
 
-                    suDungDichVuRepository.add(sddv);
-
-                    redirectUsageView(req, resp);
+                    Long roomIdForUsage = parseLong(req.getParameter("roomId"));
+                    suDungDichVuRepository.add(sddv, util.RequestUtil.chuoi(req, "maGiamGiaDichVu"), roomIdForUsage);
+                    String serviceDetailId = req.getParameter("serviceDetailId");
+                    if (serviceDetailId != null && !serviceDetailId.isBlank()) {
+                        resp.sendRedirect(req.getContextPath() + "/quan-ly-dich-vu/service-detail?id=" + serviceDetailId);
+                    } else if ("true".equals(req.getParameter("roomMapReturn")) && roomIdForUsage != null) {
+                        util.FlashMessage.thanhCong(req, "Đã thêm lượt sử dụng dịch vụ cho khách đang lưu trú.");
+                        resp.sendRedirect(req.getContextPath() + "/so-do-phong?openRoomId=" + roomIdForUsage + "&serviceAdded=1");
+                    } else {
+                        redirectUsageView(req, resp);
+                    }
                     break;
 
                 // =====================
@@ -368,41 +407,96 @@ public class DichVuServlet extends HttpServlet {
 
             e.printStackTrace();
 
-            if (url.startsWith("/quan-ly-dich-vu/sddv-")) {
+            if ("/quan-ly-dich-vu/sddv-add".equals(url) && "true".equals(req.getParameter("roomMapReturn"))) {
+                Long roomId = parseLong(req.getParameter("roomId"));
+                util.FlashMessage.loi(req, e.getMessage() == null
+                        ? "Không lưu được dịch vụ cho phòng này. Hãy tải lại sơ đồ rồi thử lại."
+                        : e.getMessage());
+                if (roomId != null)
+                    resp.sendRedirect(req.getContextPath() + "/so-do-phong?openRoomId=" + roomId);
+                else showError(req, resp, "Không lưu được dịch vụ cho phòng này. Tải lại sơ đồ rồi thử lại.");
+            } else if ("/quan-ly-dich-vu/sddv-add".equals(url) && req.getParameter("serviceDetailId") != null) {
+                req.setAttribute("errorMessage", e.getMessage());
+                try {
+                    showServiceDetail(req, resp, Long.valueOf(req.getParameter("serviceDetailId")));
+                } catch (NumberFormatException ignored) {
+                    showError(req, resp, "Không lưu được lượt sử dụng dịch vụ.");
+                }
+            } else if (url.startsWith("/quan-ly-dich-vu/sddv-")) {
                 req.setAttribute("serviceTab", "usage");
+                showError(req, resp, e.getMessage());
+            } else if (url.endsWith("/add") || url.endsWith("/update")) {
+                req.setAttribute("errorMessage", e instanceof NghiepVuException && e.getMessage() != null
+                        ? e.getMessage() : "Không lưu được dịch vụ. Vui lòng kiểm tra thông tin và mã dịch vụ.");
+                if (url.endsWith("/update")) {
+                    try { req.setAttribute("dv", dichVuRepository.getOne(Long.valueOf(req.getParameter("id")))); }
+                    catch (RuntimeException ignored) { }
+                }
+                req.setAttribute("tieuDe", "Thông tin dịch vụ");
+                req.setAttribute("menu", "dich-vu");
+                req.getRequestDispatcher("/quan-ly-dich-vu/create.jsp").forward(req, resp);
+            } else if (url.endsWith("/status")) {
+                showError(req, resp, "Không thể cập nhật trạng thái dịch vụ.");
+            } else {
+                showError(req, resp, e instanceof NghiepVuException && e.getMessage() != null
+                        ? e.getMessage() : "Thao tác thất bại! Kiểm tra dữ liệu nhập và khóa ngoại trong database.");
             }
-            String errorMessage = e instanceof NghiepVuException && e.getMessage() != null
-                    ? e.getMessage()
-                    : "Thao tác thất bại! Kiểm tra dữ liệu nhập và khóa ngoại trong database.";
-            showError(req, resp, errorMessage);
         }
     }
 
+    private String generateServiceCode(String name) {
+        String normalized = Normalizer.normalize(name == null ? "" : name.trim().replace('đ', 'd').replace('Đ', 'D'), Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "")
+                .replaceAll("[^A-Za-z0-9]+", "_")
+                .replaceAll("^_+|_+$", "")
+                .toUpperCase(Locale.ROOT);
+        if (normalized.isBlank()) throw new IllegalArgumentException("Vui lòng nhập tên dịch vụ hợp lệ.");
+        String code = "DV_" + normalized;
+        if (code.length() > 20) throw new IllegalArgumentException("Tên dịch vụ tạo mã vượt quá 20 ký tự. Hãy rút gọn tên.");
+        return code;
+    }
+
     private void populateServiceUsage(HttpServletRequest req, SuDungDichVu usage) {
-        Long bookingId = Long.valueOf(req.getParameter("id_dat_phong"));
+        Long bookingId = parseLong(req.getParameter("id_dat_phong"));
         Long serviceId = Long.valueOf(req.getParameter("id_dich_vu"));
         BigDecimal quantity = new BigDecimal(req.getParameter("so_luong"));
         if (quantity.compareTo(BigDecimal.ONE) < 0) {
             throw new IllegalArgumentException("Số lượng phải từ 1 trở lên.");
         }
+        if (quantity.stripTrailingZeros().scale() > 0) {
+            throw new IllegalArgumentException("Số lượng phải là số nguyên.");
+        }
 
         repository.DatPhongRepository bookings = new repository.DatPhongRepository();
-        entity.DatPhong booking = bookings.layChiTiet(bookingId);
+        entity.DatPhong booking;
+        if ("true".equals(req.getParameter("roomMapReturn"))) {
+            Long roomId = parseLong(req.getParameter("roomId"));
+            booking = bookingId == null
+                    ? bookings.layDonDangLuuTruTheoPhong(roomId)
+                    : bookings.layDonDangLuuTru(bookingId, roomId);
+            if (booking == null)
+                throw new IllegalArgumentException("Không tìm thấy đơn lưu trú còn hiệu lực cho phòng này. Hãy tải lại sơ đồ.");
+            bookingId = booking.getId();
+        } else {
+            if (bookingId == null) throw new IllegalArgumentException("Vui lòng chọn đơn đặt phòng.");
+            booking = bookings.layChiTiet(bookingId);
+        }
         DichVu service = dichVuRepository.getOne(serviceId);
         if (booking == null || service == null) {
             throw new IllegalArgumentException("Vui lòng chọn đơn đặt phòng và dịch vụ hợp lệ.");
         }
+        if (req.getServletPath().endsWith("/sddv-add")
+                && !("HOAT_DONG".equalsIgnoreCase(service.getTrang_thai())
+                || "Hoạt động".equalsIgnoreCase(service.getTrang_thai()))) {
+            throw new IllegalArgumentException("Dịch vụ đã ngừng cung cấp, không thể thêm lượt sử dụng mới.");
+        }
         BigDecimal subtotal = service.getDon_gia().multiply(quantity)
                 .setScale(0, java.math.RoundingMode.HALF_UP);
-        String couponValue = req.getParameter("id_ma_giam_gia");
-        Long couponId = couponValue == null || couponValue.isBlank()
-                ? 0L : Long.valueOf(couponValue);
-
         usage.setId_dat_phong(bookingId);
         usage.setId_dich_vu(serviceId);
         usage.setSo_luong(quantity);
         usage.setThanh_tien(subtotal);
-        usage.setTien_giam_gia(calculateServiceDiscount(couponId, subtotal,
+        usage.setTien_giam_gia(calculateServiceDiscount(subtotal,
                 booking.getKhachHang().getId()));
     }
 }

@@ -38,6 +38,9 @@ public class HoaDonServlet extends HttpServlet {
         }
         try {
             req.setAttribute("datPhong", bookings.layChiTiet(id));
+            var booking = (entity.DatPhong) req.getAttribute("datPhong");
+            if (booking != null && booking.getIdMaGiamGia() != null)
+                req.setAttribute("maGiamGiaApDung", new repository.MaGiamGiaRepository().findById(booking.getIdMaGiamGia()));
             req.setAttribute("hoaDon", invoices.lapHoaDon(id));
             req.setAttribute("dsThanhToan", payments.layTheoDatPhong(id));
             req.getRequestDispatcher("/quan-ly-thanh-toan/hoa-don.jsp").forward(req, resp);
@@ -56,17 +59,23 @@ public class HoaDonServlet extends HttpServlet {
         }
         Long id = RequestUtil.soLong(req, "idDatPhong");
         try {
-            if (!"ghiNhanThanhToan".equals(req.getParameter("action")))
+            String action = req.getParameter("action");
+            if ("apDungMaGiamGia".equals(action)) {
+                invoices.apDungMaGiamGia(id, RequestUtil.chuoi(req, "maGiamGia"));
+                FlashMessage.thanhCong(req, "Đã áp dụng mã giảm giá cho hóa đơn. Số lượt mã đã được cập nhật.");
+            } else if (!"ghiNhanThanhToan".equals(action)) {
                 throw new NghiepVuException("Thao tác hóa đơn không hợp lệ.");
-            String method = RequestUtil.chuoi(req, "phuongThuc");
-            if (!"Tiền mặt".equals(method) && !"Chuyển khoản".equals(method))
-                throw new NghiepVuException("Chọn Tiền mặt hoặc Chuyển khoản.");
-            String rawAmount = RequestUtil.chuoi(req, "soTien");
-            BigDecimal amount;
-            try { amount = new BigDecimal(rawAmount); }
-            catch (RuntimeException e) { throw new NghiepVuException("Số tiền thanh toán không hợp lệ."); }
-            payments.taoGiaoDichThanhToan(id, null, method, amount, "Thành công");
-            FlashMessage.thanhCong(req, "Đã ghi nhận thanh toán " + amount.toPlainString() + " ₫ bằng " + method + ".");
+            } else {
+                String method = RequestUtil.chuoi(req, "phuongThuc");
+                if (!"Tiền mặt".equals(method) && !"Chuyển khoản".equals(method))
+                    throw new NghiepVuException("Chọn Tiền mặt hoặc Chuyển khoản.");
+                String rawAmount = RequestUtil.chuoi(req, "soTien");
+                BigDecimal amount;
+                try { amount = new BigDecimal(rawAmount); }
+                catch (RuntimeException e) { throw new NghiepVuException("Số tiền thanh toán không hợp lệ."); }
+                payments.taoGiaoDichThanhToan(id, null, method, amount, "Thành công");
+                FlashMessage.thanhCong(req, "Đã ghi nhận thanh toán " + amount.toPlainString() + " ₫ bằng " + method + ".");
+            }
         } catch (NghiepVuException e) {
             FlashMessage.loi(req, e.getMessage());
         } catch (RuntimeException e) {

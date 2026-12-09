@@ -10,46 +10,279 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="219e690d-f5b9-434e-90a3-d8112b6539cd" name="Default Changelist" comment="">
+      <change beforePath="$PROJECT_DIR$/.idea/artifacts/The_Royal_war_exploded.xml" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/MaGiamGiaServlet.class" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/MaGiamGiaServlet.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/NhiemVuDonPhongServlet.class" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/NhiemVuDonPhongServlet.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/PhongServlet.class" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/PhongServlet.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/TienNghiServlet.class" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/TienNghiServlet.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/TienNghiPhong.class" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/TienNghiPhong.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/MaGiamGiaRepository.class" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/MaGiamGiaRepository.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/TienNghiRepository.class" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/TienNghiRepository.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/the_royal_sqlserver.sql" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/the_royal_sqlserver.sql" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/util/RequestUtil.class" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/util/RequestUtil.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/css/royal-jsp.css" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/css/royal-jsp.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/layout/sidebar.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/layout/sidebar.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-phong/detail.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-phong/detail.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-phong/view-update.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-phong/view-update.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-phong/view.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-phong/view.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-tien-nghi/chi-tiet.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-tien-nghi/chi-tiet.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-tien-nghi/danh-sach.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-tien-nghi/danh-sach.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-tien-nghi/gan-phong.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-tien-nghi/gan-phong.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-tien-nghi/view-update.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-tien-nghi/view-update.jsp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/catalina.policy" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/catalina.properties" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/AuthServlet.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/CustomerPortalServlet.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/DanhGiaServlet.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/DashboardServlet.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/DatPhongServlet.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/DichVuServlet.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/HoaDonServlet.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/HomeServlet.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/KhachHangServlet.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/LoaiPhongServlet.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/MaGiamGiaServlet.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/NghiepVuException.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/NhanVienServlet.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/NhiemVuDonPhongServlet.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/PhongServlet.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/QuanLyTaiChinhServlet.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/TangServlet.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/ThanhToanServlet.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/TienNghiPhongServlet.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/TienNghiServlet.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/ToaNhaServlet.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/VaiTroServlet.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/VnPayServlet$CallbackResult.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/VnPayServlet.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/db.properties" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/BangLuong.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/BangThuChi.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/DanhGia.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/DanhMucChi.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/DatPhong.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/DatPhongChiTiet.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/DichVu.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/HangPhong.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/HangThanhVien.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/HoaDon.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/KhachHang.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/KhachHangMaGiamGia.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/KhachLuuTruChiTiet.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/KhachLuuTruYeuCau.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/LichSuDatPhong.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/LichSuDoiPhong.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/LoaiGiuong.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/LoaiPhong.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/MaGiamGia.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/NguoiDung.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/NhanVien.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/NhiemVuDonPhong.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/Phong.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/PhongYeuCau.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/SuDungDichVu.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/Tang.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/ThanhToan.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/TheThanhVien.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/TienNghi.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/TienNghiPhong.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/TienNghiPhongId.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/ToaNha.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/VaiTro.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/entity/YeuCauDatPhong.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/mail.properties" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/DanhGiaRepository.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/DashboardRepository.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/DatPhongRepository.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/DichVuRepository.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/HangThanhVienRepository.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/HoaDonRepository.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/KhachHangMaGiamGiaRepository.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/KhachHangRepository.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/LoaiPhongRepository.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/MaGiamGiaRepository.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/NguoiDungRepository.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/NhanVienRepository.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/NhiemVuDonPhongRepository.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/PhongRepository.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/QuanLyTaiChinhRepository.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/SuDungDichVuRepository.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/TaiChinhDatPhong.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/TangRepository.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/ThanhToanRepository.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/TienNghiPhongRepository.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/TienNghiRepository.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/ToaNhaRepository.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/VaiTroRepository.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/the_royal_sqlserver.sql" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/util/EmailUtil$1.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/util/EmailUtil.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/util/FlashMessage.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/util/HibernateConfig.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/util/HibernateLifecycleListener.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/util/RequestUtil.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/util/RevenueExcelExporter.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/util/SupabaseDataSource.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/util/SupabaseSyncService$ColumnPlan.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/util/SupabaseSyncService$SyncResult.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/util/SupabaseSyncService$TablePlan.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/util/SupabaseSyncService.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/util/VnPayConfig.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/util/VnPayUtil.class" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/vnpay.properties.example" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/context.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/jaspic-providers.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/jaspic-providers.xsd" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/HikariCP-6.3.3.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/angus-activation-2.0.2.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/angus-mail-2.0.3.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/antlr-2.7.7.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/byte-buddy-1.12.9.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/checker-qual-3.49.5.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/classmate-1.5.1.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/dom4j-2.1.3.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/hibernate-commons-annotations-5.1.2.Final.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/hibernate-core-jakarta-5.6.10.Final.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/hibernate-hikaricp-5.6.10.Final.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/istack-commons-runtime-4.0.0.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/jakarta.activation-2.0.1.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/jakarta.activation-api-2.0.1.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/jakarta.el-api-5.0.0.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/jakarta.mail-api-2.1.3.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/jakarta.persistence-api-3.0.0.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/jakarta.servlet.jsp.jstl-3.0.1.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/jakarta.servlet.jsp.jstl-api-3.0.0.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/jakarta.transaction-api-2.0.0.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/jakarta.xml.bind-api-3.0.1.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/jandex-2.4.2.Final.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/jaxb-core-3.0.0.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/jaxb-runtime-3.0.0.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/jboss-logging-3.4.3.Final.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/mssql-jdbc-12.2.0.jre11.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/postgresql-42.7.8.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/slf4j-api-2.0.17.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/slf4j-nop-2.0.20.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/lib/txw2-3.0.0.jar" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/logging.properties" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/server.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/tomcat-users.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/tomcat-users.xsd" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/web.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/assets/logo-royal.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/css/base.css" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/css/components.css" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/css/customer-site.css" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/css/layout.css" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/css/legacy-admin.css" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/css/main.css" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/css/pages.css" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/css/responsive.css" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/css/royal-jsp.css" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/dang-ky.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/dat-lai-mat-khau.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/doi-mat-khau.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/error/500.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/index.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/js/booking-occupants.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/js/room-booking-calendar.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/khach-hang/booking.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/khach-hang/index.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/khach-hang/rooms.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/layout/badge.jspf" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/layout/footer.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/layout/footer.jspf" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/layout/header.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/layout/header.jspf" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/layout/sidebar.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/login.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/logout.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-danh-gia/add.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-danh-gia/detail.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-danh-gia/update.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-danh-gia/view.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-dat-phong.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-dat-phong/add.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-dat-phong/booking-start.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-dat-phong/chi-tiet.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-dat-phong/danh-sach.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-dat-phong/detail.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-dat-phong/form-dat.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-dat-phong/view.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-dich-vu/view-update.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-dich-vu/view.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-khach-hang/detail.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-khach-hang/view.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-loai-phong/add.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-loai-phong/danh-sach.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-loai-phong/view-update.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-loai-phong/view.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-ma-giam-gia/danh-sach.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-ma-giam-gia/view-cap-quyen.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-ma-giam-gia/view-update.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-ma-giam-gia/view.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-nhan-vien/detail.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-nhan-vien/view-update.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-nhan-vien/view.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-nhiem-vu-don-phong/add.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-nhiem-vu-don-phong/delete.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-nhiem-vu-don-phong/detail.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-nhiem-vu-don-phong/update.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-nhiem-vu-don-phong/view-update.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-nhiem-vu-don-phong/view.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-phong/add.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-phong/detail.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-phong/view-update.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-phong/view.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-tai-chinh/view.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-thanh-toan/danh-sach.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-thanh-toan/detail.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-thanh-toan/hoa-don.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-thanh-toan/view.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-tien-nghi/add.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-tien-nghi/chi-tiet.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-tien-nghi/danh-sach.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-tien-nghi/form.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-tien-nghi/gan-phong.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-tien-nghi/view-update.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-tien-nghi/view.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-toa-nha/view.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quen-mat-khau.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/sua-thong-tin.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/tien-nghi-phong/add.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/tien-nghi-phong/delete.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/tien-nghi-phong/detail.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/tien-nghi-phong/update.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/tien-nghi-phong/view-update.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/tien-nghi-phong/view.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/trang-chu/dashboard.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/trang-chu/home.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/vnpay-result.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/web2/WEB-INF/web.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/xac-nhan-ma.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/controller/DashboardServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/DashboardServlet.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/controller/DatPhongServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/DatPhongServlet.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/controller/DichVuServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/DichVuServlet.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/controller/HoaDonServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/HoaDonServlet.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/controller/HomeServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/HomeServlet.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/controller/MaGiamGiaServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/MaGiamGiaServlet.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/controller/NhiemVuDonPhongServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/NhiemVuDonPhongServlet.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/controller/PhongServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/PhongServlet.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/controller/TienNghiServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/TienNghiServlet.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/entity/TienNghiPhong.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/entity/TienNghiPhong.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/entity/BangThuChi.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/entity/BangThuChi.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/entity/DanhGia.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/entity/DanhGia.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/entity/HoaDon.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/entity/HoaDon.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/entity/KhachHangMaGiamGia.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/entity/KhachHangMaGiamGia.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/entity/MaGiamGia.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/entity/MaGiamGia.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/entity/SuDungDichVu.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/entity/SuDungDichVu.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/repository/DashboardRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/DashboardRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/repository/DatPhongRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/DatPhongRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/repository/DichVuRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/DichVuRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/repository/HoaDonRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/HoaDonRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/repository/KhachHangMaGiamGiaRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/KhachHangMaGiamGiaRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/repository/KhachHangRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/KhachHangRepository.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/repository/MaGiamGiaRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/MaGiamGiaRepository.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/repository/TienNghiRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/TienNghiRepository.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/util/RequestUtil.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/util/RequestUtil.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/repository/SuDungDichVuRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/SuDungDichVuRepository.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/resources/the_royal_sqlserver.sql" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/the_royal_sqlserver.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/WEB-INF/web.xml" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/WEB-INF/web.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/webapp/css/legacy-admin.css" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/css/legacy-admin.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/css/royal-jsp.css" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/css/royal-jsp.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/layout/sidebar.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/layout/sidebar.jsp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/js/room-booking-calendar.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/js/room-booking-calendar.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/khach-hang/booking.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/khach-hang/booking.jsp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/layout/footer.jspf" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/layout/footer.jspf" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/layout/header.jspf" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/layout/header.jspf" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-dat-phong/add.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-dat-phong/add.jsp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-dat-phong/booking-start.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-dat-phong/booking-start.jsp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-dat-phong/detail.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-dat-phong/detail.jsp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-dat-phong/form-dat.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-dat-phong/form-dat.jsp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-dich-vu/view.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-dich-vu/view.jsp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-ma-giam-gia/danh-sach.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-ma-giam-gia/danh-sach.jsp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-ma-giam-gia/view-cap-quyen.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-ma-giam-gia/view-cap-quyen.jsp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-ma-giam-gia/view-update.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-ma-giam-gia/view-update.jsp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-ma-giam-gia/view.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-ma-giam-gia/view.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-phong/detail.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-phong/detail.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-phong/view-update.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-phong/view-update.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-phong/view.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-phong/view.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-tien-nghi/chi-tiet.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-tien-nghi/chi-tiet.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-tien-nghi/danh-sach.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-tien-nghi/danh-sach.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-tien-nghi/gan-phong.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-tien-nghi/gan-phong.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-tien-nghi/view-update.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-tien-nghi/view-update.jsp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-nhan-vien/detail.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-nhan-vien/detail.jsp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-nhan-vien/view.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-nhan-vien/view.jsp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-thanh-toan/hoa-don.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-thanh-toan/hoa-don.jsp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/trang-chu/dashboard.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/trang-chu/dashboard.jsp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/trang-chu/home.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/trang-chu/home.jsp" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -115,61 +348,61 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.343886462585893" />
-      <entry key="MS500" value="1.87112567768267" />
-      <entry key="S2" value="2.6959256657436828" />
-      <entry key="S5" value="4.423301929215146" />
-      <entry key="S10" value="7.8718294804669835" />
-      <entry key="S30" value="19.152249301356328" />
-      <entry key="S60" value="26.251709462338635" />
-      <entry key="M2" value="31.865284819187117" />
-      <entry key="M5" value="38.19890136097919" />
-      <entry key="M10" value="41.82249216133074" />
-      <entry key="M15" value="43.33810955662693" />
-      <entry key="M30" value="45.052538023313545" />
-      <entry key="H1" value="45.994776078004946" />
-      <entry key="H2" value="46.48919784523291" />
-      <entry key="H4" value="46.742510327156666" />
-      <entry key="D1" value="46.95679141942566" />
-      <entry key="W1" value="46.99382010777744" />
+      <entry key="MS100" value="1.0640974715412235" />
+      <entry key="MS500" value="2.018119188077163" />
+      <entry key="S2" value="3.3154309239804283" />
+      <entry key="S5" value="5.162134890842296" />
+      <entry key="S10" value="8.635904022949553" />
+      <entry key="S30" value="19.958968891281458" />
+      <entry key="S60" value="27.118910244426335" />
+      <entry key="M2" value="32.7845843569626" />
+      <entry key="M5" value="39.160175653206366" />
+      <entry key="M10" value="42.80128714959334" />
+      <entry key="M15" value="44.32345934092131" />
+      <entry key="M30" value="46.04492249513107" />
+      <entry key="H1" value="46.990888513259506" />
+      <entry key="H2" value="47.48723312661632" />
+      <entry key="H4" value="47.74152260468788" />
+      <entry key="D1" value="47.95662604289086" />
+      <entry key="W1" value="47.99379646389237" />
     </decayedCancelled>
     <decayedSelected>
-      <entry key="MS100" value="2.1536684151369875E-128" />
-      <entry key="MS500" value="2.928436206845097E-26" />
-      <entry key="S2" value="4.136746822128619E-7" />
-      <entry key="S5" value="0.002796813947658486" />
-      <entry key="S10" value="0.05288491228751811" />
-      <entry key="S30" value="0.3753564901246893" />
-      <entry key="S60" value="0.6126634395201734" />
-      <entry key="M2" value="0.7827282028393848" />
-      <entry key="M5" value="0.9066598684465953" />
-      <entry key="M10" value="0.9521868873527902" />
-      <entry key="M15" value="0.9678650278418637" />
-      <entry key="M30" value="0.9838013152267402" />
-      <entry key="H1" value="0.9918675895636166" />
-      <entry key="H2" value="0.9959254939821636" />
-      <entry key="H4" value="0.9979606675526664" />
-      <entry key="D1" value="0.9996598220874333" />
-      <entry key="W1" value="0.9999513960688956" />
+      <entry key="MS100" value="1.0272050786407247E-129" />
+      <entry key="MS500" value="1.5934242840071475E-26" />
+      <entry key="S2" value="3.552898968374241E-7" />
+      <entry key="S5" value="0.0026316803828965044" />
+      <entry key="S10" value="0.051299906265962154" />
+      <entry key="S30" value="0.37156847258199655" />
+      <entry key="S60" value="0.6095641660908198" />
+      <entry key="M2" value="0.7807459036657313" />
+      <entry key="M5" value="0.9057407047046067" />
+      <entry key="M10" value="0.9517041056466062" />
+      <entry key="M15" value="0.9675378462555676" />
+      <entry key="M30" value="0.9836350167900529" />
+      <entry key="H1" value="0.9917837550545239" />
+      <entry key="H2" value="0.9958834043473783" />
+      <entry key="H4" value="0.997939579507386" />
+      <entry key="D1" value="0.999656301398043" />
+      <entry key="W1" value="0.9999508929658104" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.5600204182713537" />
-      <entry key="MS500" value="1.6019861631062229" />
-      <entry key="S2" value="2.5867754283152844" />
-      <entry key="S5" value="4.288818672016063" />
-      <entry key="S10" value="7.752058158721282" />
-      <entry key="S30" value="19.385478061618475" />
-      <entry key="S60" value="26.770363722119928" />
-      <entry key="M2" value="32.58908730855763" />
-      <entry key="M5" value="39.0728146066684" />
-      <entry key="M10" value="42.75495835925121" />
-      <entry key="M15" value="44.29182858240134" />
-      <entry key="M30" value="46.028683623125026" />
-      <entry key="H1" value="46.98265223417708" />
-      <entry key="H2" value="47.48308426791623" />
-      <entry key="H4" value="47.73944029773782" />
-      <entry key="D1" value="47.95627788038361" />
-      <entry key="W1" value="47.99374669894676" />
+      <entry key="MS100" value="0.07440611029853614" />
+      <entry key="MS500" value="1.415795887666181" />
+      <entry key="S2" value="3.0805488629091724" />
+      <entry key="S5" value="4.976548532838258" />
+      <entry key="S10" value="8.489751495392369" />
+      <entry key="S30" value="20.17975217024535" />
+      <entry key="S60" value="27.629882105533078" />
+      <entry key="M2" value="33.50402122843685" />
+      <entry key="M5" value="40.032189142249216" />
+      <entry key="M10" value="43.73277354056565" />
+      <entry key="M15" value="45.27651792244818" />
+      <entry key="M30" value="47.020734053994616" />
+      <entry key="H1" value="47.97859665041031" />
+      <entry key="H2" value="48.481035284008875" />
+      <entry key="H4" value="48.73841037786486" />
+      <entry key="D1" value="48.95610546188252" />
+      <entry key="W1" value="48.993722048843544" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{

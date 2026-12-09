@@ -955,6 +955,7 @@
                                              data-room-view="<c:out value='${room.ghiChu}'/>"
                                              data-room-price="${lpInfo != null ? lpInfo.giaMoiDem : 0}"
                                              data-room-status="${room.trangThai}"
+                                             data-room-booking-id="${inStayBookingByRoom[room.id]}"
                                              data-room-hold-mine="${sessionHoldRoomIds[room.id] == true}"
                                              data-room-adult-capacity="${lpInfo != null ? lpInfo.loaiGiuong.sucChuaNguoiLon : 1}"
                                              data-room-floor="${entry.key}"
@@ -1141,6 +1142,55 @@
                 </form>
             </div>
 
+            <div id="drawerServiceAction" style="display:none;margin-top:12px;">
+                <button id="drawerAddServiceLink" type="button" class="btn btn-primary" onclick="toggleDrawerServiceForm(true)" style="width:100%;padding:11px;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:7px;">
+                    <i class='bx bx-plus-circle'></i> Thêm dịch vụ cho khách đang lưu trú
+                </button>
+                <section id="drawerServiceFormPanel" style="display:none;max-height:48vh;overflow-y:auto;margin-top:10px;padding:12px;background:#fff;border:1px solid #dce5df;border-radius:10px;">
+                    <div style="font-weight:700;font-size:14px;color:#183b32;margin-bottom:10px;">Thêm sử dụng dịch vụ</div>
+                    <form method="post" action="${pageContext.request.contextPath}/quan-ly-dich-vu/sddv-add" id="drawerServiceUsageForm">
+                        <input type="hidden" name="roomMapReturn" value="true">
+                        <input type="hidden" name="id_dat_phong" id="drawerServiceBookingId">
+                        <input type="hidden" name="roomId" id="drawerServiceRoomId">
+                        <input type="hidden" name="tien_giam_gia" value="0">
+                        <div style="margin-bottom:9px;">
+                            <label for="drawerServiceBookingPreview" style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Đơn đặt phòng</label>
+                            <input id="drawerServiceBookingPreview" class="form-input-sm" readonly value="Tự động theo phòng đang lưu trú">
+                        </div>
+                        <div style="margin-bottom:9px;">
+                            <label for="drawerServiceSelect" style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Dịch vụ</label>
+                            <select id="drawerServiceSelect" name="id_dich_vu" class="form-select" required>
+                                <option value="">-- Chọn dịch vụ --</option>
+                                <c:forEach var="service" items="${drawerActiveServices}">
+                                    <option value="${service.id_dich_vu}" data-price="${service.don_gia}"><c:out value="${service.ma_dich_vu}"/> · <c:out value="${service.ten_dich_vu}"/> · <fmt:formatNumber value="${service.don_gia}" groupingUsed="true"/> ₫ / <c:out value="${service.don_vi_tinh}"/></option>
+                                </c:forEach>
+                            </select>
+                        </div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:9px;">
+                            <div><label for="drawerServiceQuantity" style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Số lượng</label><input id="drawerServiceQuantity" class="form-input-sm" type="number" name="so_luong" min="1" step="1" value="1" required></div>
+                            <div><label for="drawerServiceSubtotal" style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Thành tiền</label><input id="drawerServiceSubtotal" class="form-input-sm" type="number" name="thanh_tien" value="0" readonly></div>
+                        </div>
+                        <div style="margin-bottom:9px;">
+                            <label for="drawerServiceCoupon" style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Mã giảm giá dịch vụ</label>
+                            <select id="drawerServiceCoupon" class="form-select" name="maGiamGiaDichVu">
+                                <option value="">Không áp dụng mã</option>
+                                <c:forEach var="coupon" items="${drawerServiceCoupons}">
+                                    <option value="${coupon.maGiamGia}"><c:out value="${coupon.maGiamGia}"/> · còn <c:out value="${coupon.soLuotConDung}"/> lượt</option>
+                                </c:forEach>
+                            </select>
+                        </div>
+                        <div style="margin-bottom:10px;">
+                            <label for="drawerServiceTime" style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Thời gian sử dụng</label>
+                            <input id="drawerServiceTime" class="form-input-sm" type="datetime-local" name="thoi_gian_su_dung">
+                        </div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                            <button type="button" class="btn btn-ghost" onclick="toggleDrawerServiceForm(false)" style="padding:9px;">Hủy</button>
+                            <button type="submit" class="btn btn-primary" style="padding:9px;"><i class='bx bx-save'></i> Lưu dịch vụ</button>
+                        </div>
+                    </form>
+                </section>
+            </div>
+
             <!-- Nút điều hướng sang trang chi tiết phòng đầy đủ -->
             <div style="margin-top: auto; padding-top: 14px;">
                 <a id="drawerFullDetailLink" href="#" class="btn btn-ghost" style="width: 100%; padding: 10px; font-size: 13px; text-align: center; display: block; box-sizing: border-box; text-decoration: none;">
@@ -1191,6 +1241,8 @@
             const earliestCheckout = plusOneDay(drawerCheckIn.value);
             drawerCheckOut.min = earliestCheckout;
             if (!drawerCheckOut.value || drawerCheckOut.value <= drawerCheckIn.value) drawerCheckOut.value = earliestCheckout;
+            window.refreshLocalizedDateInput?.(drawerCheckIn);
+            window.refreshLocalizedDateInput?.(drawerCheckOut);
         }
         function displayHoldCountdown() {
             const remaining = Math.max(0, Math.ceil((holdExpiresAt - Date.now()) / 1000));
@@ -1386,6 +1438,25 @@
                 if (roomId) renderDrawerGuests(roomId);
             }));
 
+        function toggleDrawerServiceForm(show) {
+            const panel = document.getElementById('drawerServiceFormPanel');
+            if (!panel) return;
+            panel.style.display = show ? 'block' : 'none';
+            if (show) panel.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+        }
+
+        function updateDrawerServiceSubtotal() {
+            const select = document.getElementById('drawerServiceSelect');
+            const quantity = document.getElementById('drawerServiceQuantity');
+            const subtotal = document.getElementById('drawerServiceSubtotal');
+            if (!select || !quantity || !subtotal) return;
+            const price = Number(select.selectedOptions[0]?.dataset.price || 0);
+            const count = Math.max(1, Math.trunc(Number(quantity.value) || 1));
+            subtotal.value = Math.round(price * count);
+        }
+        document.getElementById('drawerServiceSelect')?.addEventListener('change', updateDrawerServiceSubtotal);
+        document.getElementById('drawerServiceQuantity')?.addEventListener('input', updateDrawerServiceSubtotal);
+
         function openRoomDrawer(room) {
             if (activeHeldRoomCard && activeHeldRoomCard !== room) holdRequestSequence++;
             if (heldRoomId && heldRoomId !== room.dataset.roomId) releaseDrawerRoomHold();
@@ -1395,6 +1466,7 @@
             const roomState = (status || '').trim().replace(/[đĐ]/g, ch => ch === 'đ' ? 'd' : 'D')
                 .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
                 .toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+            const isOccupiedRoom = ['DANG_O', 'KHACH_DANG_O', 'DANG_LUU_TRU', 'KHACH_DANG_LUU_TRU'].includes(roomState);
             const drawer = document.getElementById('roomDrawer');
             const backdrop = document.getElementById('drawerBackdrop');
             drawer.classList.add('open');
@@ -1415,6 +1487,8 @@
             } else amenityNames.forEach(name => { const item = document.createElement('span'); item.className = 'amenity-pill-item'; item.textContent = name; amenityBox.appendChild(item); });
             drawerCheckIn.value = earliestCheckInValue();
             drawerCheckOut.value = plusOneDay(drawerCheckIn.value);
+            window.refreshLocalizedDateInput?.(drawerCheckIn);
+            window.refreshLocalizedDateInput?.(drawerCheckOut);
             updateDrawerDateLimits();
             document.querySelector('#bookingFormSection [name="tenKhach"]').value = '';
             document.getElementById('drawerCustomerPhone').value = '';
@@ -1444,10 +1518,23 @@
             const otherMsg = document.getElementById('otherStatusMsg');
             const actionBtns = document.getElementById('statusActionButtons');
             bookingSection.dataset.roomId = '';
+            const drawerServiceAction = document.getElementById('drawerServiceAction');
+            drawerServiceAction.style.display = 'none';
+            document.getElementById('drawerServiceFormPanel').style.display = 'none';
+            document.getElementById('drawerServiceBookingId').value = room.dataset.roomBookingId || '';
+            document.getElementById('drawerServiceRoomId').value = id;
+            document.getElementById('drawerServiceBookingPreview').value = room.dataset.roomBookingId
+                ? 'Đơn đang lưu trú #' + room.dataset.roomBookingId
+                : 'Tự động theo đơn lưu trú của phòng';
+            document.getElementById('drawerServiceSelect').value = '';
+            document.getElementById('drawerServiceQuantity').value = '1';
+            updateDrawerServiceSubtotal();
+            toggleDrawerServiceForm(false);
 
             const isReadyRoom = ['SAN_SANG', 'SAN_SANG_TRONG', 'TRONG', 'TRONG_PHONG', 'PHONG_TRONG', 'AVAILABLE'].includes(roomState)
                 || room.classList.contains('st-ready');
             const isHeldRoom = ['GIU_CHO', 'DAT_TRUOC', 'TAM_GIU'].includes(roomState);
+            const isDateCheckRoom = isHeldRoom || isOccupiedRoom || ['CAN_DON', 'CHO_DON', 'CHO_DON_DEP'].includes(roomState);
             const isMyTemporaryHold = isHeldRoom && room.dataset.roomHoldMine === 'true';
             if (isMyTemporaryHold && roomMap.dataset.canQuickBook === 'true' && room.dataset.roomTypeId) {
                 badgeEl.innerHTML = '<span class="badge" style="background:#f3e5f5;color:#8e24aa;padding:4px 10px;border-radius:12px;font-weight:700;"><i class="bx bx-time-five"></i> Giữ chỗ (đang tạm giữ)</span>';
@@ -1473,6 +1560,33 @@
                     otherSection.style.display = 'block';
                     otherMsg.textContent = 'Chức năng tạo đặt phòng trên sơ đồ dành cho Admin, Quản lý và Lễ tân.';
                     actionBtns.replaceChildren();
+                }
+            } else if (isDateCheckRoom && roomMap.dataset.canQuickBook === 'true') {
+                badgeEl.innerHTML = '<span class="badge" style="background:#fff8e1;color:#8a6100;padding:4px 10px;border-radius:12px;font-weight:700;">' + (status || 'Đang có trạng thái vận hành') + '</span>';
+                if (!room.dataset.roomTypeId) {
+                    bookingSection.style.display = 'none';
+                    otherSection.style.display = 'block';
+                    otherMsg.textContent = 'Phòng chưa được phân loại nên chưa thể tạo đặt phòng. Vui lòng gán loại phòng trước.';
+                    actionBtns.replaceChildren();
+                } else {
+                    bookingSection.style.display = isOccupiedRoom ? 'none' : 'block';
+                    bookingSection.dataset.roomId = isOccupiedRoom ? '' : id;
+                    otherSection.style.display = 'block';
+                    otherMsg.textContent = isOccupiedRoom
+                        ? 'Phòng đang có khách lưu trú. Bạn có thể thêm dịch vụ cho đơn hiện tại hoặc thực hiện trả phòng.'
+                        : 'Phòng hiện đang ' + (status || 'được sử dụng') + '. Chọn ngày nhận và trả phòng; nếu khoảng thời gian không trùng đơn khác và đủ thời gian dọn, hệ thống sẽ cho đặt.';
+                    if (isHeldRoom && roomState !== 'TAM_GIU') {
+                        actionBtns.innerHTML = `
+                            <button type="button" class="btn" style="padding:10px;font-size:13px;font-weight:700;background:#1565c0;color:#fff;border:1px solid #1565c0;border-radius:8px;" onclick="submitStatusChange('DANG_O')"><i class='bx bx-log-in-circle'></i> Khách đến nhận phòng (Check-in)</button>
+                            <button type="button" class="btn btn-ghost" style="padding:10px;font-size:13px;font-weight:700;color:#c62828;border:1px solid #ef9a9a;border-radius:8px;" onclick="if(confirm('Hủy giữ chỗ và trả phòng về trạng thái Sẵn sàng?')) submitStatusChange('SAN_SANG')"><i class='bx bx-x-circle'></i> Hủy giữ chỗ</button>`;
+                    } else if (isOccupiedRoom) {
+                        actionBtns.innerHTML = `<button type="button" class="btn btn-warning" style="padding:10px;font-size:13px;font-weight:700;" onclick="submitStatusChange('CAN_DON')"><i class='bx bx-log-out-circle'></i> Khách trả phòng (Check-out)</button>`;
+                    } else if (['CAN_DON', 'CHO_DON', 'CHO_DON_DEP'].includes(roomState)) {
+                        actionBtns.innerHTML = `<button type="button" class="btn btn-success" style="padding:10px;font-size:13px;font-weight:700;" onclick="submitStatusChange('SAN_SANG')"><i class='bx bx-check-double'></i> Đã dọn phòng xong</button>`;
+                    } else {
+                        actionBtns.replaceChildren();
+                    }
+                    requestDrawerRoomHold();
                 }
             } else if (roomState === 'TAM_GIU') {
                 badgeEl.innerHTML = '<span class="badge" style="background:#f3e5f5;color:#8e24aa;padding:4px 10px;border-radius:12px;font-weight:700;"><i class="bx bx-time-five"></i> Giữ chỗ (Tạm giữ)</span>';
@@ -1503,7 +1617,7 @@
                         <i class='bx bx-x-circle'></i> Hủy Giữ Chỗ -> Trả Lại Sẵn Sàng (Trống)
                     </button>
                 `;
-            } else if (['DANG_O', 'KHACH_DANG_O', 'DANG_LUU_TRU'].includes(roomState)) {
+            } else if (isOccupiedRoom) {
                 badgeEl.innerHTML = '<span class="badge" style="background:#e3f2fd; color:#1565c0; padding:4px 10px; border-radius:12px; font-weight:700;">Khách đang lưu trú</span>';
                 bookingSection.style.display = 'none';
                 otherSection.style.display = 'block';
@@ -1545,6 +1659,14 @@
                 otherSection.style.display = 'block';
                 otherMsg.textContent = 'Phòng đang có mã trạng thái “' + (status || 'trống') + '” chưa được nhận diện. Chưa thể mở form đặt phòng; vui lòng nhờ quản lý kiểm tra trạng thái phòng.';
                 actionBtns.replaceChildren();
+            }
+
+            if (isOccupiedRoom) {
+                const bookingId = (room.dataset.roomBookingId || '').trim();
+                const bookingQuery = bookingId ? "&bookingId=" + encodeURIComponent(bookingId) : '';
+                document.getElementById('drawerAddServiceLink').href = "${pageContext.request.contextPath}/quan-ly-dich-vu/booking-use?roomId="
+                    + encodeURIComponent(id) + bookingQuery;
+                drawerServiceAction.style.display = 'block';
             }
 
         }

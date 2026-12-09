@@ -46,7 +46,7 @@
 (() => {
   const checkin = document.getElementById('bookingStartCheckin');
   const checkout = document.getElementById('bookingStartCheckout');
-  checkin?.addEventListener('change', () => { checkout.min = checkin.value || checkout.min; if (checkout.value && checkout.value <= checkin.value) checkout.value = ''; });
+  checkin?.addEventListener('change', () => { checkout.min = checkin.value || checkout.min; if (checkout.value && checkout.value <= checkin.value) checkout.value = ''; window.refreshLocalizedDateInput?.(checkout); });
 })();
 </script>
 <%@ include file="/layout/footer.jspf" %>

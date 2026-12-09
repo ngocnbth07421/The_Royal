@@ -156,7 +156,7 @@
                         <div class="info-row">
                             <span class="info-label">Ngày vào làm chính thức:</span>
                             <span class="info-val">
-                                <fmt:formatDate value="${nhanVien.ngayVaoLam}" pattern="dd/MM/yyyy"/>
+                                <fmt:formatDate value="${nhanVien.ngayVaoLam}" pattern="dd/MM/yy"/>
                             </span>
                         </div>
                         <div class="info-row" style="border-bottom: none;">

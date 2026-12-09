@@ -8,6 +8,8 @@ import util.HibernateConfig;
 
 import java.util.List;
 import java.math.BigDecimal;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 public class DichVuRepository {
 
@@ -48,6 +50,28 @@ public class DichVuRepository {
         }
     }
 
+    public Map<Long, Long> getUsageCounts() {
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            Map<Long, Long> counts = new LinkedHashMap<>();
+            for (Object[] row : session.createQuery("""
+                    select s.dichVu.id_dich_vu, count(s.id_su_dung_dich_vu)
+                    from SuDungDichVu s group by s.dichVu.id_dich_vu
+                    """, Object[].class).getResultList()) {
+                counts.put(((Number) row[0]).longValue(), ((Number) row[1]).longValue());
+            }
+            return counts;
+        }
+    }
+
+    public boolean hasUsage(Long id) {
+        if (id == null) return false;
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            Long count = session.createQuery("select count(s.id_su_dung_dich_vu) from SuDungDichVu s where s.dichVu.id_dich_vu=:id", Long.class)
+                    .setParameter("id", id).getSingleResult();
+            return count != null && count > 0;
+        }
+    }
+
     public void add(DichVu dv) {
         validatePrice(dv);
         Transaction transaction = null;
@@ -66,6 +90,11 @@ public class DichVuRepository {
         Transaction transaction = null;
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             transaction = session.beginTransaction();
+            Long usageCount = session.createQuery(
+                            "select count(s.id_su_dung_dich_vu) from SuDungDichVu s where s.dichVu.id_dich_vu=:id", Long.class)
+                    .setParameter("id", dv.getId_dich_vu()).getSingleResult();
+            if (usageCount != null && usageCount > 0)
+                throw new NghiepVuException("Dịch vụ đã phát sinh lượt sử dụng nên không thể sửa. Hãy tạo dịch vụ mới để thay đổi thông tin.");
             session.merge(dv);
             transaction.commit();
         } catch (RuntimeException e) {
@@ -84,25 +113,16 @@ public class DichVuRepository {
         }
     }
 
-    public void delete(Long id) {
+    public void toggleStatus(Long id) {
         Transaction transaction = null;
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             transaction = session.beginTransaction();
-            Long countUsed = session.createQuery(
-                            "SELECT COUNT(s) FROM SuDungDichVu s WHERE s.dichVu.id_dich_vu = :id", Long.class)
-                    .setParameter("id", id)
-                    .uniqueResult();
-            if (countUsed != null && countUsed > 0) {
-                throw new NghiepVuException("Không thể xóa dịch vụ đang có " + countUsed + " lượt sử dụng. Hãy chuyển sang trạng thái 'Ngưng'.");
-            }
-            DichVu dv = session.find(DichVu.class, id);
-            if (dv != null) {
-                session.remove(dv);
-            }
+            DichVu service = session.find(DichVu.class, id);
+            if (service == null) throw new NghiepVuException("Không tìm thấy dịch vụ.");
+            boolean active = "Hoạt động".equalsIgnoreCase(service.getTrang_thai())
+                    || "HOAT_DONG".equalsIgnoreCase(service.getTrang_thai());
+            service.setTrang_thai(active ? "NGUNG" : "HOAT_DONG");
             transaction.commit();
-        } catch (NghiepVuException e) {
-            if (transaction != null && transaction.isActive()) transaction.rollback();
-            throw e;
         } catch (RuntimeException e) {
             if (transaction != null && transaction.isActive()) transaction.rollback();
             throw e;

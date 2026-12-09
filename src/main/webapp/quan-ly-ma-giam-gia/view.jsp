@@ -19,6 +19,9 @@
             <a class="btn btn-success" href="${pageContext.request.contextPath}/ma-giam-gia?action=capQuyenForm">
                 <i class="fa-solid fa-ticket"></i> Cấp mã giảm giá
             </a>
+            <a class="btn btn-outline-secondary" href="${pageContext.request.contextPath}/ma-giam-gia?action=lichSuCapQuyen">
+                <i class="fa-solid fa-clock-rotate-left"></i> Lịch sử cấp mã
+            </a>
         </div>
     </div>
 
@@ -51,9 +54,10 @@
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label fw-bold">Hạng thành viên</label>
+                <label class="form-label fw-bold">Hạng áp dụng</label>
                 <select class="form-select" name="idHangThanhVien">
                     <option value="">Tất cả hạng</option>
+                    <option value="NULL" ${idHangThanhVienLoc == 'NULL' ? 'selected' : ''}>Chưa có hạng (NULL)</option>
                     <c:forEach var="hang" items="${dsHangThanhVien}">
                         <option value="${hang.idHangThanhVien}" ${idHangThanhVienLoc == hang.idHangThanhVien.toString() ? 'selected' : ''}><c:out value="${hang.tenHangThanhVien}"/></option>
                     </c:forEach>
@@ -87,15 +91,15 @@
                 <table class="table table-bordered table-striped table-hover align-middle text-center coupon-list-table">
                     <thead class="table-dark">
                     <tr>
-                        <th>ID</th>
                         <th>Mã code</th>
-                        <th>Hạng áp dụng</th>
-                        <th>Điều kiện</th>
+                        <th>Phạm vi</th>
+                        <th>Đối tượng</th>
                         <th>Loại</th>
                         <th>Giá trị</th>
-                        <th>Bắt đầu</th>
-                        <th>Kết thúc</th>
-                        <th>Lượt còn</th>
+                        <th>Giảm tối đa</th>
+                        <th>Đơn tối thiểu</th>
+                        <th>Thời gian</th>
+                        <th>Lượt (còn/tổng)</th>
                         <th>Trạng thái</th>
                         <th>Thao tác</th>
                     </tr>
@@ -103,10 +107,17 @@
                     <tbody>
                     <c:forEach var="mgg" items="${dsMaGiamGia}">
                         <tr>
-                            <td>${mgg.id}</td>
                             <td class="fw-bold text-primary">${mgg.maGiamGia}</td>
-                            <td>${mgg.hangThanhVien.tenHangThanhVien}</td>
-                            <td><c:choose><c:when test="${mgg.chiDanhChoKhachDuocCap}">Chỉ khách được cấp</c:when><c:when test="${mgg.yeuCauTaiKhoanMoi}">Tài khoản dưới 30 ngày</c:when><c:otherwise>Thẻ đúng hạng</c:otherwise></c:choose></td>
+                            <td>${mgg.phamViApDung == 'TIEN_DICH_VU' ? 'Tiền dịch vụ' : 'Tiền phòng'}</td>
+                            <td class="coupon-audience-cell">
+                                <c:choose>
+                                    <c:when test="${mgg.yeuCauTaiKhoanMoi}">Tài khoản tạo trong 30 ngày</c:when>
+                                    <c:when test="${mgg.chiDanhChoKhachChuaCoHang}">Chưa có hạng (NULL)</c:when>
+                                    <c:when test="${not empty mgg.hangThanhVien}">Theo hạng: <c:out value="${mgg.hangThanhVien.tenHangThanhVien}"/></c:when>
+                                    <c:when test="${mgg.chiDanhChoKhachDuocCap}">Chỉ khách được cấp mã</c:when>
+                                    <c:otherwise>Tất cả hạng, kể cả khách chưa có hạng</c:otherwise>
+                                </c:choose>
+                            </td>
                             <td>${mgg.loaiGiamGia}</td>
                             <td class="fw-bold text-danger">
                                 <c:choose>
@@ -114,26 +125,21 @@
                                     <c:otherwise><fmt:formatNumber value="${mgg.giaTri}" type="number"/> đ</c:otherwise>
                                 </c:choose>
                             </td>
-                            <td><small>${mgg.batDauLuc}</small></td>
-                            <td><small>${mgg.ketThucLuc}</small></td>
-                            <td>${mgg.soLuotDaDung}</td>
+                            <td><c:choose><c:when test="${not empty mgg.giaTriToiDa}"><fmt:formatNumber value="${mgg.giaTriToiDa}" type="number"/> ₫</c:when><c:otherwise>—</c:otherwise></c:choose></td>
+                            <td><fmt:formatNumber value="${mgg.donHangToiThieu}" type="number"/> ₫</td>
+                            <td><small>${mgg.ngayBatDauDinhDang} – ${mgg.ngayKetThucDinhDang}</small></td>
+                            <td><b>${mgg.soLuotConDung}</b> / ${mgg.soLuong}</td>
                             <td>
                                 <span class="badge ${mgg.trangThai == 'Hoạt động' ? 'bg-success' : 'bg-danger'}">${mgg.trangThai}</span>
                             </td>
                             <td>
-                                <a href="${pageContext.request.contextPath}/ma-giam-gia?action=form&id=${mgg.id}" class="btn btn-warning btn-sm" title="Sửa">
-                                    <i class="fa-solid fa-pen"></i>
-                                </a>
-                                <form action="${pageContext.request.contextPath}/ma-giam-gia" method="POST" class="d-inline">
+                                <form action="${pageContext.request.contextPath}/ma-giam-gia" method="POST" class="d-inline" onsubmit="return confirm('${mgg.trangThai == 'Hoạt động' or mgg.trangThai == 'HOAT_DONG' ? 'Ngưng' : 'Kích hoạt'} mã ${mgg.maGiamGia}?')">
                                     <input type="hidden" name="action" value="doiTrangThai">
                                     <input type="hidden" name="id" value="${mgg.id}">
-                                    <button type="submit" class="btn btn-secondary btn-sm" title="Đổi trạng thái"><i class="fa-solid fa-rotate"></i></button>
-                                </form>
-                                <form action="${pageContext.request.contextPath}/ma-giam-gia" method="POST" class="d-inline"
-                                      onsubmit="return confirm('Xóa mã giảm giá này?');">
-                                    <input type="hidden" name="action" value="xoa">
-                                    <input type="hidden" name="id" value="${mgg.id}">
-                                    <button type="submit" class="btn btn-danger btn-sm" title="Xóa"><i class="fa-solid fa-trash"></i></button>
+                                    <button type="submit" class="btn btn-sm ${mgg.trangThai == 'Hoạt động' or mgg.trangThai == 'HOAT_DONG' ? 'btn-outline-warning' : 'btn-outline-success'}" ${mgg.trangThai != 'Hoạt động' and mgg.trangThai != 'HOAT_DONG' and not mgg.coTheKichHoat ? 'disabled' : ''}>
+                                        <i class="fa-solid ${mgg.trangThai == 'Hoạt động' or mgg.trangThai == 'HOAT_DONG' ? 'fa-pause' : 'fa-play'}"></i>
+                                        ${mgg.trangThai == 'Hoạt động' or mgg.trangThai == 'HOAT_DONG' ? 'Ngưng' : 'Kích hoạt'}
+                                    </button>
                                 </form>
                             </td>
                         </tr>

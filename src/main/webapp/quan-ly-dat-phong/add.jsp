@@ -103,8 +103,6 @@
             </div></c:if>
             <c:if test="${not empty currentCustomer}"><div class="form-group"><label>Khách hàng</label><p><b><c:out value="${currentCustomer.hoTen}"/></b> · <c:out value="${currentCustomer.soDienThoai}"/></p></div></c:if>
             <div class="form-group">
-                <label for="maGiamGia">Mã giảm giá <span class="field-hint">(nếu có)</span></label>
-                <input id="maGiamGia" type="text" name="maGiamGia" value="<c:out value='${param.maGiamGia}'/>">
             </div>
         </div>
     </div>
