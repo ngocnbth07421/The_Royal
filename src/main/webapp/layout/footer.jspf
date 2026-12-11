@@ -48,7 +48,7 @@
             }
             return iso;
         }
-        document.querySelectorAll('input[type="date"],input[type="datetime-local"]').forEach(function (native) {
+        document.querySelectorAll('input[type="date"]:not([data-native-date-picker]),input[type="datetime-local"]:not([data-native-date-picker])').forEach(function (native) {
             if (native.dataset.dateDisplayReady === 'true') return;
             native.dataset.dateDisplayReady = 'true';
             var originalId = native.id;

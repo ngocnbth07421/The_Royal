@@ -5,6 +5,7 @@ import org.hibernate.Hibernate;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -12,6 +13,7 @@ import java.util.Locale;
 @Entity
 @Table(name = "dat_phong")
 public class DatPhong {
+    private static final DateTimeFormatter ACTUAL_TIME_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yy HH:mm");
     // 7 trạng thái chi tiết đặt phòng (theo nghiệp vụ khách sạn mới)
     public static final String TAM_GIU           = "Tạm giữ";
     public static final String CHUA_XAC_NHAN     = "Chưa xác nhận";
@@ -128,6 +130,16 @@ public class DatPhong {
             }
         }
     }
+    /** Trạng thái hiển thị tách theo tiền cọc; trạng thái lưu trữ vẫn tương thích dữ liệu cũ. */
+    @Transient
+    public String getTrangThaiHienThi() {
+        String status = getTrangThai();
+        if (CHUA_XAC_NHAN.equals(status) || TAM_GIU.equals(status)) {
+            if (tienCoc != null && tienCoc.compareTo(getTienCocYeuCau()) >= 0) return "Chờ xác nhận";
+            return status;
+        }
+        return status;
+    }
     /** Cập nhật trạng thái đơn mà không ghi đè trạng thái riêng của từng phòng. */
     public void setTrangThaiDon(String trangThai) { this.trangThai = trangThai; }
     private static String chuanHoaTrangThai(String value) {
@@ -178,4 +190,32 @@ public class DatPhong {
     public void setTienThanhToan(BigDecimal v) { this.tienThanhToan = v; }
     public List<DatPhongChiTiet> getChiTiet() { return chiTiet; }
     public void setChiTiet(List<DatPhongChiTiet> chiTiet) { this.chiTiet = chiTiet; }
+
+    /** Actual arrival across rooms: use the earliest room check-in recorded for this booking. */
+    @Transient
+    public LocalDateTime getThoiGianNhanPhongThucTe() {
+        if (chiTiet == null) return null;
+        return chiTiet.stream().map(DatPhongChiTiet::getThoiGianCheckIn)
+                .filter(java.util.Objects::nonNull).min(LocalDateTime::compareTo).orElse(null);
+    }
+
+    /** Actual departure across rooms: use the latest room check-out recorded for this booking. */
+    @Transient
+    public LocalDateTime getThoiGianTraPhongThucTe() {
+        if (chiTiet == null) return null;
+        return chiTiet.stream().map(DatPhongChiTiet::getThoiGianCheckOut)
+                .filter(java.util.Objects::nonNull).max(LocalDateTime::compareTo).orElse(null);
+    }
+
+    @Transient
+    public String getNhanPhongThucTeHienThi() {
+        LocalDateTime value = getThoiGianNhanPhongThucTe();
+        return value == null ? "Chưa nhận phòng" : value.format(ACTUAL_TIME_FORMAT);
+    }
+
+    @Transient
+    public String getTraPhongThucTeHienThi() {
+        LocalDateTime value = getThoiGianTraPhongThucTe();
+        return value == null ? "Chưa trả phòng" : value.format(ACTUAL_TIME_FORMAT);
+    }
 }

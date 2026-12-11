@@ -184,28 +184,40 @@ resp.sendRedirect(req.getContextPath() + "/index.jsp");
             resp.sendRedirect(req.getContextPath() + "/index.jsp?error=email_exists&modal=register");
             return;
         }
+        if (khachHangRepository.findByEmail(email) != null) {
+            resp.sendRedirect(req.getContextPath() + "/index.jsp?error=email_exists&modal=register");
+            return;
+        }
 
         // Kiểm tra số điện thoại trùng trong khách hàng
         if (khachHangRepository.findBySoDienThoai(soDienThoai) != null) {
             resp.sendRedirect(req.getContextPath() + "/index.jsp?error=phone_exists&modal=register");
             return;
         }
+        if (nhanVienRepository.findBySoDienThoai(soDienThoai) != null) {
+            resp.sendRedirect(req.getContextPath() + "/index.jsp?error=phone_exists&modal=register");
+            return;
+        }
 
-        // 1. Tạo bản ghi Khách hàng
+        // Tạo tài khoản và hồ sơ khách trong cùng giao dịch để không tạo hồ sơ thiếu id_nguoi_dung.
         KhachHang kh = new KhachHang();
         kh.setHoTen(hoTen != null && !hoTen.trim().isEmpty() ? hoTen.trim() : "Khách Hàng Mới");
         kh.setSoDienThoai(soDienThoai);
         kh.setEmail(email);
         kh.setTrangThai("Hoạt động");
-        khachHangRepository.add(kh);
-
-        // 2. Tạo tài khoản người dùng tương ứng (Vai trò = 1: KHACH_HANG)
         NguoiDung nd = new NguoiDung();
         nd.setEmail(email);
         nd.setMatKhau(matKhau.trim());
-        nd.setIdVaiTro(1L); // 1 = KHACH_HANG
         nd.setTrangThai("Hoạt động");
-        nguoiDungRepository.add(nd);
+        try {
+            khachHangRepository.dangKyKhachHang(kh, nd);
+        } catch (NghiepVuException e) {
+            String message = e.getMessage() == null ? "" : e.getMessage().toLowerCase(java.util.Locale.ROOT);
+            String error = message.contains("email") ? "email_exists"
+                    : message.contains("điện thoại") ? "phone_exists" : "register_failed";
+            resp.sendRedirect(req.getContextPath() + "/index.jsp?error=" + error + "&modal=register");
+            return;
+        }
 
         resp.sendRedirect(req.getContextPath() + "/index.jsp?msg=register_customer_success");
     }

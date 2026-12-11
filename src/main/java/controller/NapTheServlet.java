@@ -36,11 +36,21 @@ public class NapTheServlet extends HttpServlet {
         req.setCharacterEncoding("UTF-8");
         try {
             Long cardId = RequestUtil.soLong(req, "idThe");
-            BigDecimal amount = new BigDecimal(req.getParameter("soTien") == null ? "" : req.getParameter("soTien").trim());
+            String rawAmount = req.getParameter("soTien") == null ? "" : req.getParameter("soTien").replace(".", "").trim();
+            BigDecimal amount = new BigDecimal(rawAmount);
             String method = RequestUtil.chuoi(req, "phuongThuc");
+            if ("VNPay".equalsIgnoreCase(method)) {
+                util.VnPayConfig config = util.VnPayConfig.load();
+                config.validate();
+                Long paymentId = repo.taoGiaoDichNapTheVnPay(cardId, null, amount);
+                entity.ThanhToan payment = repo.findById(paymentId);
+                if (payment == null) throw new NghiepVuException("Không tải được giao dịch nạp thẻ vừa tạo.");
+                resp.sendRedirect(VnPayServlet.createPaymentUrl(req, config, payment));
+                return;
+            }
             repo.napTienTaiQuay(cardId, amount, method);
             FlashMessage.thanhCong(req, "Đã nạp " + amount.toPlainString() + " ₫ vào thẻ thành viên.");
-        } catch (NghiepVuException e) {
+        } catch (NghiepVuException | IllegalStateException e) {
             FlashMessage.loi(req, e.getMessage());
         } catch (NumberFormatException e) {
             FlashMessage.loi(req, "Số tiền nạp không hợp lệ.");

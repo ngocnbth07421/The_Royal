@@ -10,6 +10,7 @@ import java.util.List;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 
 public class DichVuRepository {
 
@@ -17,9 +18,15 @@ public class DichVuRepository {
         return search(null, null);
     }
 
+    public List<DichVu> getAllForUsageHistory() {
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            return session.createQuery("FROM DichVu d ORDER BY d.id_dich_vu DESC", DichVu.class).getResultList();
+        }
+    }
+
     public List<DichVu> search(String tuKhoa, String trangThai) {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
-            StringBuilder hql = new StringBuilder("FROM DichVu d WHERE 1 = 1");
+            StringBuilder hql = new StringBuilder("FROM DichVu d WHERE d.ma_dich_vu NOT LIKE 'OLD-%'");
             if (tuKhoa != null && !tuKhoa.isBlank()) {
                 hql.append(" AND (LOWER(d.ma_dich_vu) LIKE :kw OR LOWER(d.ten_dich_vu) LIKE :kw OR LOWER(d.danh_muc) LIKE :kw)");
             }
@@ -90,17 +97,50 @@ public class DichVuRepository {
         Transaction transaction = null;
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             transaction = session.beginTransaction();
+            DichVu current = session.find(DichVu.class, dv.getId_dich_vu());
+            if (current == null) throw new NghiepVuException("Không tìm thấy dịch vụ.");
+
             Long usageCount = session.createQuery(
                             "select count(s.id_su_dung_dich_vu) from SuDungDichVu s where s.dichVu.id_dich_vu=:id", Long.class)
-                    .setParameter("id", dv.getId_dich_vu()).getSingleResult();
-            if (usageCount != null && usageCount > 0)
-                throw new NghiepVuException("Dịch vụ đã phát sinh lượt sử dụng nên không thể sửa. Hãy tạo dịch vụ mới để thay đổi thông tin.");
-            session.merge(dv);
+                    .setParameter("id", current.getId_dich_vu()).getSingleResult();
+            if (usageCount != null && usageCount > 0) {
+                DichVu archived = new DichVu();
+                archived.setMa_dich_vu(createArchiveCode(session));
+                archived.setTen_dich_vu(current.getTen_dich_vu());
+                archived.setDanh_muc(current.getDanh_muc());
+                archived.setDon_vi_tinh(current.getDon_vi_tinh());
+                archived.setDon_gia(current.getDon_gia());
+                archived.setTrang_thai("NGUNG");
+                session.persist(archived);
+                session.flush();
+
+                session.createQuery(
+                                "update SuDungDichVu s set s.dichVu=:archived where s.dichVu.id_dich_vu=:currentId")
+                        .setParameter("archived", archived)
+                        .setParameter("currentId", current.getId_dich_vu())
+                        .executeUpdate();
+            }
+
+            current.setMa_dich_vu(dv.getMa_dich_vu());
+            current.setTen_dich_vu(dv.getTen_dich_vu());
+            current.setDanh_muc(dv.getDanh_muc());
+            current.setDon_vi_tinh(dv.getDon_vi_tinh());
+            current.setDon_gia(dv.getDon_gia());
+            current.setTrang_thai(dv.getTrang_thai());
             transaction.commit();
         } catch (RuntimeException e) {
             if (transaction != null && transaction.isActive()) transaction.rollback();
             throw e;
         }
+    }
+
+    private String createArchiveCode(Session session) {
+        String code;
+        do {
+            code = "OLD-" + UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase();
+        } while (session.createQuery("select count(d.id_dich_vu) from DichVu d where d.ma_dich_vu=:code", Long.class)
+                .setParameter("code", code).getSingleResult() > 0);
+        return code;
     }
 
     private void validatePrice(DichVu dv) {

@@ -11,7 +11,7 @@
     <div>
         <div class="eyebrow">CHI TIẾT ĐƠN ĐẶT PHÒNG</div>
         <h1><c:out value="${datPhong.maDatPhong}"/></h1>
-        <p><c:set var="tt" value="${datPhong.trangThai}"/><%@ include file="/layout/badge.jspf" %></p>
+        <p><c:set var="tt" value="${datPhong.trangThaiHienThi}"/><%@ include file="/layout/badge.jspf" %></p>
     </div>
     <div class="heading-actions">
         <a class="btn btn-ghost" href="${ctx}/dat-phong"><i class='bx bx-arrow-back'></i> Về danh sách</a>
@@ -45,6 +45,7 @@
                             <td class="num">${ct.soTreEmTu6Tuoi}</td>
                             <td>
                                 <c:choose>
+                                    <c:when test="${ct.trangThaiHienThi eq 'Giữ chỗ'}"><span class="status status-warning"><span class="status-dot"></span>Giữ chỗ</span></c:when>
                                     <c:when test="${ct.trangThai eq 'Chưa xác nhận' or ct.trangThai eq 'CHUA_XAC_NHAN'}"><span class="status status-warning"><span class="status-dot"></span>Chưa xác nhận</span></c:when>
                                     <c:when test="${ct.trangThai eq 'Tạm giữ' or ct.trangThai eq 'CHO_COC' or ct.trangThai eq 'TAM_GIU'}"><span class="status status-warning"><span class="status-dot"></span>Tạm giữ</span></c:when>
                                     <c:when test="${ct.trangThai eq 'Đã xác nhận' or ct.trangThai eq 'HIEU_LUC' or ct.trangThai eq 'DA_XAC_NHAN'}"><span class="status status-success"><span class="status-dot"></span>Đã xác nhận</span></c:when>

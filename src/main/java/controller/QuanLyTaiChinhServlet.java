@@ -6,15 +6,26 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import repository.QuanLyTaiChinhRepository;
+import repository.NhanVienRepository;
 import util.FlashMessage;
 import util.RequestUtil;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 
-@WebServlet("/quan-ly-tai-chinh")
+@WebServlet(urlPatterns = {"/quan-ly-tai-chinh", "/quan-ly-tai-chinh/bang-luong"})
 public class QuanLyTaiChinhServlet extends HttpServlet {
+    private static final LocalDate MIN_REPORT_DATE = LocalDate.of(2026, 1, 1);
     private final QuanLyTaiChinhRepository repository = new QuanLyTaiChinhRepository();
 
     private boolean allowed(HttpServletRequest req, HttpServletResponse resp) throws IOException {
@@ -28,34 +39,66 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
     @Override protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         if (!allowed(req, resp)) return;
         FlashMessage.nap(req);
+        if ("/quan-ly-tai-chinh/bang-luong".equals(req.getServletPath())) {
+            ReportPeriod salaryPeriod;
+            try {
+                salaryPeriod = parsePeriod(req);
+            } catch (java.time.DateTimeException | IllegalArgumentException e) {
+                FlashMessage.loi(req, "Khoảng thời gian không hợp lệ. Đã hiển thị bảng lương tháng hiện tại.");
+                YearMonth currentMonth = YearMonth.now();
+                salaryPeriod = monthPeriod(currentMonth, "MONTH", "Tháng " + currentMonth.format(DateTimeFormatter.ofPattern("MM/yyyy")));
+            }
+            loadSalaryReport(req, salaryPeriod);
+            req.setAttribute("danhSachNhanVien", new NhanVienRepository().getAll());
+            req.setAttribute("tieuDe", "Bảng lương");
+            req.setAttribute("menu", "tai-chinh");
+            req.setAttribute("useBootstrap", true);
+            req.getRequestDispatcher("/quan-ly-tai-chinh/bang-luong.jsp").forward(req, resp);
+            return;
+        }
+        ReportPeriod period;
         try {
             repository.tuDongTongKetDoanhThuThangDaDong();
-            YearMonth month = parseMonth(req.getParameter("thang"));
-            req.setAttribute("thangBaoCao", month.toString());
-            req.setAttribute("doanhThuThang", repository.layDoanhThuThang(month));
-            req.setAttribute("chiPhiThuCongThang", repository.layChiPhiThuCongThang(month));
-            req.setAttribute("luongDaXacNhanThang", repository.layLuongDaXacNhanThang(month));
-            req.setAttribute("bangLuongThang", repository.layBangLuongThang(month));
-        } catch (java.time.format.DateTimeParseException e) {
-            YearMonth month = YearMonth.now();
-            req.setAttribute("thangBaoCao", month.toString());
-            req.setAttribute("doanhThuThang", repository.layDoanhThuThang(month));
-            req.setAttribute("chiPhiThuCongThang", repository.layChiPhiThuCongThang(month));
-            req.setAttribute("luongDaXacNhanThang", repository.layLuongDaXacNhanThang(month));
-            req.setAttribute("bangLuongThang", repository.layBangLuongThang(month));
+            period = parsePeriod(req);
+        } catch (java.time.DateTimeException | IllegalArgumentException e) {
+            FlashMessage.loi(req, "Khoảng thời gian không hợp lệ. Đã hiển thị báo cáo tháng hiện tại.");
+            YearMonth currentMonth = YearMonth.now();
+            period = monthPeriod(currentMonth, "MONTH", "Tháng " + currentMonth.format(DateTimeFormatter.ofPattern("MM/yyyy")));
         }
+        loadReport(req, period);
         req.setAttribute("danhMucThuChi", repository.layDanhMucChiPhiNhapTay());
-        req.setAttribute("giaoDichThuChi", repository.layGiaoDich());
-        req.setAttribute("thongKeThanhToan", repository.layThongKeThanhToan());
+        loadTransactionList(req, period);
         req.getRequestDispatcher("/quan-ly-tai-chinh/view.jsp").forward(req, resp);
     }
 
     @Override protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         req.setCharacterEncoding("UTF-8");
         if (!allowed(req, resp)) return;
+        String redirectPath = "ghiNhanBangLuong".equals(req.getParameter("action"))
+                ? "/quan-ly-tai-chinh/bang-luong" : "/quan-ly-tai-chinh";
         try {
             String action = RequestUtil.chuoi(req, "action");
-            if ("ghiNhanChiPhi".equals(action)) {
+            if ("ghiNhanBangLuong".equals(action)) {
+                Long employeeId = RequestUtil.soLong(req, "idNhanVien");
+                YearMonth month = YearMonth.parse(RequestUtil.chuoi(req, "thangLuong"));
+                redirectPath = "/quan-ly-tai-chinh/bang-luong?ky=MONTH&thang=" + month;
+                boolean created = repository.ghiNhanBangLuong(employeeId, month,
+                        parsePayrollAmount(RequestUtil.chuoi(req, "luongCoBan"), true),
+                        parsePayrollAmount(RequestUtil.chuoi(req, "phuCap"), false),
+                        parsePayrollAmount(RequestUtil.chuoi(req, "khauTru"), false),
+                        RequestUtil.chuoi(req, "trangThaiLuong"));
+                FlashMessage.thanhCong(req, created ? "Đã nhập bảng lương cho nhân viên." : "Đã cập nhật bảng lương tháng cho nhân viên.");
+            } else if ("taoThuChi".equals(action)) {
+                Long categoryId = RequestUtil.soLong(req, "idDanhMuc");
+                String type = RequestUtil.chuoi(req, "loaiGiaoDich");
+                LocalDateTime time = LocalDateTime.parse(RequestUtil.chuoi(req, "thoiGian"));
+                BigDecimal amount = parseAmount(RequestUtil.chuoi(req, "soTien"));
+                repository.taoGiaoDichThuChi(categoryId, type, time, amount, RequestUtil.chuoi(req, "ghiChu"));
+                FlashMessage.thanhCong(req, "Đã tạo giao dịch thu chi.");
+            } else if ("taoDanhMuc".equals(action)) {
+                repository.taoDanhMuc(RequestUtil.chuoi(req, "tenDanhMuc"), RequestUtil.chuoi(req, "loaiChiPhi"), RequestUtil.chuoi(req, "ghiChuDanhMuc"));
+                FlashMessage.thanhCong(req, "Đã tạo danh mục thu chi.");
+            } else if ("ghiNhanChiPhi".equals(action)) {
                 Long id = RequestUtil.soLong(req, "idDanhMuc");
                 BigDecimal amount = new BigDecimal(RequestUtil.chuoi(req, "soTien"));
                 YearMonth month = YearMonth.parse(RequestUtil.chuoi(req, "thang"));
@@ -72,10 +115,224 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
             log("Không ghi được thông tin tài chính", e);
             FlashMessage.loi(req, "Không ghi được thông tin. Kiểm tra kết nối cơ sở dữ liệu và thử lại.");
         }
-        resp.sendRedirect(req.getContextPath() + "/quan-ly-tai-chinh");
+        resp.sendRedirect(req.getContextPath() + redirectPath);
     }
 
     private YearMonth parseMonth(String value) {
         return value == null || value.isBlank() ? YearMonth.now() : YearMonth.parse(value);
+    }
+
+    private record ReportPeriod(String type, String label, LocalDate start, LocalDate endExclusive) {}
+
+    private ReportPeriod parsePeriod(HttpServletRequest req) {
+        String type = req.getParameter("ky");
+        if (type == null || type.isBlank()) type = "MONTH";
+        LocalDate today = LocalDate.now();
+        ReportPeriod period = switch (type) {
+            case "ALL" -> new ReportPeriod("ALL", "Từ trước đến nay", LocalDate.of(1900, 1, 1), today.plusDays(1));
+            case "DAY" -> {
+                LocalDate day = parseDateOrDefault(req.getParameter("ngay"), today);
+                if (day.isBefore(MIN_REPORT_DATE)) throw new IllegalArgumentException("Ngày báo cáo phải từ năm 2026");
+                yield new ReportPeriod(type, "Ngày " + day.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")), day, day.plusDays(1));
+            }
+            case "MONTH" -> {
+                YearMonth month = parseMonth(req.getParameter("thang"));
+                if (month.getYear() < 2026) throw new IllegalArgumentException("Tháng báo cáo phải từ năm 2026");
+                yield monthPeriod(month, type, "Tháng " + month.format(DateTimeFormatter.ofPattern("MM/yyyy")));
+            }
+            case "QUARTER" -> {
+                int year = parseIntOrDefault(req.getParameter("namQuy"), YearMonth.now().getYear());
+                int quarter = parseIntOrDefault(req.getParameter("quy"), (YearMonth.now().getMonthValue() - 1) / 3 + 1);
+                if (year < 2026 || quarter < 1 || quarter > 4) throw new IllegalArgumentException("Quý hoặc năm không hợp lệ");
+                LocalDate start = LocalDate.of(year, (quarter - 1) * 3 + 1, 1);
+                yield new ReportPeriod(type, "Quý " + quarter + "/" + year, start, start.plusMonths(3));
+            }
+            case "YEAR" -> {
+                int year = parseIntOrDefault(req.getParameter("nam"), YearMonth.now().getYear());
+                if (year < 2026) throw new IllegalArgumentException("Năm báo cáo phải từ 2026");
+                LocalDate start = LocalDate.of(year, 1, 1);
+                yield new ReportPeriod(type, "Năm " + year, start, start.plusYears(1));
+            }
+            case "CUSTOM" -> {
+                LocalDate start = LocalDate.parse(requiredDate(req.getParameter("tuNgay")));
+                LocalDate end = LocalDate.parse(requiredDate(req.getParameter("denNgay")));
+                if (start.isBefore(MIN_REPORT_DATE) || end.isBefore(start) || end.isAfter(today)) throw new IllegalArgumentException("Khoảng ngày không hợp lệ");
+                yield new ReportPeriod(type, "Từ " + start.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                        + " đến " + end.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")), start, end.plusDays(1));
+            }
+            default -> throw new IllegalArgumentException("Kỳ báo cáo không hợp lệ");
+        };
+        if (period.start().isAfter(today)) throw new IllegalArgumentException("Kỳ báo cáo đang ở tương lai");
+        LocalDate endExclusive = period.endExclusive().isAfter(today.plusDays(1)) ? today.plusDays(1) : period.endExclusive();
+        return new ReportPeriod(period.type(), period.label(), period.start(), endExclusive);
+    }
+
+    private void loadReport(HttpServletRequest req, ReportPeriod period) {
+        req.setAttribute("kyBaoCao", period.type());
+        req.setAttribute("kyBaoCaoLabel", period.label());
+        req.setAttribute("tuNgayBaoCao", period.start().toString());
+        req.setAttribute("denNgayBaoCao", period.endExclusive().minusDays(1).toString());
+        req.setAttribute("doanhThuThang", repository.layDoanhThu(period.start().atStartOfDay(), period.endExclusive().atStartOfDay()));
+        req.setAttribute("chiPhiThuCongThang", repository.layChiPhiThuCong(period.start().atStartOfDay(), period.endExclusive().atStartOfDay()));
+        req.setAttribute("luongDaXacNhanThang", repository.layLuongDaXacNhan(period.start(), period.endExclusive().minusDays(1)));
+        req.setAttribute("bangLuongThang", repository.layBangLuong(period.start(), period.endExclusive().minusDays(1)));
+        req.setAttribute("thongKeThanhToan", repository.layThongKeThanhToan(period.start().atStartOfDay(), period.endExclusive().atStartOfDay()));
+        req.setAttribute("giaoDichThuChi", repository.layGiaoDich(period.start().atStartOfDay(), period.endExclusive().atStartOfDay()));
+        YearMonth monthForExpenseEntry = "MONTH".equals(period.type()) ? YearMonth.from(period.start()) : YearMonth.now();
+        req.setAttribute("thangBaoCao", monthForExpenseEntry.toString());
+        LocalDate today = LocalDate.now();
+        req.setAttribute("ngayMacDinh", today.toString());
+        req.setAttribute("namHienTai", today.getYear());
+        req.setAttribute("quyHienTai", (today.getMonthValue() - 1) / 3 + 1);
+    }
+
+    private void loadSalaryReport(HttpServletRequest req, ReportPeriod period) {
+        LocalDate today = LocalDate.now();
+        req.setAttribute("kyBaoCao", period.type());
+        req.setAttribute("kyBaoCaoLabel", period.label());
+        req.setAttribute("bangLuongThang", repository.layBangLuong(period.start(), period.endExclusive().minusDays(1)));
+        req.setAttribute("thangBaoCao", ("MONTH".equals(period.type()) ? YearMonth.from(period.start()) : YearMonth.now()).toString());
+        req.setAttribute("thangHienTai", YearMonth.now().toString());
+        req.setAttribute("ngayMacDinh", today.toString());
+        req.setAttribute("namHienTai", today.getYear());
+        req.setAttribute("quyHienTai", (today.getMonthValue() - 1) / 3 + 1);
+    }
+
+    private ReportPeriod monthPeriod(YearMonth month, String type, String label) {
+        LocalDate start = month.atDay(1);
+        return new ReportPeriod(type, label, start, start.plusMonths(1));
+    }
+
+    private LocalDate parseDateOrDefault(String value, LocalDate fallback) {
+        return value == null || value.isBlank() ? fallback : LocalDate.parse(value);
+    }
+
+    private String requiredDate(String value) {
+        if (value == null || value.isBlank()) throw new IllegalArgumentException("Thiếu ngày");
+        return value;
+    }
+
+    private int parseIntOrDefault(String value, int fallback) {
+        return value == null || value.isBlank() ? fallback : Integer.parseInt(value);
+    }
+
+    private BigDecimal parseAmount(String value) {
+        if (value == null || value.isBlank() || !value.trim().matches("[0-9][0-9.,\\s\\u00A0\\u202F]*"))
+            throw new NghiepVuException("Số tiền phải từ 1.000 đ và theo bội số 1.000 đ.");
+        try {
+            BigDecimal amount = new BigDecimal(value.replaceAll("[^0-9]", ""));
+            if (amount.compareTo(new BigDecimal("1000")) < 0 || amount.remainder(new BigDecimal("1000")).signum() != 0)
+                throw new NghiepVuException("Số tiền phải tối thiểu 1.000 ₫ và là bội số của 1.000 ₫.");
+            return amount;
+        }
+        catch (NghiepVuException e) { throw e; }
+        catch (RuntimeException e) { throw new NghiepVuException("Số tiền không hợp lệ."); }
+    }
+
+    private BigDecimal parsePayrollAmount(String value, boolean required) {
+        if (value == null || value.isBlank()) {
+            if (required) throw new NghiepVuException("Vui lòng nhập lương cơ bản.");
+            return BigDecimal.ZERO;
+        }
+        if (!value.trim().matches("[0-9][0-9.,\\s\\u00A0\\u202F]*"))
+            throw new NghiepVuException("Số tiền lương không hợp lệ.");
+        try {
+            BigDecimal amount = new BigDecimal(value.replaceAll("[^0-9]", ""));
+            if (required && amount.signum() <= 0) throw new NghiepVuException("Lương cơ bản phải lớn hơn 0.");
+            if (amount.precision() > 14) throw new NghiepVuException("Số tiền lương vượt giới hạn lưu trữ.");
+            return amount;
+        } catch (NghiepVuException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            throw new NghiepVuException("Số tiền lương không hợp lệ.");
+        }
+    }
+
+    private void loadTransactionList(HttpServletRequest req, ReportPeriod report) {
+        try {
+            LocalDate start = req.getParameter("tuNgayThuChi") == null || req.getParameter("tuNgayThuChi").isBlank()
+                    ? report.start() : LocalDate.parse(req.getParameter("tuNgayThuChi"));
+            LocalDate reportEnd = report.endExclusive().minusDays(1);
+            LocalDate end = req.getParameter("denNgayThuChi") == null || req.getParameter("denNgayThuChi").isBlank()
+                    ? reportEnd : LocalDate.parse(req.getParameter("denNgayThuChi"));
+            if ((req.getParameter("tuNgayThuChi") != null && !req.getParameter("tuNgayThuChi").isBlank() && start.isBefore(MIN_REPORT_DATE))
+                    || (req.getParameter("denNgayThuChi") != null && !req.getParameter("denNgayThuChi").isBlank() && end.isBefore(MIN_REPORT_DATE))
+                    || start.isAfter(end) || end.isAfter(LocalDate.now())) throw new IllegalArgumentException("Ngày lọc không hợp lệ");
+            String keyword = req.getParameter("tuKhoaThuChi");
+            if (keyword == null) keyword = "";
+            String type = req.getParameter("loaiGiaoDichLoc");
+            if (!"THU".equals(type) && !"CHI".equals(type)) type = "";
+            Long categoryId = null;
+            String rawCategory = req.getParameter("danhMucLoc");
+            if (rawCategory != null && !rawCategory.isBlank()) categoryId = Long.valueOf(rawCategory);
+            int pageSize = parseIntOrDefault(req.getParameter("kichThuocThuChi"), 10);
+            if (!List.of(10, 20, 50).contains(pageSize)) pageSize = 10;
+            long total = repository.demGiaoDich(start.atStartOfDay(), end.plusDays(1).atStartOfDay(), keyword, type, categoryId);
+            int pages = Math.max(1, (int) Math.ceil((double) total / pageSize));
+            int page = Math.min(Math.max(1, parseIntOrDefault(req.getParameter("trangThuChi"), 1)), pages);
+            req.setAttribute("giaoDichThuChi", repository.timGiaoDich(start.atStartOfDay(), end.plusDays(1).atStartOfDay(), keyword, type, categoryId, page, pageSize));
+            req.setAttribute("tongGiaoDichThuChi", total);
+            req.setAttribute("soTrangThuChi", pages);
+            req.setAttribute("trangThuChi", page);
+            req.setAttribute("kichThuocThuChi", pageSize);
+            req.setAttribute("tuNgayThuChi", req.getParameter("tuNgayThuChi") == null || req.getParameter("tuNgayThuChi").isBlank() ? "" : start.toString());
+            req.setAttribute("denNgayThuChi", req.getParameter("denNgayThuChi") == null || req.getParameter("denNgayThuChi").isBlank() ? "" : end.toString());
+            req.setAttribute("tuKhoaThuChi", keyword);
+            req.setAttribute("loaiGiaoDichLoc", type);
+            req.setAttribute("danhMucLoc", categoryId);
+            req.setAttribute("thoiGianMacDinh", LocalDateTime.now().withSecond(0).withNano(0).format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")));
+            req.setAttribute("trangThuChiTruoc", pageUrl(req, Math.max(1, page - 1), pageSize));
+            req.setAttribute("trangThuChiSau", pageUrl(req, Math.min(pages, page + 1), pageSize));
+            List<Map<String, Object>> pageLinks = new ArrayList<>();
+            int first = Math.max(1, page - 2), last = Math.min(pages, page + 2);
+            for (int p = first; p <= last; p++) {
+                Map<String, Object> link = new LinkedHashMap<>();
+                link.put("number", p); link.put("url", pageUrl(req, p, pageSize));
+                pageLinks.add(link);
+            }
+            req.setAttribute("trangThuChiLinks", pageLinks);
+        } catch (RuntimeException e) {
+            FlashMessage.loi(req, "Bộ lọc sổ thu chi không hợp lệ; đang hiển thị dữ liệu theo kỳ báo cáo.");
+            LocalDate start = report.start(), end = report.endExclusive().minusDays(1);
+            long total = repository.demGiaoDich(start.atStartOfDay(), end.plusDays(1).atStartOfDay(), "", "", null);
+            int pageSize = 10, pages = Math.max(1, (int) Math.ceil((double) total / pageSize));
+            req.setAttribute("giaoDichThuChi", repository.timGiaoDich(start.atStartOfDay(), end.plusDays(1).atStartOfDay(), "", "", null, 1, pageSize));
+            req.setAttribute("tongGiaoDichThuChi", total);
+            req.setAttribute("soTrangThuChi", pages);
+            req.setAttribute("trangThuChi", 1);
+            req.setAttribute("kichThuocThuChi", pageSize);
+            req.setAttribute("tuNgayThuChi", "");
+            req.setAttribute("denNgayThuChi", "");
+            req.setAttribute("tuKhoaThuChi", "");
+            req.setAttribute("loaiGiaoDichLoc", "");
+            req.setAttribute("danhMucLoc", "");
+            req.setAttribute("thoiGianMacDinh", LocalDateTime.now().withSecond(0).withNano(0).format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")));
+            req.setAttribute("trangThuChiTruoc", pageUrl(req, 1, pageSize));
+            req.setAttribute("trangThuChiSau", pageUrl(req, Math.min(pages, 2), pageSize));
+            List<Map<String, Object>> pageLinks = new ArrayList<>();
+            for (int p = 1; p <= Math.min(5, pages); p++) {
+                Map<String, Object> link = new LinkedHashMap<>();
+                link.put("number", p); link.put("url", pageUrl(req, p, pageSize));
+                pageLinks.add(link);
+            }
+            req.setAttribute("trangThuChiLinks", pageLinks);
+        }
+    }
+
+    private String pageUrl(HttpServletRequest req, int page, int pageSize) {
+        String[] names = {"ky", "ngay", "thang", "quy", "namQuy", "nam", "tuNgay", "denNgay",
+                "tuKhoaThuChi", "loaiGiaoDichLoc", "danhMucLoc", "tuNgayThuChi", "denNgayThuChi"};
+        StringBuilder url = new StringBuilder(req.getContextPath()).append("/quan-ly-tai-chinh?");
+        boolean first = true;
+        for (String name : names) {
+            String value = req.getParameter(name);
+            if (value == null || value.isBlank()) continue;
+            if (!first) url.append('&');
+            url.append(URLEncoder.encode(name, StandardCharsets.UTF_8)).append('=')
+                    .append(URLEncoder.encode(value, StandardCharsets.UTF_8));
+            first = false;
+        }
+        if (!first) url.append('&');
+        return url.append("kichThuocThuChi=").append(pageSize).append("&trangThuChi=").append(page).toString();
     }
 }

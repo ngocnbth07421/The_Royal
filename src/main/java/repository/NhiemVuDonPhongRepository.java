@@ -21,8 +21,8 @@ public class NhiemVuDonPhongRepository {
     public static void phanCongBuongPhong(Session session, NhiemVuDonPhong task) {
         List<NhanVien> employees = session.createQuery("""
                 select distinct nv from NhanVien nv join fetch nv.vaiTro role left join fetch nv.nguoiDung nd
-                where role.maVaiTro = 'BUONG_PHONG'
-                  and (nd.idNguoiDung is null or nd.trangThai in ('Hoạt động', 'HOAT_DONG'))
+                where upper(trim(role.maVaiTro)) = 'BUONG_PHONG'
+                  and (nd.idNguoiDung is null or upper(trim(nd.trangThai)) not in ('BI_KHOA', 'BỊ KHÓA', 'NGUNG_HOAT_DONG', 'NGỪNG HOẠT ĐỘNG'))
                 order by nv.idNhanVien
                 """, NhanVien.class).getResultList();
         if (employees.isEmpty()) return;
@@ -33,7 +33,7 @@ public class NhiemVuDonPhongRepository {
                 select task.nhanVien.idNhanVien, count(task.idNhiemVu)
                 from NhiemVuDonPhong task
                 where task.nhanVien.idNhanVien in :employeeIds
-                  and task.trangThai in ('CHO_XU_LY','DANG_LAM','Chờ xử lý','Đang làm')
+                  and task.trangThai in ('CHO_XU_LY','DANG_LAM','DANG_THUC_HIEN','Chờ xử lý','Đang làm')
                 group by task.nhanVien.idNhanVien
                 """, Object[].class).setParameter("employeeIds", employeeIds).getResultList();
         for (Object[] row : counts)
@@ -45,17 +45,38 @@ public class NhiemVuDonPhongRepository {
         if (employee != null) task.setNhanVien(employee);
     }
 
+    /** Assigns existing open tasks with no assignee, balancing active workload. */
+    public void phanCongNhiemVuChuaPhanCong() {
+        try (Session session = getSession()) {
+            Transaction tx = session.beginTransaction();
+            List<NhiemVuDonPhong> unassigned = session.createQuery("""
+                    select task from NhiemVuDonPhong task
+                    where task.nhanVien is null
+                      and task.trangThai in ('CHO_XU_LY','DANG_LAM','DANG_THUC_HIEN','Chờ xử lý','Đang làm')
+                    order by task.idNhiemVu asc
+                    """, NhiemVuDonPhong.class)
+                    .setLockMode(LockModeType.PESSIMISTIC_WRITE).getResultList();
+            for (NhiemVuDonPhong task : unassigned) {
+                phanCongBuongPhong(session, task);
+                if (task.getNhanVien() != null) session.flush();
+            }
+            tx.commit();
+        }
+    }
+
     public List<NhiemVuDonPhong> getAll() {
         try (Session session = getSession()) {
             return session.createQuery("""
                     select nv from NhiemVuDonPhong nv
                     join fetch nv.datPhongChiTiet ct
-                    join fetch ct.phong
+                    join fetch ct.phong room
+                    left join fetch room.tang floor
+                    left join fetch floor.toaNha
                     join fetch ct.datPhong
                     left join fetch nv.nhanVien
                     left join fetch nv.suDungDichVu sd
                     left join fetch sd.dichVu
-                    order by case when nv.loaiNhiemVu = 'YEU_CAU_DON_PHONG' then 0 else 1 end, nv.idNhiemVu desc
+                    order by nv.idNhiemVu asc
                     """, NhiemVuDonPhong.class).list();
         }
     }
@@ -64,11 +85,13 @@ public class NhiemVuDonPhongRepository {
         try (Session session = getSession()) {
             return session.createQuery("""
                     select nv from NhiemVuDonPhong nv
-                    join fetch nv.datPhongChiTiet ct join fetch ct.phong join fetch ct.datPhong
+                    join fetch nv.datPhongChiTiet ct join fetch ct.phong room
+                    left join fetch room.tang floor left join fetch floor.toaNha
+                    join fetch ct.datPhong
                     left join fetch nv.nhanVien
                     left join fetch nv.suDungDichVu sd left join fetch sd.dichVu
                     where nv.nhanVien.idNhanVien = :employeeId or nv.nhanVien is null
-                    order by case when nv.loaiNhiemVu = 'YEU_CAU_DON_PHONG' then 0 else 1 end, nv.idNhiemVu desc
+                    order by nv.idNhiemVu asc
                     """, NhiemVuDonPhong.class).setParameter("employeeId", employeeId).list();
         }
     }

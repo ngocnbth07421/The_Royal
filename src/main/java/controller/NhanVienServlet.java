@@ -25,8 +25,7 @@ import java.util.*;
         "/quan-ly-nhan-vien/delete",
         "/quan-ly-nhan-vien/view-update",
         "/quan-ly-nhan-vien/update",
-        "/quan-ly-nhan-vien/add",
-        "/quan-ly-nhan-vien/cleanup-orphan-accounts"
+        "/quan-ly-nhan-vien/add"
 })
 public class NhanVienServlet extends HttpServlet {
     private final NhanVienRepository nhanVienRepository = new NhanVienRepository();
@@ -191,17 +190,14 @@ public class NhanVienServlet extends HttpServlet {
         if (!coQuyenQuanLy(req, resp)) return;
 
         String uri = req.getRequestURI();
-        if (uri.contains("add")) {
-            add(req, resp);
-        } else if (uri.contains("update")) {
-            update(req, resp);
-        } else if (uri.contains("cleanup-orphan-accounts")) {
-            if (!"ADMIN".equalsIgnoreCase(maVaiTroHienTai(req))) {
-                resp.sendError(HttpServletResponse.SC_FORBIDDEN);
-                return;
+        try {
+            if (uri.contains("add")) {
+                add(req, resp);
+            } else if (uri.contains("update")) {
+                update(req, resp);
             }
-            int cleaned = nhanVienRepository.cleanOrphanStaffAccounts();
-            FlashMessage.thanhCong(req, "Đã dọn " + cleaned + " tài khoản nhân viên mồ côi; tài khoản khách và quản trị viên được giữ nguyên.");
+        } catch (NghiepVuException e) {
+            FlashMessage.loi(req, e.getMessage());
             resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view");
         }
     }
@@ -245,6 +241,14 @@ public class NhanVienServlet extends HttpServlet {
         if (nguoiDungRepository.findByEmail(email) != null) {
             resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view?error=email_exists");
             return;
+        }
+        if (soDienThoai != null && !soDienThoai.trim().isEmpty()) {
+            String phone = soDienThoai.trim();
+            if (nhanVienRepository.findBySoDienThoai(phone) != null
+                    || new repository.KhachHangRepository().findBySoDienThoai(phone) != null) {
+                resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view?error=phone_exists");
+                return;
+            }
         }
 
         // Chuẩn hóa trạng thái tiếng Việt

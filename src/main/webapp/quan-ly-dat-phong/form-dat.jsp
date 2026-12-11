@@ -63,7 +63,7 @@
             <div class="policy-icon"><i class='bx bx-info-circle'></i></div>
             <div class="policy-text">
                 <b>Quy định sức chứa</b>
-                <p>Người từ 12 tuổi trở lên tính là người lớn và không vượt sức chứa theo loại giường. Trẻ dưới 6 tuổi ở chung giường miễn phí; trẻ 6–11 tuổi ở chung giường, phụ thu 150.000 ₫/trẻ/đêm. Tối đa 2 trẻ dưới 12 tuổi mỗi phòng; khai báo đúng ngày sinh theo nhóm tuổi.</p>
+                <p>Khách đặt phòng một mình phải đủ 18 tuổi vào ngày nhận phòng; khi có người đi cùng, khách từ đủ 12 tuổi được tính là người lớn. Người lớn không vượt sức chứa theo loại giường. Trẻ dưới 6 tuổi ở chung giường miễn phí; trẻ 6–11 tuổi phụ thu 150.000 ₫/trẻ/đêm. Tối đa 2 trẻ dưới 12 tuổi mỗi phòng.</p>
             </div>
         </div>
     </div>
@@ -85,13 +85,14 @@
         </div>
     </div>
 
+    <%@ include file="/layout/dieu-khoan-dat-phong.jspf" %>
     <div class="action-bar end booking-submit-bar">
         <a class="btn btn-ghost" href="${ctx}/dat-phong?action=timPhong&nhanPhong=${nhanPhong}&traPhong=${traPhong}">Hủy</a>
         <button class="btn btn-success" type="submit"><i class='bx bx-check'></i> Xác nhận đặt phòng</button>
     </div>
 </form>
 
-<script src="${ctx}/js/booking-occupants.js?v=20261203-2"></script>
+<script src="${ctx}/js/booking-occupants.js?v=20261210-1"></script>
 
 <%@ include file="/layout/footer.jspf" %>
 

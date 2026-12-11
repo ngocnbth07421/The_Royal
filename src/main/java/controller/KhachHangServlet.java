@@ -14,8 +14,8 @@ import java.io.IOException;
 
 @WebServlet(name = "KhachHangServlet", value = {
         "/quan-ly-khach-hang/view",
+        "/quan-ly-khach-hang/create",
         "/quan-ly-khach-hang/detail",
-        "/quan-ly-khach-hang/delete",
         "/quan-ly-khach-hang/lock",
         "/quan-ly-khach-hang/cancel-card",
         "/quan-ly-khach-hang/create-card",
@@ -34,7 +34,6 @@ public class KhachHangServlet extends HttpServlet {
         try {
             switch (url) {
                 case "/quan-ly-khach-hang/detail" -> detail(req, resp);
-                case "/quan-ly-khach-hang/delete" -> resp.sendRedirect(req.getContextPath() + "/quan-ly-khach-hang/view");
                 default -> view(req, resp);
             }
         } catch (NghiepVuException e) {
@@ -49,6 +48,11 @@ public class KhachHangServlet extends HttpServlet {
         req.setAttribute("tuKhoa", tuKhoa);
         req.setAttribute("trangThai", trangThai);
         req.setAttribute("listKhachHang", khachHangRepository.search(tuKhoa, trangThai));
+        Object draft = req.getSession().getAttribute("khachHangMoiDraft");
+        if (draft != null) {
+            req.setAttribute("khachHangMoiDraft", draft);
+            req.getSession().removeAttribute("khachHangMoiDraft");
+        }
         req.getRequestDispatcher("/quan-ly-khach-hang/view.jsp").forward(req, resp);
     }
 
@@ -69,6 +73,18 @@ public class KhachHangServlet extends HttpServlet {
         String url = req.getServletPath();
 
         try {
+            if ("/quan-ly-khach-hang/create".equals(url)) {
+                KhachHang kh = new KhachHang();
+                kh.setHoTen(req.getParameter("hoTen"));
+                kh.setSoDienThoai(req.getParameter("soDienThoai"));
+                kh.setEmail(req.getParameter("email"));
+                kh.setTrangThai("HOAT_DONG");
+                khachHangRepository.add(kh, "123456");
+                req.getSession().removeAttribute("khachHangMoiDraft");
+                FlashMessage.thanhCong(req, "Đã thêm khách hàng, tạo/liên kết tài khoản người dùng và khởi tạo thẻ thành viên.");
+                resp.sendRedirect(req.getContextPath() + "/quan-ly-khach-hang/view");
+                return;
+            }
             if (url.equals("/quan-ly-khach-hang/create-card") || url.equals("/quan-ly-khach-hang/card-status")) {
                 if (!coQuyenQuanLyThe(req)) {
                     resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Chỉ quản trị viên hoặc quản lý được thao tác thẻ thành viên.");
@@ -109,13 +125,24 @@ public class KhachHangServlet extends HttpServlet {
                 resp.sendRedirect(req.getContextPath() + "/quan-ly-khach-hang/detail?id=" + id);
             }
         } catch (NghiepVuException e) {
+            luuBanNhapKhachHang(req, url);
             FlashMessage.loi(req, e.getMessage());
             redirectSauThaoTacThe(req, resp, url);
         } catch (RuntimeException e) {
             log("Không thể cập nhật thao tác khách hàng trong SQL Server", e);
+            luuBanNhapKhachHang(req, url);
             FlashMessage.loi(req, "Chưa cập nhật được thao tác khách hàng. Vui lòng kiểm tra log Tomcat.");
             redirectSauThaoTacThe(req, resp, url);
         }
+    }
+
+    private void luuBanNhapKhachHang(HttpServletRequest req, String url) {
+        if (!"/quan-ly-khach-hang/create".equals(url)) return;
+        java.util.Map<String, String> draft = new java.util.HashMap<>();
+        draft.put("hoTen", req.getParameter("hoTen") == null ? "" : req.getParameter("hoTen"));
+        draft.put("soDienThoai", req.getParameter("soDienThoai") == null ? "" : req.getParameter("soDienThoai"));
+        draft.put("email", req.getParameter("email") == null ? "" : req.getParameter("email"));
+        req.getSession().setAttribute("khachHangMoiDraft", draft);
     }
 
     private boolean coQuyenQuanLyThe(HttpServletRequest req) {

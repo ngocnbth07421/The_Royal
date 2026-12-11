@@ -14,8 +14,8 @@ public class KhachHang {
     private Long id;
 
     // Quan hệ: 1 khách hàng - 1 người dùng (tài khoản hệ thống)
-    @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_nguoi_dung", referencedColumnName = "id_nguoi_dung", unique = true)
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "id_nguoi_dung", referencedColumnName = "id_nguoi_dung", nullable = false, unique = true)
     private NguoiDung nguoiDung;
 
     @Column(name = "id_nguoi_dung", insertable = false, updatable = false)

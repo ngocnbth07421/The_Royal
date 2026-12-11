@@ -617,7 +617,7 @@ tbody tr:hover {
 }
 
 /* ==================== 6. CỬA SỔ BẬT LÊN (MODAL) ==================== */
-.modal-backdrop {
+.royal-dialog-backdrop {
     position: fixed;
     inset: 0;
     background: rgba(24, 32, 29, 0.72);
@@ -631,12 +631,12 @@ tbody tr:hover {
     transition: opacity 0.25s ease;
 }
 
-.modal-backdrop.show {
+.royal-dialog-backdrop.show {
     display: flex;
     opacity: 1;
 }
 
-.modal {
+.royal-dialog {
     width: min(640px, 100%);
     background: #ffffff;
     border-radius: var(--radius-lg);
@@ -648,7 +648,7 @@ tbody tr:hover {
     animation: modalSlideUp 0.28s ease;
 }
 
-.modal-lg {
+.royal-dialog-lg {
     width: min(780px, 100%);
 }
 
@@ -663,7 +663,7 @@ tbody tr:hover {
     }
 }
 
-.modal-head {
+.royal-dialog-head {
     padding: 20px 24px;
     border-bottom: 1px solid var(--border-color);
     display: flex;
@@ -672,13 +672,13 @@ tbody tr:hover {
     background: #fcfdfc;
 }
 
-.modal-head-title h2 {
+.royal-dialog-head-title h2 {
     font-size: 20px;
     margin: 4px 0 0;
     color: var(--color-dark);
 }
 
-.close-modal {
+.royal-dialog-close {
     width: 32px;
     height: 32px;
     border-radius: 50%;
@@ -693,18 +693,18 @@ tbody tr:hover {
     transition: var(--transition);
 }
 
-.close-modal:hover {
+.royal-dialog-close:hover {
     background: #e0e4e0;
     color: var(--color-dark);
 }
 
-.modal-body {
+.royal-dialog-body {
     padding: 22px 24px;
     overflow-y: auto;
     flex: 1;
 }
 
-.modal-actions {
+.royal-dialog-actions {
     padding: 16px 24px;
     border-top: 1px solid var(--border-color);
     display: flex;

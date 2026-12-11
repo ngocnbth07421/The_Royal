@@ -83,7 +83,9 @@ public class NhanVienRepository {
     }
 
     public void add(NhanVien nhanVien) {
-        saveEmployee(nhanVien, null);
+        if (nhanVien == null || nhanVien.getNguoiDung() == null)
+            throw new NghiepVuException("Không thể tạo nhân viên khi chưa có tài khoản người dùng.");
+        saveEmployee(nhanVien, nhanVien.getNguoiDung());
     }
 
     public void addWithAccount(NhanVien nhanVien, NguoiDung account) {
@@ -98,6 +100,28 @@ public class NhanVienRepository {
             if (roleId == null) throw new IllegalArgumentException("Nhân viên cần được gán vai trò.");
             var role = session.getReference(VaiTro.class, roleId);
             if (account != null) {
+                String email = account.getEmail() == null ? "" : account.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
+                if (email.isBlank()) throw new NghiepVuException("Email tài khoản nhân viên không được để trống.");
+                Long duplicateEmail = session.createQuery(
+                                "select count(nd.idNguoiDung) from NguoiDung nd where lower(nd.email)=:email", Long.class)
+                        .setParameter("email", email).getSingleResult();
+                if (duplicateEmail > 0) throw new NghiepVuException("Email này đã được sử dụng.");
+                Long duplicateCustomerEmail = session.createQuery(
+                                "select count(k.id) from KhachHang k where lower(k.email)=:email", Long.class)
+                        .setParameter("email", email).getSingleResult();
+                if (duplicateCustomerEmail > 0) throw new NghiepVuException("Email này đã được sử dụng cho khách hàng.");
+                String phone = nhanVien.getSoDienThoai() == null ? "" : nhanVien.getSoDienThoai().trim();
+                if (!phone.isBlank()) {
+                    Long duplicateStaffPhone = session.createQuery(
+                                    "select count(nv.idNhanVien) from NhanVien nv where nv.soDienThoai=:phone", Long.class)
+                            .setParameter("phone", phone).getSingleResult();
+                    Long duplicateCustomerPhone = session.createQuery(
+                                    "select count(k.id) from KhachHang k where k.soDienThoai=:phone", Long.class)
+                            .setParameter("phone", phone).getSingleResult();
+                    if (duplicateStaffPhone + duplicateCustomerPhone > 0)
+                        throw new NghiepVuException("Số điện thoại này đã được sử dụng.");
+                }
+                account.setEmail(email);
                 account.setVaiTro(role);
                 session.persist(account);
                 nhanVien.setNguoiDung(account);
@@ -209,24 +233,4 @@ public class NhanVienRepository {
         }
     }
 
-    /** Deletes only unreferenced login accounts belonging to staff roles. */
-    public int cleanOrphanStaffAccounts() {
-        Transaction tx = null;
-        try (Session session = getSession()) {
-            tx = session.beginTransaction();
-            List<NguoiDung> orphans = session.createQuery("""
-                    select nd from NguoiDung nd
-                    join fetch nd.vaiTro vt
-                    where vt.maVaiTro in ('LE_TAN', 'BUONG_PHONG', 'KE_TOAN')
-                      and nd.nhanVien is null and nd.khachHang is null
-                    """, NguoiDung.class).list();
-            for (NguoiDung account : orphans) session.remove(account);
-            session.flush();
-            tx.commit();
-            return orphans.size();
-        } catch (RuntimeException e) {
-            if (tx != null && tx.isActive()) tx.rollback();
-            throw e;
-        }
-    }
 }

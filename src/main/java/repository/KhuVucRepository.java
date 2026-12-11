@@ -51,8 +51,8 @@ public class KhuVucRepository {
             toa.setTen(ten);
             if (id == null) s.persist(toa); else s.merge(toa);
             tx.commit();
-        } catch (NghiepVuException e) { if (tx != null && tx.isActive()) tx.rollback(); throw e; }
-        catch (RuntimeException e) { if (tx != null && tx.isActive()) tx.rollback(); throw new NghiepVuException("Không lưu được tòa nhà. Kiểm tra dữ liệu và thử lại."); }
+        } catch (NghiepVuException e) { rollbackQuietly(tx); throw e; }
+        catch (RuntimeException e) { rollbackQuietly(tx); throw new NghiepVuException("Không lưu được tòa nhà. Hãy kiểm tra mã tòa và thử lại."); }
     }
 
     public void luuTang(Long id, Long idToa, Integer soTang) {
@@ -72,8 +72,8 @@ public class KhuVucRepository {
             tang.setSoTang(soTang);
             if (id == null) s.persist(tang); else s.merge(tang);
             tx.commit();
-        } catch (NghiepVuException e) { if (tx != null && tx.isActive()) tx.rollback(); throw e; }
-        catch (RuntimeException e) { if (tx != null && tx.isActive()) tx.rollback(); throw new NghiepVuException("Không lưu được tầng. Kiểm tra dữ liệu và thử lại."); }
+        } catch (NghiepVuException e) { rollbackQuietly(tx); throw e; }
+        catch (RuntimeException e) { rollbackQuietly(tx); throw new NghiepVuException("Không lưu được tầng. Hãy kiểm tra tòa nhà và số tầng rồi thử lại."); }
     }
 
     public void xoa(String loai, Long id) {
@@ -97,7 +97,12 @@ public class KhuVucRepository {
                 }
             } else throw new NghiepVuException("Loại khu vực không hợp lệ.");
             tx.commit();
-        } catch (NghiepVuException e) { if (tx != null && tx.isActive()) tx.rollback(); throw e; }
-        catch (RuntimeException e) { if (tx != null && tx.isActive()) tx.rollback(); throw new NghiepVuException("Không xóa được khu vực. Có thể khu vực đang được phòng sử dụng."); }
+        } catch (NghiepVuException e) { rollbackQuietly(tx); throw e; }
+        catch (RuntimeException e) { rollbackQuietly(tx); throw new NghiepVuException("Không xóa được khu vực. Có thể khu vực đang được phòng sử dụng."); }
+    }
+
+    private void rollbackQuietly(Transaction tx) {
+        if (tx == null || !tx.isActive()) return;
+        try { tx.rollback(); } catch (RuntimeException ignored) { /* Keep the user-facing operation error. */ }
     }
 }

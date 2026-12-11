@@ -78,14 +78,14 @@
         <div class="card-body">
             <table class="table table-bordered table-striped text-center">
                 <thead class="table-dark">
-                <tr><th>Mã đặt phòng</th><th>Nhận phòng</th><th>Trả phòng</th><th>Tổng tiền</th><th>Trạng thái</th></tr>
+                <tr><th>Mã đặt phòng</th><th>Nhận phòng thực tế</th><th>Trả phòng thực tế</th><th>Tổng tiền</th><th>Trạng thái</th></tr>
                 </thead>
                 <tbody>
                 <c:forEach var="dp" items="${dsDatPhong}">
                     <tr>
                         <td class="fw-bold">${dp.maDatPhong}</td>
-                        <td>${dp.thoiGianNhanPhong}</td>
-                        <td>${dp.thoiGianTraPhong}</td>
+                        <td><c:out value="${dp.nhanPhongThucTeHienThi}"/></td>
+                        <td><c:out value="${dp.traPhongThucTeHienThi}"/></td>
                         <td class="text-danger fw-bold"><fmt:formatNumber value="${dp.tongTien}" type="number"/> đ</td>
                         <td><span class="badge bg-info text-dark">${dp.trangThai}</span></td>
                     </tr>

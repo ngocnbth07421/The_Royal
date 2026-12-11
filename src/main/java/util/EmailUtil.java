@@ -1,5 +1,6 @@
 package util;
 
+import entity.HoaDon;
 import jakarta.mail.Authenticator;
 import jakarta.mail.Message;
 import jakarta.mail.PasswordAuthentication;
@@ -10,6 +11,8 @@ import jakarta.mail.internet.MimeMessage;
 
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.text.NumberFormat;
+import java.util.Locale;
 import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
 
@@ -45,6 +48,71 @@ public class EmailUtil {
      */
     public static CompletableFuture<Boolean> guiEmailOtpAsync(String toEmail, String otpCode) {
         return CompletableFuture.supplyAsync(() -> guiEmailOtp(toEmail, otpCode));
+    }
+
+    public static CompletableFuture<Boolean> guiHoaDonAsync(String toEmail, String customerName,
+                                                            String bookingCode, HoaDon invoice) {
+        return CompletableFuture.supplyAsync(() -> guiHoaDon(toEmail, customerName, bookingCode, invoice));
+    }
+
+    private static boolean guiHoaDon(String toEmail, String customerName, String bookingCode, HoaDon invoice) {
+        if (!isConfigured() || toEmail == null || toEmail.isBlank() || invoice == null) return false;
+        try {
+            final String username = mailProps.getProperty("mail.username").trim();
+            final String password = mailProps.getProperty("mail.password").trim();
+            final String fromName = mailProps.getProperty("mail.from.name", "THE ROYAL HOTEL MANAGEMENT");
+            Properties props = new Properties();
+            props.put("mail.smtp.auth", mailProps.getProperty("mail.smtp.auth", "true"));
+            props.put("mail.smtp.starttls.enable", mailProps.getProperty("mail.smtp.starttls.enable", "true"));
+            props.put("mail.smtp.host", mailProps.getProperty("mail.smtp.host", "smtp.gmail.com"));
+            props.put("mail.smtp.port", mailProps.getProperty("mail.smtp.port", "587"));
+            props.put("mail.smtp.ssl.protocols", mailProps.getProperty("mail.smtp.ssl.protocols", "TLSv1.2 TLSv1.3"));
+            props.put("mail.smtp.ssl.trust", mailProps.getProperty("mail.smtp.host", "smtp.gmail.com"));
+            Session session = Session.getInstance(props, new Authenticator() {
+                @Override protected PasswordAuthentication getPasswordAuthentication() {
+                    return new PasswordAuthentication(username, password);
+                }
+            });
+            Message message = new MimeMessage(session);
+            message.setFrom(new InternetAddress(username, fromName, StandardCharsets.UTF_8.name()));
+            message.setRecipients(Message.RecipientType.TO, InternetAddress.parse(toEmail));
+            message.setSubject("Hóa đơn đặt phòng " + bookingCode + " - The Royal Hotel");
+
+            NumberFormat money = NumberFormat.getNumberInstance(Locale.forLanguageTag("vi-VN"));
+            String name = escapeHtml(customerName == null ? "Quý khách" : customerName);
+            String code = escapeHtml(bookingCode == null ? "" : bookingCode);
+            String html = "<div style='font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#26302a'>"
+                    + "<h2 style='color:#557c56'>THE ROYAL HOTEL</h2><h3>Hóa đơn đặt phòng " + code + "</h3>"
+                    + "<p>Kính gửi " + name + ", cảm ơn Quý khách đã lưu trú tại The Royal Hotel. Dưới đây là tổng kết hóa đơn:</p>"
+                    + "<table style='width:100%;border-collapse:collapse'>"
+                    + invoiceRow("Tiền phòng", money.format(invoice.getTienPhong()))
+                    + invoiceRow("Phụ thu", money.format(invoice.getPhiDichVu()))
+                    + invoiceRow("Dịch vụ đã sử dụng (giá gốc)", money.format(invoice.getTienDichVu()))
+                    + invoiceRow("Giảm giá", "− " + money.format(invoice.getGiamGia().add(invoice.getGiamGiaDichVu())))
+                    + invoiceRow("Tổng tiền", money.format(invoice.getTongTien()))
+                    + invoiceRow("Đã thanh toán", money.format(invoice.getDaThanhToan()))
+                    + invoiceRow("Còn phải trả", money.format(invoice.getConPhaiTra()))
+                    + "</table><p style='color:#718078'>Tổng tiền không cộng VAT 10%. Vui lòng liên hệ quầy lễ tân nếu cần hỗ trợ.</p>"
+                    + "<hr><small>The Royal Hotel Management System</small></div>";
+            message.setContent(html, "text/html; charset=UTF-8");
+            Transport.send(message);
+            System.out.println("[EmailUtil] Đã gửi hóa đơn " + code + " tới " + toEmail);
+            return true;
+        } catch (Exception e) {
+            System.err.println("[EmailUtil] Gửi hóa đơn thất bại tới " + toEmail + ": " + e.getMessage());
+            return false;
+        }
+    }
+
+    private static String invoiceRow(String label, String amount) {
+        return "<tr><td style='padding:9px;border-bottom:1px solid #e5e9e6'>" + label
+                + "</td><td style='padding:9px;border-bottom:1px solid #e5e9e6;text-align:right'><b>"
+                + amount + " ₫</b></td></tr>";
+    }
+
+    private static String escapeHtml(String value) {
+        return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                .replace("\"", "&quot;").replace("'", "&#39;");
     }
 
     /**

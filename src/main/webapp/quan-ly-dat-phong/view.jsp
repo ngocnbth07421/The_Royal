@@ -32,6 +32,7 @@
             <select id="trangThai" name="trangThai">
                 <option value="">Tất cả</option>
                 <option value="CHUA_XAC_NHAN" ${trangThai eq 'CHUA_XAC_NHAN' ? 'selected' : ''}>Chưa xác nhận</option>
+                <option value="CHO_XAC_NHAN" ${trangThai eq 'CHO_XAC_NHAN' ? 'selected' : ''}>Chờ xác nhận</option>
                 <option value="DA_XAC_NHAN" ${trangThai eq 'DA_XAC_NHAN' ? 'selected' : ''}>Đã xác nhận</option>
                 <option value="DANG_LUU_TRU" ${trangThai eq 'DANG_LUU_TRU' ? 'selected' : ''}>Đang lưu trú</option>
                 <option value="DA_TRA_PHONG" ${trangThai eq 'DA_TRA_PHONG' ? 'selected' : ''}>Đã trả phòng</option>
@@ -65,7 +66,7 @@
         <c:otherwise>
             <div class="table-scroll">
                 <table>
-                    <thead><tr><th>Mã đặt</th><th>Khách hàng</th><th>Số điện thoại</th><th>Nhận phòng</th><th>Trả phòng</th><th class="num">Số đêm</th><th class="num">Tổng tiền</th><th>Trạng thái</th><th>Hành động</th></tr></thead>
+                    <thead><tr><th>Mã đặt</th><th>Khách hàng</th><th>Số điện thoại</th><th>Nhận phòng</th><th>Trả phòng</th><th class="num">Số đêm</th><th class="num">Tổng tiền</th><th>Trạng thái</th><th class="booking-actions-cell">Hành động</th></tr></thead>
                     <tbody>
                     <c:forEach var="d" items="${dsDatPhong}">
                         <tr>
@@ -76,8 +77,19 @@
                             <td>${d.thoiGianTraPhong.toLocalDate()}</td>
                             <td class="num">${d.soDem}</td>
                             <td class="num"><b><fmt:formatNumber value="${d.tongTien}" groupingUsed="true"/> ₫</b></td>
-                            <td><c:set var="tt" value="${d.trangThai}"/><%@ include file="/layout/badge.jspf" %></td>
-                            <td><a class="btn btn-ghost" href="${ctx}/dat-phong?action=chiTiet&amp;id=${d.id}" title="Xem chi tiết đơn ${d.maDatPhong}" aria-label="Xem chi tiết đơn ${d.maDatPhong}"><i class='bx bx-show' aria-hidden="true"></i> Xem</a></td>
+                            <td><c:set var="tt" value="${d.trangThaiHienThi}"/><%@ include file="/layout/badge.jspf" %></td>
+                            <td class="booking-actions-cell">
+                                <div class="booking-list-actions">
+                                    <a class="btn btn-ghost" href="${ctx}/dat-phong?action=chiTiet&amp;id=${d.id}" title="Xem chi tiết đơn ${d.maDatPhong}" aria-label="Xem chi tiết đơn ${d.maDatPhong}"><i class='bx bx-show' aria-hidden="true"></i> Xem</a>
+                                    <c:if test="${laNhanVien and d.trangThaiHienThi eq 'Chờ xác nhận'}">
+                                        <form method="post" action="${ctx}/dat-phong" onsubmit="return confirm('Xác nhận đã kiểm tra hồ sơ khách của đơn ${d.maDatPhong}?');">
+                                            <input type="hidden" name="action" value="xacNhanDon">
+                                            <input type="hidden" name="id" value="${d.id}">
+                                            <button class="btn btn-primary btn-small" type="submit"><i class='bx bx-check-circle' aria-hidden="true"></i> Xác nhận</button>
+                                        </form>
+                                    </c:if>
+                                </div>
+                            </td>
                         </tr>
                     </c:forEach>
                     </tbody>

@@ -14,6 +14,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import repository.DatPhongRepository;
 import repository.HangThanhVienRepository;
+import repository.KhachHangRepository;
 import repository.QuanLyTaiChinhRepository;
 
 /** Closes application-owned Hibernate resources when Tomcat stops or redeploys the webapp. */
@@ -60,6 +61,12 @@ public class HibernateLifecycleListener implements ServletContextListener {
                 }
             }
         }, 15, 15, TimeUnit.SECONDS);
+        try {
+            int linked = new KhachHangRepository().boSungTaiKhoanKhachHangTheoEmail();
+            event.getServletContext().log("Linked " + linked + " customer profiles to matching KHACH_HANG accounts.");
+        } catch (RuntimeException e) {
+            event.getServletContext().log("Could not backfill customer account links", e);
+        }
         if (SupabaseDataSource.isConfigured()) {
             SupabaseSyncService.start();
             event.getServletContext().log("Supabase sync enabled; SQL Server remains the primary database.");

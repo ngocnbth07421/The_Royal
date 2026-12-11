@@ -11,7 +11,10 @@
             previous[`${input.dataset.guestIndex}:${input.dataset.guestField}`] = input.value;
         });
         const dateMax = new Date().toISOString().slice(0, 10);
-        let html = `<div class="occupants-heading"><strong>Khai báo ${total} khách lưu trú</strong><small>Thông tin này cần hoàn tất trước khi tạo đơn.</small></div><div class="occupants-grid">`;
+        const ageHint = total === 1
+            ? 'Khách đặt phòng một mình cần đủ 18 tuổi vào ngày nhận phòng. Mỗi đơn cần ít nhất một khách đủ 18 tuổi.'
+            : 'Khi có người đi cùng, khách từ đủ 12 tuổi được tính là người lớn. Mỗi đơn cần ít nhất một khách đủ 18 tuổi.';
+        let html = `<div class="occupants-heading"><strong>Khai báo ${total} khách lưu trú</strong><small>${ageHint} Hoàn tất thông tin trước khi tạo đơn.</small></div><div class="occupants-grid">`;
         for (let i = 0; i < total; i++) {
             const isAdult = i < adults;
             const isUnder6 = i >= adults && i < adults + under6;
@@ -27,23 +30,64 @@
             const typeName = prefix + 'loaiGiayTo';
             const savedType = previous[`${i}:loaiGiayTo`] || 'CCCD';
             const savedNumber = previous[`${i}:soGiayTo`] || '';
+            const savedOtherType = previous[`${i}:moTaGiayTo`] || '';
             html += `<fieldset class="occupant-card"><legend>${label}</legend><div class="occupant-fields">`;
             html += field('hoTen', 'Họ và tên', 'text', true, 'maxlength="150" autocomplete="off"');
             html += field('ngaySinh', 'Ngày sinh', 'date', true, `max="${dateMax}"`);
             html += field('quocTich', 'Quốc tịch', 'text', true, 'maxlength="60"');
-            html += `<label class="occupant-field">Loại giấy tờ<select data-guest-index="${i}" data-guest-field="loaiGiayTo" name="${typeName}" required><option value="CCCD" ${savedType === 'CCCD' ? 'selected' : ''}>CCCD</option><option value="Hộ chiếu" ${savedType === 'Hộ chiếu' ? 'selected' : ''}>Hộ chiếu</option><option value="Khác" ${savedType === 'Khác' ? 'selected' : ''}>Khác</option><option value="Không có" ${savedType === 'Không có' ? 'selected' : ''}>Không có</option></select></label>`;
+            html += `<label class="occupant-field">Loại giấy tờ (từ đủ 14 tuổi bắt buộc CCCD)<select data-guest-index="${i}" data-guest-field="loaiGiayTo" name="${typeName}" required><option value="CCCD" ${savedType === 'CCCD' ? 'selected' : ''}>CCCD</option><option value="Hộ chiếu" ${savedType === 'Hộ chiếu' ? 'selected' : ''}>Hộ chiếu</option><option value="Khác" ${savedType === 'Khác' ? 'selected' : ''}>Khác</option><option value="Không có" ${savedType === 'Không có' ? 'selected' : ''}>Không có (chỉ dưới 14 tuổi)</option></select></label>`;
+            html += `<label class="occupant-field other-document-name" ${savedType === 'Khác' ? '' : 'hidden'}>Tên giấy tờ<input data-guest-index="${i}" data-guest-field="moTaGiayTo" type="text" name="${prefix}moTaGiayTo" value="${text(savedOtherType)}" maxlength="100" ${savedType === 'Khác' ? 'required' : 'disabled'} placeholder="Ví dụ: Giấy khai sinh"></label>`;
             html += `<label class="occupant-field">Số giấy tờ<input data-guest-index="${i}" data-guest-field="soGiayTo" type="text" name="${prefix}soGiayTo" value="${text(savedNumber)}" maxlength="100" ${savedType !== 'Không có' ? 'required' : ''} ${savedType === 'Không có' ? 'disabled' : ''}></label>`;
             html += '</div></fieldset>';
         }
         container.innerHTML = html + '</div>';
-        container.querySelectorAll('select[name$="loaiGiayTo"]').forEach(select => select.addEventListener('change', () => {
+        const updateDocumentRules = (select) => {
             const id = select.name.replace('loaiGiayTo', 'soGiayTo');
             const number = container.querySelector(`[name="${CSS.escape(id)}"]`);
+            const description = container.querySelector(`[name="${CSS.escape(select.name.replace('loaiGiayTo', 'moTaGiayTo'))}"]`);
+            const descriptionLabel = description?.closest('label');
             const noDocument = select.value === 'Không có';
+            const otherDocument = select.value === 'Khác';
             number.disabled = noDocument;
             number.required = !noDocument;
             if (noDocument) number.value = '';
-        }));
+            if (description) {
+                description.disabled = !otherDocument;
+                description.required = otherDocument;
+                if (!otherDocument) description.value = '';
+                descriptionLabel.hidden = !otherDocument;
+            }
+        };
+        const refreshAgeDocumentRule = (select) => {
+            const index = select.dataset.guestIndex;
+            const birth = container.querySelector(`[data-guest-index="${CSS.escape(index)}"][data-guest-field="ngaySinh"]`);
+            const checkInInput = select.closest('form')?.querySelector('[name="nhanPhong"]');
+            if (!birth?.value || !checkInInput?.value) return;
+            const [by, bm, bd] = birth.value.split('-').map(Number);
+            const [cy, cm, cd] = checkInInput.value.split('-').map(Number);
+            const age = cy - by - ((cm < bm || (cm === bm && cd < bd)) ? 1 : 0);
+            const cccd = Array.from(select.options).find(option => option.value === 'CCCD');
+            const noDoc = Array.from(select.options).find(option => option.value === 'Không có');
+            if (age >= 14) {
+                select.value = 'CCCD';
+                for (const option of select.options) option.disabled = option.value !== 'CCCD';
+                if (cccd) cccd.disabled = false;
+            } else {
+                for (const option of select.options) option.disabled = false;
+                if (noDoc) noDoc.textContent = 'Không có (chỉ dưới 14 tuổi)';
+            }
+            updateDocumentRules(select);
+        };
+        container.querySelectorAll('select[name$="loaiGiayTo"]').forEach(select => {
+            select.addEventListener('change', () => updateDocumentRules(select));
+            const index = select.dataset.guestIndex;
+            container.querySelector(`[data-guest-index="${CSS.escape(index)}"][data-guest-field="ngaySinh"]`)
+                ?.addEventListener('change', () => refreshAgeDocumentRule(select));
+            select.closest('form')?.querySelector('[name="nhanPhong"]')
+                ?.addEventListener('change', () => refreshAgeDocumentRule(select));
+            updateDocumentRules(select);
+            refreshAgeDocumentRule(select);
+        });
     }
 
     window.renderBookingOccupants = (container, counts, roomId) => render(container, counts, roomId);
@@ -104,29 +148,56 @@
         const checkIn = form.querySelector('[name="nhanPhong"]')?.value;
         if (!checkIn) return;
         const [checkYear, checkMonth, checkDay] = checkIn.split('-').map(Number);
+        let hasAdult18 = false;
+        let firstBirthInput = null;
         for (const counts of form.querySelectorAll('.guest-counts,[data-guest-counts]')) {
             const roomId = counts.dataset.roomId;
             const adults = parseInt(counts.querySelector(`[name="soNguoiLon_${CSS.escape(roomId)}"], [name="nguoiLon"]`)?.value || '1', 10);
             const under6 = parseInt(counts.querySelector(`[name="soTreEmDuoi6_${CSS.escape(roomId)}"], [name="treEm"]`)?.value || '0', 10);
             const sixTo11 = parseInt(counts.querySelector(`[name="soTreEmTu6Tuoi_${CSS.escape(roomId)}"], [name="treEm6_11"]`)?.value || '0', 10);
+            const totalGuests = adults + under6 + sixTo11;
             const container = form.querySelector(`.guest-occupants[data-room-id="${CSS.escape(roomId)}"]`) || form.querySelector('#drawerOccupants');
             if (!container) continue;
             for (const input of container.querySelectorAll('[data-guest-field="ngaySinh"]')) {
+                if (!firstBirthInput) firstBirthInput = input;
                 input.setCustomValidity('');
                 if (!input.value) continue;
                 const index = Number(input.dataset.guestIndex);
                 const [year, month, day] = input.value.split('-').map(Number);
                 const age = checkYear - year - ((checkMonth < month || (checkMonth === month && checkDay < day)) ? 1 : 0);
+                if (age >= 18) hasAdult18 = true;
+                const type = container.querySelector(`[data-guest-index="${index}"][data-guest-field="loaiGiayTo"]`);
+                const number = container.querySelector(`[data-guest-index="${index}"][data-guest-field="soGiayTo"]`);
+                const otherName = container.querySelector(`[data-guest-index="${index}"][data-guest-field="moTaGiayTo"]`);
+                if (age >= 14 && (type?.value !== 'CCCD' || !number?.value.trim())) {
+                    input.setCustomValidity('Khách từ đủ 14 tuổi phải chọn CCCD và nhập số CCCD.');
+                    input.reportValidity(); event.preventDefault(); return;
+                }
+                if (type?.value === 'Khác' && (!otherName?.value.trim() || !number?.value.trim())) {
+                    input.setCustomValidity('Vui lòng nhập tên loại giấy tờ và số giấy tờ.');
+                    input.reportValidity(); event.preventDefault(); return;
+                }
+                if (totalGuests === 1 && age < 18) {
+                    input.setCustomValidity('Khách đặt phòng một mình phải đủ 18 tuổi tính đến ngày nhận phòng.');
+                    input.reportValidity();
+                    event.preventDefault();
+                    return;
+                }
                 const expected = index < adults ? age >= 12
                     : index < adults + under6 ? age < 6
                     : index < adults + under6 + sixTo11 && age >= 6 && age < 12;
                 if (age < 0 || !expected) {
-                    input.setCustomValidity('Ngày sinh chưa khớp nhóm tuổi. Khách từ 12 tuổi kê khai là người lớn; trẻ dưới 6 và trẻ 6–11 tuổi chọn đúng nhóm.');
+                    input.setCustomValidity('Ngày sinh chưa khớp nhóm tuổi. Ở một mình phải đủ 18 tuổi; nếu có người đi cùng, khách từ 12 tuổi là người lớn. Trẻ dưới 12 tuổi chọn đúng nhóm.');
                     input.reportValidity();
                     event.preventDefault();
                     return;
                 }
             }
+        }
+        if (firstBirthInput && !hasAdult18) {
+            firstBirthInput.setCustomValidity('Trong mỗi đơn đặt phòng cần có ít nhất một khách đủ 18 tuổi tính đến ngày nhận phòng.');
+            firstBirthInput.reportValidity();
+            event.preventDefault();
         }
     }));
 
@@ -143,20 +214,47 @@
         const checkIn = quickBookingForm.querySelector('[name="nhanPhong"]')?.value;
         if (!checkIn) return;
         const [cy, cm, cd] = checkIn.split('-').map(Number);
+        let hasAdult18 = false;
+        let firstBirthInput = null;
         for (const input of quickBookingForm.querySelectorAll('#drawerOccupants [data-guest-field="ngaySinh"]')) {
+            if (!firstBirthInput) firstBirthInput = input;
             const [y, m, d] = (input.value || '').split('-').map(Number);
             const age = cy - y - ((cm < m || (cm === m && cd < d)) ? 1 : 0);
+            if (age >= 18) hasAdult18 = true;
+            const totalGuests = adults + under6 + sixTo11;
             const index = Number(input.dataset.guestIndex);
+            const type = quickBookingForm.querySelector(`[data-guest-index="${index}"][data-guest-field="loaiGiayTo"]`);
+            const number = quickBookingForm.querySelector(`[data-guest-index="${index}"][data-guest-field="soGiayTo"]`);
+            const otherName = quickBookingForm.querySelector(`[data-guest-index="${index}"][data-guest-field="moTaGiayTo"]`);
+            if (age >= 14 && (type?.value !== 'CCCD' || !number?.value.trim())) {
+                input.setCustomValidity('Khách từ đủ 14 tuổi phải chọn CCCD và nhập số CCCD.');
+                input.reportValidity(); event.preventDefault(); return;
+            }
+            if (type?.value === 'Khác' && (!otherName?.value.trim() || !number?.value.trim())) {
+                input.setCustomValidity('Vui lòng nhập tên loại giấy tờ và số giấy tờ.');
+                input.reportValidity(); event.preventDefault(); return;
+            }
+            if (totalGuests === 1 && age < 18) {
+                input.setCustomValidity('Khách đặt phòng một mình phải đủ 18 tuổi tính đến ngày nhận phòng.');
+                input.reportValidity();
+                event.preventDefault();
+                return;
+            }
             const valid = index < adults ? age >= 12
                 : index < adults + under6 ? age < 6
                 : index < adults + under6 + sixTo11 && age >= 6 && age < 12;
             input.setCustomValidity('');
             if (!Number.isFinite(age) || age < 0 || !valid) {
-                input.setCustomValidity('Ngày sinh chưa khớp nhóm tuổi. Khách từ 12 tuổi kê khai là người lớn; trẻ dưới 6 và trẻ 6–11 tuổi chọn đúng nhóm.');
+                input.setCustomValidity('Ngày sinh chưa khớp nhóm tuổi. Ở một mình phải đủ 18 tuổi; nếu có người đi cùng, khách từ 12 tuổi là người lớn. Trẻ dưới 12 tuổi chọn đúng nhóm.');
                 input.reportValidity();
                 event.preventDefault();
                 return;
             }
+        }
+        if (firstBirthInput && !hasAdult18) {
+            firstBirthInput.setCustomValidity('Trong mỗi đơn đặt phòng cần có ít nhất một khách đủ 18 tuổi tính đến ngày nhận phòng.');
+            firstBirthInput.reportValidity();
+            event.preventDefault();
         }
     });
 })();

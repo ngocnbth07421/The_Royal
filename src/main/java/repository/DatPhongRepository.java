@@ -222,7 +222,15 @@ public class DatPhongRepository {
                 "select distinct d from DatPhong d join fetch d.khachHang k left join fetch d.chiTiet c where 1 = 1");
         if (maDatPhong != null)  hql.append(" and lower(d.maDatPhong) like :ma");
         if (tuKhoaKhach != null) hql.append(" and (lower(k.hoTen) like :kh or k.soDienThoai like :kh)");
-        if (trangThai != null)   hql.append(" and exists (select 1 from DatPhongChiTiet ct where ct.datPhong = d and trim(ct.trangThai) = :tt)");
+        boolean waitingForStaff = "CHO_XAC_NHAN".equals(trangThai);
+        boolean waitingForDeposit = "CHUA_XAC_NHAN".equals(trangThai);
+        if (waitingForStaff) {
+            hql.append(" and d.tienCoc >= round(d.tienPhong * 0.30, 0) and exists (select 1 from DatPhongChiTiet ct where ct.datPhong = d and ct.trangThai in :pendingStatuses)");
+        } else if (waitingForDeposit) {
+            hql.append(" and d.tienCoc < round(d.tienPhong * 0.30, 0) and exists (select 1 from DatPhongChiTiet ct where ct.datPhong = d and ct.trangThai in :pendingStatuses)");
+        } else if (trangThai != null) {
+            hql.append(" and exists (select 1 from DatPhongChiTiet ct where ct.datPhong = d and trim(ct.trangThai) = :tt)");
+        }
         if (tuNgay != null)      hql.append(" and d.thoiGianNhanPhong >= :tu");
         if (denNgay != null)     hql.append(" and d.thoiGianNhanPhong < :den");
         hql.append(" order by d.id desc");
@@ -230,7 +238,9 @@ public class DatPhongRepository {
         var q = s.createQuery(hql.toString(), DatPhong.class);
         if (maDatPhong != null)  q.setParameter("ma", "%" + maDatPhong.toLowerCase() + "%");
         if (tuKhoaKhach != null) q.setParameter("kh", "%" + tuKhoaKhach.toLowerCase() + "%");
-        if (trangThai != null)   q.setParameter("tt", chuanHoaTrangThai(trangThai));
+        if (waitingForStaff || waitingForDeposit) q.setParameter("pendingStatuses", List.of(DatPhongChiTiet.CHUA_XAC_NHAN,
+                DatPhongChiTiet.TAM_GIU, "CHUA_XAC_NHAN", "TAM_GIU", "Chờ cọc", "CHO_COC"));
+        else if (trangThai != null) q.setParameter("tt", chuanHoaTrangThai(trangThai));
         if (tuNgay != null)      q.setParameter("tu", tuNgay.atStartOfDay());
         if (denNgay != null)     q.setParameter("den", denNgay.plusDays(1).atStartOfDay());
         return q.getResultList();
@@ -242,6 +252,7 @@ public class DatPhongRepository {
             case "CHO_COC" -> DatPhong.CHUA_XAC_NHAN;
             case "TAM_GIU" -> DatPhong.TAM_GIU;
             case "CHUA_XAC_NHAN" -> DatPhong.CHUA_XAC_NHAN;
+            case "CHO_XAC_NHAN" -> "CHO_XAC_NHAN";
             case "DA_XAC_NHAN" -> DatPhong.DA_XAC_NHAN;
             case "DANG_LUU_TRU", "KHACH_DANG_O" -> DatPhong.KHACH_DANG_O;
             case "DA_TRA_PHONG" -> DatPhong.DA_TRA_PHONG;
@@ -547,6 +558,7 @@ public class DatPhongRepository {
         BigDecimal phuThuTreEm = BigDecimal.ZERO;
         List<PhongYeuCau> dsPhong = yc.phongs().stream()
                 .sorted(Comparator.comparing(PhongYeuCau::idPhong)).toList();
+        boolean coKhachDu18Tuoi = false;
         for (PhongYeuCau pyc : dsPhong) {
             Phong p = timPhongVaKhoa(s, pyc.idPhong());
             if (p == null) throw new NghiepVuException("Phòng id=" + pyc.idPhong() + " không tồn tại.");
@@ -568,7 +580,21 @@ public class DatPhongRepository {
             int tre6Den11ThucTe = 0;
             int nguoiTu12ThucTe = 0;
             for (int i = 0; i < khach.size(); i++) {
-                int tuoi = Period.between(khach.get(i).ngaySinh(), ngayNhan).getYears();
+                KhachLuuTruYeuCau guest = khach.get(i);
+                int tuoi = Period.between(guest.ngaySinh(), ngayNhan).getYears();
+                String loaiGiayTo = guest.loaiGiayTo();
+                if (tuoi >= 18) coKhachDu18Tuoi = true;
+                if (tuoi >= 14 && !"CCCD".equals(loaiGiayTo))
+                    throw new NghiepVuException("Khách từ đủ 14 tuổi phải chọn CCCD.");
+                if ("Không có".equals(loaiGiayTo)) {
+                    if (tuoi >= 14) throw new NghiepVuException("Chỉ khách dưới 14 tuổi mới được chọn 'Không có' giấy tờ.");
+                } else if (guest.soGiayTo() == null || guest.soGiayTo().isBlank()) {
+                    throw new NghiepVuException("Vui lòng nhập số giấy tờ.");
+                }
+                if ("Khác".equals(loaiGiayTo) && (guest.moTaGiayTo() == null || guest.moTaGiayTo().isBlank()))
+                    throw new NghiepVuException("Vui lòng ghi rõ tên giấy tờ khi chọn 'Khác'.");
+                if (tongKhach == 1 && tuoi < 18)
+                    throw new NghiepVuException("Khách đặt phòng một mình phải đủ 18 tuổi tính đến ngày nhận phòng.");
                 if (tuoi < 6) treDuoi6ThucTe++;
                 else if (tuoi < 12) tre6Den11ThucTe++;
                 else nguoiTu12ThucTe++;
@@ -576,7 +602,7 @@ public class DatPhongRepository {
                         : i < pyc.soNguoiLon() + pyc.soTreEmDuoi6() ? tuoi < 6
                         : tuoi >= 6 && tuoi < 12;
                 if (!dungNhom)
-                    throw new NghiepVuException("Hãy kê khai khách từ 12 tuổi vào mục Người lớn; trẻ dưới 6 tuổi và trẻ 6–11 tuổi chọn đúng nhóm tuổi.");
+                    throw new NghiepVuException("Ngày sinh không khớp nhóm tuổi. Khách đi một mình phải đủ 18 tuổi; nếu có người đi cùng, khách từ 12 tuổi kê khai là người lớn.");
             }
             if (treDuoi6ThucTe != pyc.soTreEmDuoi6() || tre6Den11ThucTe != pyc.soTreEmTu6Tuoi())
                 throw new NghiepVuException("Số lượng người lớn và trẻ em chưa khớp với ngày sinh đã kê khai.");
@@ -599,6 +625,9 @@ public class DatPhongRepository {
             phuThuTreEm = phuThuTreEm.add(BigDecimal.valueOf(150_000L)
                     .multiply(BigDecimal.valueOf(pyc.soTreEmTu6Tuoi())).multiply(BigDecimal.valueOf(soDem)));
         }
+
+        if (!coKhachDu18Tuoi)
+            throw new NghiepVuException("Mỗi đơn đặt phòng cần có ít nhất một khách đủ 18 tuổi tính đến ngày nhận phòng.");
 
         BigDecimal giamGia = phanTram(tienPhong, phanTramGiamHangThanhVien(s, kh.getId()));
         giamGia = giamGia.min(tienPhong);
@@ -631,7 +660,10 @@ public class DatPhongRepository {
                 guest.setNgaySinh(input.ngaySinh());
                 guest.setQuocTich(input.quocTich());
                 guest.setLoaiGiayTo(input.loaiGiayTo());
-                guest.setSoGiayTo("Không có".equals(input.loaiGiayTo()) ? null : input.soGiayTo());
+                guest.setSoGiayTo("Không có".equals(input.loaiGiayTo()) ? null
+                        : "Khác".equals(input.loaiGiayTo())
+                        ? "Tên giấy tờ: " + input.moTaGiayTo().trim() + "; Số: " + input.soGiayTo().trim()
+                        : input.soGiayTo());
                 guest.setLaTreEm(i >= pyc.soNguoiLon());
                 s.persist(guest);
             }
@@ -1079,6 +1111,19 @@ public class DatPhongRepository {
         }
     }
 
+    public boolean laDonDaHoanTat(Long idDatPhong) {
+        if (idDatPhong == null) return false;
+        try (Session s = HibernateConfig.getFACTORY().openSession()) {
+            Long total = s.createQuery("select count(c.id) from DatPhongChiTiet c where c.datPhong.id=:id", Long.class)
+                    .setParameter("id", idDatPhong).getSingleResult();
+            if (total == null || total == 0) return false;
+            Long notCheckedOut = s.createQuery("select count(c.id) from DatPhongChiTiet c where c.datPhong.id=:id and c.trangThai not in :checkedOut", Long.class)
+                    .setParameter("id", idDatPhong)
+                    .setParameter("checkedOut", TRANG_THAI_DA_TRA_PHONG).getSingleResult();
+            return notCheckedOut != null && notCheckedOut == 0;
+        }
+    }
+
     /** Check-in/check-out một phòng trong đơn, khóa đơn để tránh hai thao tác cập nhật đồng thời. */
     public void capNhatTrangThaiPhong(Long idChiTiet, boolean checkIn) {
         Transaction tx = null;
@@ -1153,6 +1198,7 @@ public class DatPhongRepository {
                     cleaningTask.setDatPhongChiTiet(ct);
                     cleaningTask.setLoaiNhiemVu("SAU_TRA_PHONG");
                     cleaningTask.setTrangThai("CHO_XU_LY");
+                    cleaningTask.setThoiGianYeuCau(now);
                     NhiemVuDonPhongRepository.phanCongBuongPhong(s, cleaningTask);
                     s.persist(cleaningTask);
                 }
@@ -1184,6 +1230,66 @@ public class DatPhongRepository {
         } catch (RuntimeException e) {
             rollbackQuietly(tx, committedBeforeBusinessMessage);
             throw new RuntimeException("Không thể cập nhật nhận/trả phòng.", e);
+        }
+    }
+
+    /** Staff explicitly confirms a booking only after the deposit and guest records are complete. */
+    public void xacNhanDonSauKiemTra(Long idDatPhong) {
+        if (idDatPhong == null) throw new NghiepVuException("Thiếu mã đơn đặt phòng.");
+        Transaction tx = null;
+        try (Session s = HibernateConfig.getFACTORY().openSession()) {
+            tx = s.beginTransaction();
+            DatPhong booking = s.find(DatPhong.class, idDatPhong, LockModeType.PESSIMISTIC_WRITE);
+            if (booking == null) throw new NghiepVuException("Không tìm thấy đơn đặt phòng.");
+            if (!DatPhong.CHUA_XAC_NHAN.equals(booking.getTrangThai())
+                    && !DatPhong.TAM_GIU.equals(booking.getTrangThai()))
+                throw new NghiepVuException("Đơn không còn ở trạng thái chờ xác nhận.");
+            TaiChinhDatPhong.dongBo(s, idDatPhong);
+            if (booking.getTienCoc().compareTo(booking.getTienCocYeuCau()) < 0)
+                throw new NghiepVuException("Đơn chưa thanh toán đủ tiền cọc nên chưa thể xác nhận.");
+
+            List<DatPhongChiTiet> rooms = s.createQuery(
+                            "select c from DatPhongChiTiet c where c.datPhong.id=:id", DatPhongChiTiet.class)
+                    .setParameter("id", idDatPhong).getResultList();
+            if (rooms.isEmpty()) throw new NghiepVuException("Đơn chưa có phòng để xác nhận.");
+            List<KhachLuuTruChiTiet> guests = s.createQuery("""
+                            select g from KhachLuuTruChiTiet g
+                            join fetch g.datPhongChiTiet c
+                            where c.datPhong.id=:id
+                            """, KhachLuuTruChiTiet.class).setParameter("id", idDatPhong).getResultList();
+            int expected = rooms.stream().mapToInt(r -> (r.getSoNguoiLon() == null ? 0 : r.getSoNguoiLon())
+                    + (r.getSoTreEmDuoi6() == null ? 0 : r.getSoTreEmDuoi6())
+                    + (r.getSoTreEmTu6Tuoi() == null ? 0 : r.getSoTreEmTu6Tuoi())).sum();
+            if (guests.size() != expected)
+                throw new NghiepVuException("Thiếu thông tin khách lưu trú. Hãy bổ sung đủ trước khi xác nhận.");
+            for (KhachLuuTruChiTiet guest : guests) {
+                if (guest.getNgaySinh() == null || guest.getHoTen() == null || guest.getHoTen().isBlank())
+                    throw new NghiepVuException("Hồ sơ khách lưu trú còn thiếu họ tên hoặc ngày sinh.");
+                int age = Period.between(guest.getNgaySinh(), booking.getThoiGianNhanPhong().toLocalDate()).getYears();
+                if (age >= 14 && (!"CCCD".equals(guest.getLoaiGiayTo())
+                        || guest.getSoGiayTo() == null || guest.getSoGiayTo().isBlank()))
+                    throw new NghiepVuException("Khách từ đủ 14 tuổi phải có số CCCD hợp lệ trước khi xác nhận.");
+                if (age < 14 && !"Không có".equals(guest.getLoaiGiayTo())
+                        && (guest.getSoGiayTo() == null || guest.getSoGiayTo().isBlank()))
+                    throw new NghiepVuException("Hồ sơ giấy tờ của khách dưới 14 tuổi chưa đầy đủ.");
+                if ("Khác".equals(guest.getLoaiGiayTo())
+                        && (guest.getSoGiayTo() == null || !guest.getSoGiayTo().startsWith("Tên giấy tờ:")))
+                    throw new NghiepVuException("Hồ sơ chọn 'Khác' chưa ghi rõ tên loại giấy tờ.");
+            }
+            s.createQuery("update DatPhongChiTiet c set c.trangThai=:confirmed "
+                            + "where c.datPhong.id=:id and c.trangThai in :pending")
+                    .setParameter("confirmed", DatPhongChiTiet.DA_XAC_NHAN)
+                    .setParameter("pending", List.of(DatPhongChiTiet.CHUA_XAC_NHAN, DatPhongChiTiet.TAM_GIU,
+                            "CHUA_XAC_NHAN", "TAM_GIU", "Chờ xác nhận", "Chờ cọc", "CHO_COC"))
+                    .setParameter("id", idDatPhong).executeUpdate();
+            booking.setTrangThaiDon(DatPhong.DA_XAC_NHAN);
+            tx.commit();
+        } catch (NghiepVuException e) {
+            rollbackQuietly(tx, false);
+            throw e;
+        } catch (RuntimeException e) {
+            rollbackQuietly(tx, false);
+            throw new RuntimeException("Không thể xác nhận đơn đặt phòng.", e);
         }
     }
 
@@ -1284,6 +1390,10 @@ public class DatPhongRepository {
                 .setParameter("phone", phone).getSingleResult();
         if (duplicatePhone > 0)
             throw new NghiepVuException("Số điện thoại đã thuộc khách hàng có sẵn. Hãy chọn khách hàng đó trong danh sách.");
+        Long duplicateStaffPhone = session.createQuery("select count(nv.idNhanVien) from NhanVien nv where nv.soDienThoai = :phone", Long.class)
+                .setParameter("phone", phone).getSingleResult();
+        if (duplicateStaffPhone > 0)
+            throw new NghiepVuException("Số điện thoại này đã thuộc nhân viên. Vui lòng kiểm tra lại.");
 
         String email = yc.khachHangMoiEmail() == null ? "" : yc.khachHangMoiEmail().trim().toLowerCase(Locale.ROOT);
         if (email.isBlank()) throw new NghiepVuException("Vui lòng nhập email khách hàng mới.");
@@ -1300,6 +1410,9 @@ public class DatPhongRepository {
         customer.setSoDienThoai(phone);
         customer.setEmail(email);
         customer.setThoiGianTao(LocalDateTime.now());
+        KhachHangRepository.ganHoacTaoTaiKhoanKhachHang(session, customer);
+        if (customer.getNguoiDung() == null)
+            throw new NghiepVuException("Không thể tạo hồ sơ khách hàng khi chưa có tài khoản người dùng.");
         session.persist(customer);
         session.flush();
         return customer;
@@ -1320,28 +1433,7 @@ public class DatPhongRepository {
             s.createNativeQuery("DELETE FROM dbo.giu_cho_phong WHERE thoi_gian_het_han<=:now")
                     .setParameter("now", LocalDateTime.now()).executeUpdate();
         }
-        // Trạng thái hiển thị của đơn được tổng hợp từ các phòng, nên cập nhật trực tiếp
-        // cả chi tiết phòng và đơn khi tổng giao dịch thành công đã đủ tiền cọc 30%.
-        String duTienCoc = """
-                SELECT d.id_dat_phong FROM dbo.dat_phong d
-                WHERE d.trang_thai NOT IN (N'Đã hủy', 'DA_HUY', N'Không thành công', 'KHONG_THANH_CONG',
-                                           N'Không đến', 'KHONG_DEN', N'Đã trả phòng', 'DA_TRA_PHONG',
-                                           N'Khách đang ở', 'KHACH_DANG_O')
-                  AND COALESCE((SELECT SUM(t.tien_thanh_toan) FROM dbo.thanh_toan t
-                                WHERE t.id_dat_phong=d.id_dat_phong
-                                  AND t.trang_thai IN (N'Thành công', 'THANH_CONG')), 0)
-                      >= ROUND(COALESCE(d.tien_phong, 0) * 0.30, 0)
-                """;
-        s.createNativeQuery("""
-                UPDATE dbo.dat_phong_chi_tiet SET trang_thai=N'Đã xác nhận'
-                WHERE trang_thai IN (N'Chưa xác nhận', 'CHUA_XAC_NHAN', N'Chờ cọc', 'CHO_COC', N'Chờ xác nhận', N'Tạm giữ', 'TAM_GIU')
-                  AND id_dat_phong IN (
-                """ + duTienCoc + ")").executeUpdate();
-        s.createNativeQuery("""
-                UPDATE dbo.dat_phong SET trang_thai=N'Đã xác nhận'
-                WHERE trang_thai IN (N'Chưa xác nhận', 'CHUA_XAC_NHAN', N'Chờ cọc', 'CHO_COC', N'Chờ xác nhận', N'Tạm giữ', 'TAM_GIU')
-                  AND id_dat_phong IN (
-                """ + duTienCoc + ")").executeUpdate();
+        // Không tự xác nhận đơn khi thanh toán đủ cọc. Lễ tân/quản lý/admin xác nhận sau khi kiểm tra hồ sơ.
         LocalDateTime cutoff = LocalDateTime.now().minusMinutes(THOI_GIAN_GIU_PHONG_PHUT);
         @SuppressWarnings("unchecked")
         List<Number> expiredIdRows = s.createNativeQuery("""

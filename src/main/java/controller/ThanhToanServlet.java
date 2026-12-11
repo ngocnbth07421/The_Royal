@@ -71,14 +71,10 @@ public class ThanhToanServlet extends HttpServlet {
         String tuKhoa = RequestUtil.chuoi(req, "tuKhoa");
         String phuongThuc = RequestUtil.chuoi(req, "phuongThucLoc");
         String trangThai = RequestUtil.chuoi(req, "trangThaiLoc");
-        String idTheLoc = RequestUtil.chuoi(req, "idTheLoc");
-        Long idDatPhongLoc = RequestUtil.soLong(req, "idDatPhongLoc");
         req.setAttribute("tuKhoa", tuKhoa);
         req.setAttribute("phuongThucLoc", phuongThuc);
         req.setAttribute("trangThaiLoc", trangThai);
-        req.setAttribute("idTheLoc", idTheLoc);
-        req.setAttribute("idDatPhongLoc", idDatPhongLoc);
-        req.setAttribute("dsThanhToan", service.search(tuKhoa, phuongThuc, trangThai, idTheLoc, idDatPhongLoc));
+        req.setAttribute("dsThanhToan", service.search(tuKhoa, phuongThuc, trangThai));
         req.getRequestDispatcher(VIEW + "view.jsp").forward(req, resp);
     }
 }

@@ -55,14 +55,13 @@ public class DichVuServlet extends HttpServlet {
             req.setAttribute("usageTotal", total);
             req.setAttribute("usageTotalPages", totalPages);
             req.setAttribute("listSuDungDichVu", suDungDichVuRepository.searchUsageHistory(keyword, serviceId, status, fromDate, toDate, page, pageSize));
-            req.setAttribute("usageServiceOptions", dichVuRepository.getAll());
+            req.setAttribute("usageServiceOptions", dichVuRepository.getAllForUsageHistory());
         } else {
             String tuKhoa = util.RequestUtil.chuoi(req, "tuKhoa");
             String trangThai = util.RequestUtil.chuoi(req, "trangThai");
             req.setAttribute("tuKhoa", tuKhoa);
             req.setAttribute("trangThai", trangThai);
             req.setAttribute("listDichVu", dichVuRepository.search(tuKhoa, trangThai));
-            req.setAttribute("usageCounts", dichVuRepository.getUsageCounts());
         }
     }
 
@@ -189,11 +188,6 @@ public class DichVuServlet extends HttpServlet {
                 DichVu dvEdit = dichVuRepository.getOne(idEdit);
                 if (dvEdit == null) {
                     showError(req, resp, "Không tìm thấy dịch vụ!");
-                    return;
-                }
-                if (dichVuRepository.hasUsage(idEdit)) {
-                    req.setAttribute("errorMessage", "Dịch vụ đã phát sinh lượt sử dụng nên không thể sửa. Hãy tạo dịch vụ mới để thay đổi thông tin.");
-                    showPage(req, resp);
                     return;
                 }
                 req.setAttribute("dv", dvEdit);

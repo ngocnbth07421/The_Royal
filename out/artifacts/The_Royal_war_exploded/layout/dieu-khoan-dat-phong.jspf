@@ -1,0 +1,8 @@
+<%@ page pageEncoding="UTF-8" %>
+<section class="booking-terms-acceptance" style="margin:16px 0;padding:12px 14px;border:1px solid #d9e4dc;border-radius:12px;background:#f8faf8;color:#26352e;">
+    <label style="display:flex;align-items:flex-start;gap:10px;margin:0;font-weight:700;cursor:pointer;">
+        <input type="checkbox" name="xacNhanDieuKhoan" value="true" required ${param.xacNhanDieuKhoan eq 'true' ? 'checked' : ''} style="width:18px;height:18px;flex:0 0 18px;margin-top:2px;">
+        <span>Tôi đã đọc và đồng ý với <a href="${pageContext.request.contextPath}/dieu-khoan-dat-phong.jsp" target="_blank" rel="noopener">Quy định và điều khoản đặt phòng</a> <span style="color:#b42318;">*</span></span>
+    </label>
+    <small style="display:block;margin:5px 0 0 28px;color:#68776e;">Bắt buộc tích chọn để gửi đơn đặt phòng.</small>
+</section>

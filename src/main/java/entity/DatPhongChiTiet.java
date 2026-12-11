@@ -70,6 +70,13 @@ public class DatPhongChiTiet {
     public Integer getSoTreEmTu6Tuoi() { return soTreEmTu6Tuoi; }
     public void setSoTreEmTu6Tuoi(Integer v) { this.soTreEmTu6Tuoi = v; }
     public String getTrangThai() { return trangThai; }
+    @Transient
+    public String getTrangThaiHienThi() {
+        if ((DatPhong.CHUA_XAC_NHAN.equals(trangThai) || DatPhong.TAM_GIU.equals(trangThai)) && datPhong != null
+                && datPhong.getTienCoc() != null
+                && datPhong.getTienCoc().compareTo(datPhong.getTienCocYeuCau()) >= 0) return "Giữ chỗ";
+        return trangThai;
+    }
     public void setTrangThai(String trangThai) { this.trangThai = trangThai; }
     public Integer getThoiGianLuuTru() { return thoiGianLuuTru; }
     public void setThoiGianLuuTru(Integer thoiGianLuuTru) { this.thoiGianLuuTru = thoiGianLuuTru; }

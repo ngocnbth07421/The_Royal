@@ -796,8 +796,8 @@
                             <div class="filter-group">
                                 <label>Tầng</label>
                                 <select name="tang" class="form-select">
-                                    <option value="ALL">Tất cả tầng (1 - 30)</option>
-                                    <c:forEach begin="1" end="30" var="tg">
+                                    <option value="ALL">Tất cả tầng</option>
+                                    <c:forEach items="${selectedBuildingFloors}" var="tg">
                                         <option value="${tg}" ${filterTang == tg ? 'selected' : ''}>Tầng ${tg}</option>
                                     </c:forEach>
                                 </select>
@@ -892,12 +892,10 @@
                         <button type="button" class="floor-tab-btn active" onclick="filterFloorTab('ALL', this)">
                             <i class='bx bx-grid-alt'></i> Tất cả các tầng
                         </button>
-                        <button type="button" class="floor-tab-btn" onclick="filterFloorTab('1-5', this)">Tầng 1 - 5</button>
-                        <button type="button" class="floor-tab-btn" onclick="filterFloorTab('6-10', this)">Tầng 6 - 10</button>
-                        <button type="button" class="floor-tab-btn" onclick="filterFloorTab('11-15', this)">Tầng 11 - 15</button>
-                        <button type="button" class="floor-tab-btn" onclick="filterFloorTab('16-20', this)">Tầng 16 - 20</button>
-                        <button type="button" class="floor-tab-btn" onclick="filterFloorTab('21-25', this)">Tầng 21 - 25</button>
-                        <button type="button" class="floor-tab-btn" onclick="filterFloorTab('26-30', this)">Tầng 26 - 30</button>
+                        <c:forEach begin="1" end="${maxBuildingFloor}" step="5" var="rangeStart">
+                            <c:set var="rangeEnd" value="${rangeStart + 4 gt maxBuildingFloor ? maxBuildingFloor : rangeStart + 4}" />
+                            <button type="button" class="floor-tab-btn" onclick="filterFloorTab('${rangeStart}-${rangeEnd}', this)">Tầng ${rangeStart} - ${rangeEnd}</button>
+                        </c:forEach>
                     </div>
 
                     <!-- KHU VỰC CÁC TẦNG & PHÒNG (CHIỀU CAO TỰ NHIÊN, KHÔNG CÓ CUỘN DỌC CỤC BỘ) -->
@@ -1119,6 +1117,7 @@
 
                     <div id="drawerOccupants" class="guest-occupants" style="margin-bottom:14px"></div>
                     <div id="drawerHoldNotice" class="policy-banner" style="display:none;margin:0 0 12px;padding:10px;font-size:12px"></div>
+                    <%@ include file="/layout/dieu-khoan-dat-phong.jspf" %>
 
                     <div style="font-size:11px;color:#6b7a70;background:#fafcfb;padding:8px 10px;border-radius:6px;margin-bottom:14px;border:1px dashed #d4ddd7;">
                         Đơn đặt phòng được tạo ở trạng thái chờ cọc. Phòng được giữ tạm trong 15 phút để hoàn tất thông tin.
@@ -1211,7 +1210,7 @@
         </div>
     </aside>
 
-    <script src="${pageContext.request.contextPath}/js/booking-occupants.js?v=20261203-2"></script>
+    <script src="${pageContext.request.contextPath}/js/booking-occupants.js?v=20261210-1"></script>
     <script src="${pageContext.request.contextPath}/js/coupon-suggest.js?v=20261210-1"></script>
     <!-- Script điều khiển Right Drawer & Tương tác -->
     <script>

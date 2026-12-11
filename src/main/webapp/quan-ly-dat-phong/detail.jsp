@@ -12,7 +12,7 @@
     <div>
         <div class="eyebrow">CHI TIẾT ĐƠN ĐẶT PHÒNG</div>
         <h1><c:out value="${datPhong.maDatPhong}"/></h1>
-        <p><c:set var="tt" value="${datPhong.trangThai}"/><%@ include file="/layout/badge.jspf" %></p>
+    <p><c:set var="tt" value="${datPhong.trangThaiHienThi}"/><%@ include file="/layout/badge.jspf" %></p>
     </div>
     <div class="heading-actions">
         <a class="btn btn-ghost" href="${ctx}/dat-phong"><i class='bx bx-arrow-back'></i> Về danh sách</a>
@@ -66,6 +66,7 @@
                             <td><c:choose><c:when test="${not empty ct.thoiGianCheckOut}"><c:out value="${fn:substring(ct.thoiGianCheckOut, 0, 10)}"/> lúc <c:out value="${fn:substring(ct.thoiGianCheckOut.toLocalTime(), 0, 5)}"/></c:when><c:otherwise>—</c:otherwise></c:choose></td>
                             <td>
                                 <c:choose>
+                                    <c:when test="${ct.trangThaiHienThi eq 'Giữ chỗ'}"><span class="status status-warning"><span class="status-dot"></span>Giữ chỗ</span></c:when>
                                     <c:when test="${ct.trangThai eq 'Chưa xác nhận' or ct.trangThai eq 'CHUA_XAC_NHAN'}"><span class="status status-warning"><span class="status-dot"></span>Chưa xác nhận</span></c:when>
                                     <c:when test="${ct.trangThai eq 'Tạm giữ' or ct.trangThai eq 'CHO_COC' or ct.trangThai eq 'TAM_GIU'}"><span class="status status-warning"><span class="status-dot"></span>Tạm giữ</span></c:when>
                                     <c:when test="${ct.trangThai eq 'Đã xác nhận' or ct.trangThai eq 'HIEU_LUC' or ct.trangThai eq 'DA_XAC_NHAN'}"><span class="status status-success"><span class="status-dot"></span>Đã xác nhận</span></c:when>
@@ -154,6 +155,16 @@
         </div>
     </div>
 
+    <c:if test="${coTheXacNhanDon}">
+        <form class="panel payment-panel" method="post" action="${ctx}/dat-phong"
+              onsubmit="return confirm('Xác nhận bạn đã kiểm tra thông tin khách lưu trú và giấy tờ hợp lệ?');">
+            <input type="hidden" name="action" value="xacNhanDon">
+            <input type="hidden" name="id" value="${datPhong.id}">
+            <div class="panel-head"><div><h3>Xác nhận thông tin đặt phòng</h3><div class="panel-sub">Tiền cọc đã đủ. Kiểm tra thông tin khách và giấy tờ trước khi xác nhận.</div></div></div>
+            <button class="btn btn-primary" type="submit"><i class='bx bx-check-circle'></i> Xác nhận đơn</button>
+        </form>
+    </c:if>
+
     <c:if test="${not empty lichSuDoiPhong}">
         <div>
             <h3 class="section-title" style="margin-top:0">Lịch sử đổi phòng</h3>
@@ -179,7 +190,7 @@
                     <c:forEach var="sdv" items="${lichSuDichVu}">
                         <tr>
                             <td><c:out value="${sdv.datPhong.maDatPhong}"/></td>
-                            <td><c:out value="${sdv.dichVu.ten_dich_vu}"/></td>
+                            <td><c:out value="${sdv.tenDichVuHienThi}"/></td>
                             <td class="num"><fmt:formatNumber value="${sdv.so_luong}" maxFractionDigits="0" groupingUsed="true"/></td>
                             <td class="num"><fmt:formatNumber value="${sdv.thanh_tien}" groupingUsed="true"/> ₫</td>
                             <td><c:out value="${sdv.thoi_gian_su_dung}"/></td>

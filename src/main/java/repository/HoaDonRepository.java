@@ -21,6 +21,21 @@ import java.util.Locale;
 public class HoaDonRepository {
     private static final List<String> ACTIVE_CARD_STATUSES = List.of("Hoạt động", "HOAT_DONG");
     private static final List<String> PAID_STATUSES = List.of("Thành công", "THANH_CONG");
+
+    public boolean guiHoaDonQuaEmail(Long idDatPhong) {
+        if (idDatPhong == null || !util.EmailUtil.isConfigured()) return false;
+        try (Session s = HibernateConfig.getFACTORY().openSession()) {
+            DatPhong booking = s.createQuery(
+                            "select d from DatPhong d join fetch d.khachHang where d.id=:id", DatPhong.class)
+                    .setParameter("id", idDatPhong).uniqueResult();
+            if (booking == null || booking.getKhachHang() == null
+                    || booking.getKhachHang().getEmail() == null || booking.getKhachHang().getEmail().isBlank()) return false;
+            util.EmailUtil.guiHoaDonAsync(booking.getKhachHang().getEmail(), booking.getKhachHang().getHoTen(),
+                    booking.getMaDatPhong(), lapHoaDon(idDatPhong));
+            return true;
+        }
+    }
+
     public void apDungMaGiamGia(Long idDatPhong, String maCode) {
         if (idDatPhong == null || maCode == null || maCode.isBlank())
             throw new NghiepVuException("Nhập mã giảm giá cần áp dụng.");

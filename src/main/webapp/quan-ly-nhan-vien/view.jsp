@@ -189,6 +189,12 @@
                 <c:if test="${param.error == 'duplicate_manv'}">
                     <div class="alert-msg alert-danger"><i class='bx bx-error-circle'></i> Mã nhân viên đã tồn tại trên hệ thống. Vui lòng nhập mã khác!</div>
                 </c:if>
+                <c:if test="${param.error == 'email_exists'}">
+                    <div class="alert-msg alert-danger"><i class='bx bx-error-circle'></i> Email đã được sử dụng cho tài khoản hoặc hồ sơ khác.</div>
+                </c:if>
+                <c:if test="${param.error == 'phone_exists'}">
+                    <div class="alert-msg alert-danger"><i class='bx bx-error-circle'></i> Số điện thoại đã được sử dụng cho khách hàng hoặc nhân viên khác.</div>
+                </c:if>
                 <c:if test="${param.error == 'invalid_salary'}">
                     <div class="alert-msg alert-danger"><i class='bx bx-error-circle'></i> Lương, phụ cấp và khấu trừ phải là số nguyên không âm, chia hết cho 1.000.</div>
                 </c:if>
@@ -307,11 +313,6 @@
                             <h3 style="font-size: 16px; font-weight: 700; color: #222831; margin-bottom: 4px;">Danh Sách Nhân Sự</h3>
                             <small style="color: #6b7a70;">Tổng cộng ${totalStaff} nhân viên</small>
                         </div>
-                        <c:if test="${sessionScope.currentRole.maVaiTro == 'ADMIN'}">
-                            <form action="${pageContext.request.contextPath}/quan-ly-nhan-vien/cleanup-orphan-accounts" method="post" onsubmit="return confirm('Chỉ xóa tài khoản có vai trò nhân viên không còn liên kết hồ sơ nhân viên hoặc khách hàng. Tiếp tục dọn?');">
-                                <button type="submit" class="btn btn-outline-danger"><i class='bx bx-broom'></i> Dọn tài khoản nhân viên mồ côi</button>
-                            </form>
-                        </c:if>
                     </div>
 
                     <div style="overflow-x: auto;">

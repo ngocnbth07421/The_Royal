@@ -63,10 +63,7 @@
                         <tr><td class="fw-semibold"><c:out value="${item.ma_dich_vu}"/></td><td><c:out value="${item.ten_dich_vu}"/></td><td><c:out value="${item.danh_muc}"/></td><td><c:out value="${item.don_vi_tinh}"/></td><td><fmt:formatNumber value="${item.don_gia}" groupingUsed="true"/> đ</td>
                             <td><span class="badge ${item.trang_thai eq 'HOAT_DONG' or item.trang_thai eq 'Hoạt động' ? 'bg-success' : 'bg-secondary'}">${item.trang_thai eq 'HOAT_DONG' or item.trang_thai eq 'Hoạt động' ? 'Đang cung cấp' : 'Đã ngừng'}</span></td>
                             <td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" title="Xem lịch sử" href="${pageContext.request.contextPath}/quan-ly-dich-vu/service-detail?id=${item.id_dich_vu}"><i class="fa-regular fa-eye"></i> Xem</a>
-                                <c:choose>
-                                    <c:when test="${usageCounts[item.id_dich_vu] gt 0}"><span class="badge bg-light text-secondary border" title="Dịch vụ đã có lịch sử sử dụng, hãy tạo dịch vụ mới để thay đổi thông tin."><i class="fa-solid fa-lock"></i> Đã khóa sửa</span></c:when>
-                                    <c:otherwise><a class="btn btn-sm btn-outline-secondary" title="Sửa dịch vụ" href="${pageContext.request.contextPath}/quan-ly-dich-vu/view-update?id=${item.id_dich_vu}"><i class="fa-solid fa-pen"></i> Sửa</a></c:otherwise>
-                                </c:choose>
+                                <a class="btn btn-sm btn-outline-secondary" title="Sửa dịch vụ" href="${pageContext.request.contextPath}/quan-ly-dich-vu/view-update?id=${item.id_dich_vu}"><i class="fa-solid fa-pen"></i> Sửa</a>
                                 <form class="d-inline" method="post" action="${pageContext.request.contextPath}/quan-ly-dich-vu/status"><input type="hidden" name="id" value="${item.id_dich_vu}"><button class="btn btn-sm ${item.trang_thai eq 'HOAT_DONG' or item.trang_thai eq 'Hoạt động' ? 'btn-outline-danger' : 'btn-outline-success'}" type="submit"><i class="fa-solid ${item.trang_thai eq 'HOAT_DONG' or item.trang_thai eq 'Hoạt động' ? 'fa-pause' : 'fa-play'}"></i> ${item.trang_thai eq 'HOAT_DONG' or item.trang_thai eq 'Hoạt động' ? 'Ngừng cung cấp' : 'Kích hoạt'}</button></form>
                             </td></tr>
                     </c:forEach>
@@ -92,13 +89,14 @@
                     <div class="col-12 d-flex justify-content-end gap-2"><button class="btn btn-primary" type="submit"><i class="fa-solid fa-magnifying-glass"></i> Tìm kiếm</button><a class="btn btn-light" href="${pageContext.request.contextPath}/quan-ly-dich-vu/view?tab=usage">Xóa lọc</a></div>
                 </form>
                 <div class="table-responsive"><table class="table table-hover align-middle">
-                    <thead><tr><th>Mã đặt phòng</th><th>Khách hàng</th><th>Điện thoại</th><th>Dịch vụ</th><th>Số lượng</th><th>Giá gốc</th><th>Giảm giá</th><th>Thành tiền</th><th>Thời gian sử dụng</th><th>Trạng thái</th></tr></thead>
+                    <thead><tr><th>Mã đặt phòng</th><th>Phòng</th><th>Khách hàng</th><th>Điện thoại</th><th>Dịch vụ</th><th>Số lượng</th><th>Giá gốc</th><th>Giảm giá</th><th>Thành tiền</th><th>Thời gian sử dụng</th><th>Trạng thái</th></tr></thead>
                     <tbody>
                     <c:forEach var="item" items="${listSuDungDichVu}"><tr>
                         <td><c:out value="${item.datPhong.maDatPhong}"/></td>
+                        <td><c:out value="${item.phongHienThi}"/></td>
                         <td><c:out value="${item.datPhong.khachHang.hoTen}"/></td>
                         <td><c:out value="${item.datPhong.khachHang.soDienThoai}"/></td>
-                        <td><c:out value="${item.dichVu.ten_dich_vu}"/></td>
+                        <td><c:out value="${item.tenDichVuHienThi}"/></td>
                         <td><fmt:formatNumber value="${item.so_luong}" maxFractionDigits="0" groupingUsed="true"/></td>
                         <td><fmt:formatNumber value="${item.thanh_tien}" groupingUsed="true"/> đ</td>
                         <td>− <fmt:formatNumber value="${item.tien_giam_gia}" groupingUsed="true"/> đ</td>
@@ -106,7 +104,7 @@
                         <td><c:out value="${item.thoiGianHienThi}"/></td>
                         <td><span class="badge ${item.trang_thai eq 'DA_HOAN_THANH' ? 'bg-success' : 'bg-warning text-dark'}"><c:choose><c:when test="${item.trang_thai eq 'DA_HOAN_THANH'}">Đã hoàn thành</c:when><c:otherwise>Chờ xử lý</c:otherwise></c:choose></span></td>
                     </tr></c:forEach>
-                    <c:if test="${empty listSuDungDichVu}"><tr><td colspan="10" class="text-center text-muted py-4">Không tìm thấy lịch sử sử dụng dịch vụ.</td></tr></c:if>
+                    <c:if test="${empty listSuDungDichVu}"><tr><td colspan="11" class="text-center text-muted py-4">Không tìm thấy lịch sử sử dụng dịch vụ.</td></tr></c:if>
                     </tbody>
                 </table></div>
                 <c:if test="${usageTotalPages gt 1}">

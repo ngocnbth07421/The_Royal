@@ -108,6 +108,11 @@
 .booking-detail-page .booking-rooms-table td:last-child { width: 205px; }
 .booking-detail-page .booking-rooms-table th:nth-child(2),
 .booking-detail-page .booking-rooms-table td:nth-child(2) { width: 175px; }
+.booking-actions-cell { width:220px; min-width:220px; white-space:nowrap; }
+.booking-list-actions { display:flex !important; flex-flow:row nowrap; align-items:center; justify-content:center; gap:10px; width:100%; min-width:0; }
+.booking-list-actions > form { display:flex; flex:0 0 96px; width:96px; min-width:96px; margin:0; }
+.booking-list-actions > .btn,
+.booking-list-actions > form .btn { display:inline-flex; flex:0 0 96px; width:96px; min-width:96px; max-width:96px; box-sizing:border-box; min-height:40px; height:40px; padding:6px 8px; align-items:center; justify-content:center; white-space:nowrap; font-size:12px; }
 .booking-detail-page .booking-row-actions { display: grid; justify-items: stretch; gap: 8px; min-width: 165px; }
 .booking-detail-page .booking-row-actions > form:not(.inline-room-change) .btn { width: 100%; justify-content: center; }
 .booking-detail-page .inline-room-change { min-width: 0; margin-top: 0; padding-top: 8px; border-top: 1px solid #edf1ee; }

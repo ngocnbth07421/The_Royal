@@ -182,6 +182,15 @@ public class HomeServlet extends HttpServlet {
             selectedBuildingId = listToaNha.get(0).getIdToaNha();
             selectedBuildingCode = listToaNha.get(0).getMaToaNha();
         }
+        List<Integer> selectedBuildingFloors = new ArrayList<>();
+        for (Tang floor : listTang) {
+            if (selectedBuildingId != null && selectedBuildingId.equals(floor.getIdToaNha())) {
+                selectedBuildingFloors.add(floor.getSoTang());
+            }
+        }
+        selectedBuildingFloors = selectedBuildingFloors.stream().distinct().sorted().toList();
+        req.setAttribute("selectedBuildingFloors", selectedBuildingFloors);
+        req.setAttribute("maxBuildingFloor", selectedBuildingFloors.stream().mapToInt(Integer::intValue).max().orElse(0));
 
         // Lọc danh sách phòng theo tòa nhà và các tiêu chí
         List<Phong> filteredRooms = new ArrayList<>();
@@ -395,6 +404,8 @@ public class HomeServlet extends HttpServlet {
     private void datPhongNhanh(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         String building = req.getParameter("building");
         try {
+            if (!"true".equals(req.getParameter("xacNhanDieuKhoan")))
+                throw new NghiepVuException("Vui lòng đọc và tích chọn đồng ý với điều khoản đặt phòng trước khi gửi đơn.");
             String idPhongText = req.getParameter("idPhong");
             if (idPhongText == null || idPhongText.isBlank()) throw new NghiepVuException("Thiếu phòng cần đặt.");
             Long idPhong = Long.valueOf(idPhongText);
@@ -430,12 +441,14 @@ public class HomeServlet extends HttpServlet {
                 String nationality = req.getParameter(prefix + "quocTich");
                 String documentType = req.getParameter(prefix + "loaiGiayTo");
                 String documentNumber = req.getParameter(prefix + "soGiayTo");
+                String otherDocumentName = req.getParameter(prefix + "moTaGiayTo");
                 if (guestName == null || guestName.isBlank() || birthText == null || birthText.isBlank()
                         || nationality == null || nationality.isBlank() || documentType == null || documentType.isBlank())
                     throw new NghiepVuException("Vui lòng kê khai thông tin từng người lưu trú trước khi tạo đơn.");
                 LocalDate birthDate = LocalDate.parse(birthText);
                 guests.add(new KhachLuuTruYeuCau(guestName.trim(), birthDate, nationality.trim(), documentType,
-                        documentNumber == null ? null : documentNumber.trim()));
+                        documentNumber == null ? null : documentNumber.trim(),
+                        otherDocumentName == null ? null : otherDocumentName.trim()));
             }
             DatPhong booking = datPhongRepository.datPhong(new YeuCauDatPhong(
                     khach.getId(), null, nhan, tra,

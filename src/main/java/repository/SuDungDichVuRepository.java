@@ -13,6 +13,10 @@ import org.hibernate.Transaction;
 import util.HibernateConfig;
 
 import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -102,8 +106,36 @@ public class SuDungDichVuRepository {
             hql.append(" order by s.thoi_gian_su_dung desc, s.id_su_dung_dich_vu desc");
             var query = session.createQuery(hql.toString(), SuDungDichVu.class);
             bindUsageFilters(query, keyword, serviceId, status, fromDate, toDate);
-            return query.setFirstResult(Math.max(0, page - 1) * pageSize)
+            List<SuDungDichVu> results = query.setFirstResult(Math.max(0, page - 1) * pageSize)
                     .setMaxResults(pageSize).getResultList();
+            if (results.isEmpty()) return results;
+
+            List<Long> usageIds = results.stream()
+                    .map(SuDungDichVu::getId_su_dung_dich_vu)
+                    .toList();
+            Map<Long, Set<String>> roomCodesByUsage = new LinkedHashMap<>();
+            List<Object[]> roomRows = session.createQuery("""
+                    SELECT s.id_su_dung_dich_vu, p.maPhong
+                    FROM SuDungDichVu s
+                      JOIN s.datPhong dp
+                      JOIN dp.chiTiet ct
+                      JOIN ct.phong p
+                    WHERE s.id_su_dung_dich_vu IN :usageIds
+                    ORDER BY p.maPhong
+                    """, Object[].class)
+                    .setParameter("usageIds", usageIds)
+                    .getResultList();
+            for (Object[] row : roomRows) {
+                Long usageId = (Long) row[0];
+                String roomCode = (String) row[1];
+                roomCodesByUsage.computeIfAbsent(usageId, ignored -> new LinkedHashSet<>()).add(roomCode);
+            }
+            for (SuDungDichVu usage : results) {
+                Set<String> roomCodes = roomCodesByUsage.get(usage.getId_su_dung_dich_vu());
+                usage.setPhongHienThi(roomCodes == null || roomCodes.isEmpty()
+                        ? "—" : String.join(", ", roomCodes));
+            }
+            return results;
         }
     }
 
@@ -234,6 +266,7 @@ public class SuDungDichVuRepository {
                 task.setSuDungDichVu(sddv);
                 task.setLoaiNhiemVu("YEU_CAU_DON_PHONG");
                 task.setTrangThai("CHO_XU_LY");
+                task.setThoiGianYeuCau(LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")));
                 NhiemVuDonPhongRepository.phanCongBuongPhong(session, task);
                 session.persist(task);
             }

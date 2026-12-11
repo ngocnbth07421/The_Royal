@@ -1,0 +1,812 @@
+/* ==========================================================================
+   THE ROYAL HOTEL — HỆ THỐNG QUẢN LÝ KHÁCH SẠN HOÀNG GIA
+   04. NỘI DUNG TỪNG TRANG: DASHBOARD & SƠ ĐỒ PHÒNG 2 TÒA NHÀ
+   (Clarence 30 tầng x 5 phòng & Windsor 30 tầng x 5 phòng = 300 phòng)
+   Tham khảo phong cách trình bày từ bài assm (Rõ ràng, thụt lề 4 dấu cách)
+   ========================================================================== */
+
+/* ==================== 1. TỔNG QUAN (DASHBOARD) ==================== */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+    margin-bottom: 22px;
+}
+
+.stat-card {
+    background: var(--surface);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    padding: 20px 22px;
+    position: relative;
+    overflow: hidden;
+    transition: var(--transition);
+}
+
+.stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+}
+
+.stat-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.stat-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-md);
+    background: var(--color-primary-light);
+    color: var(--color-primary-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+}
+
+.stat-value {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--color-dark);
+    margin: 12px 0 6px;
+    line-height: 1.1;
+}
+
+.stat-foot {
+    font-size: 11.5px;
+    color: var(--text-muted);
+}
+
+.stat-foot .positive {
+    color: var(--color-success);
+    font-weight: 700;
+}
+
+/* Lưới biểu đồ và tỷ lệ lấp đầy phòng */
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 18px;
+    margin-bottom: 22px;
+}
+
+.panel {
+    background: var(--surface);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    padding: 22px 24px;
+}
+
+/* Booking details stay within the content column; tables scroll inside their own panel. */
+.booking-detail-page { width: 100%; max-width: 100%; min-width: 0; overflow-x: clip; box-sizing: border-box; }
+.booking-detail-page .stack,
+.booking-detail-page .stack > *,
+.booking-detail-page .table-panel,
+.booking-detail-page .table-scroll { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+.booking-detail-page .table-scroll { overflow-x: auto; }
+.booking-detail-page table { width: 100%; min-width: 0; table-layout: fixed; white-space: normal; }
+.booking-detail-page th,
+.booking-detail-page td { white-space: normal; overflow-wrap: anywhere; vertical-align: middle; padding-left: 10px; padding-right: 10px; }
+.booking-detail-page .pricing-calc-box { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+.booking-detail-page .calc-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(100px, auto); align-items: start; gap: 14px; }
+.booking-detail-page .calc-row > :last-child { min-width: 0; max-width: 100%; text-align: right; overflow-wrap: anywhere; }
+.booking-detail-page .table-scroll::-webkit-scrollbar { height: 8px; }
+.booking-detail-page .table-scroll::-webkit-scrollbar-thumb { background: #cbd5cf; border-radius: 8px; }
+.booking-detail-page .inline-room-change { display: grid; gap: 6px; margin-top: 8px; min-width: 180px; }
+.booking-detail-page .inline-room-change select,
+.booking-detail-page .inline-room-change input { width: 100%; min-width: 0; padding: 7px 9px; border: 1px solid #d6dfd9; border-radius: 8px; background: #fff; font: inherit; }
+.booking-detail-page .booking-rooms-table { min-width: 1120px; }
+.booking-detail-page .booking-rooms-table th:last-child,
+.booking-detail-page .booking-rooms-table td:last-child { width: 205px; }
+.booking-detail-page .booking-rooms-table th:nth-child(2),
+.booking-detail-page .booking-rooms-table td:nth-child(2) { width: 175px; }
+.booking-actions-cell { width:220px; min-width:220px; white-space:nowrap; }
+.booking-list-actions { display:flex !important; flex-flow:row nowrap; align-items:center; justify-content:center; gap:10px; width:100%; min-width:0; }
+.booking-list-actions > form { display:flex; flex:0 0 96px; width:96px; min-width:96px; margin:0; }
+.booking-list-actions > .btn,
+.booking-list-actions > form .btn { display:inline-flex; flex:0 0 96px; width:96px; min-width:96px; max-width:96px; box-sizing:border-box; min-height:40px; height:40px; padding:6px 8px; align-items:center; justify-content:center; white-space:nowrap; font-size:12px; }
+.booking-detail-page .booking-row-actions { display: grid; justify-items: stretch; gap: 8px; min-width: 165px; }
+.booking-detail-page .booking-row-actions > form:not(.inline-room-change) .btn { width: 100%; justify-content: center; }
+.booking-detail-page .inline-room-change { min-width: 0; margin-top: 0; padding-top: 8px; border-top: 1px solid #edf1ee; }
+.booking-detail-page .inline-room-change .btn { width: 100%; justify-content: center; }
+.booking-detail-page .staying-guests-table { min-width: 820px; }
+.booking-detail-page .guest-type-tag { display: inline-flex; margin-left: 7px; padding: 2px 7px; border-radius: 999px; background: #fff4df; color: #8a6100; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.booking-detail-page .stay-extension-fields { display: grid; grid-template-columns: minmax(220px, 360px) auto; align-items: end; justify-content: start; gap: 14px; }
+.booking-detail-page .stay-extension-date { display: grid; gap: 7px; color: var(--text-primary); font-weight: 700; }
+.booking-detail-page .stay-extension-date input[type="date"] { width: 100%; min-width: 0; min-height: 44px; }
+.booking-detail-page .stay-extension-fields > .btn { min-height: 44px; }
+.booking-start-layout { display: grid; grid-template-columns: minmax(240px, .7fr) minmax(420px, 1.3fr); gap: 16px; align-items: start; }
+.booking-start-layout > .panel { min-width: 0; }
+.booking-start-room { background: linear-gradient(135deg, #fff, #f4f8f5); }
+.booking-start-room h2, .booking-start-form h2, .booking-start-policy h2 { margin: 5px 0 8px; color: var(--text-primary); }
+.booking-start-room p { margin: 0; color: var(--text-secondary); }
+.booking-start-price { margin-top: 18px; color: #9a6b00; font-size: 18px; font-weight: 800; }
+.booking-start-form .form-grid { margin: 18px 0; }
+.booking-start-policy { grid-column: 1 / -1; }
+.booking-start-policy .policy-banner { margin-top: 12px; }
+.booking-stay-actions { display: grid; gap: 12px; }
+.booking-stay-actions .panel-head { margin-bottom: 0; }
+.booking-stay-actions .stay-action-card { display: grid; grid-template-columns: minmax(240px, 1fr) auto; gap: 14px 18px; align-items: end; padding: 20px; border: 1px solid var(--border-color, #d8e2dc); border-radius: 14px; background: #fbfcfb; }
+.booking-stay-actions .stay-action-intro { grid-column: 1 / -1; }
+.booking-stay-actions .stay-action-card h4 { margin: 0 0 6px; }
+.booking-stay-actions .stay-action-card p { margin: 0; color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
+.booking-stay-actions .stay-action-card label { display: grid; gap: 6px; font-weight: 700; }
+.booking-stay-actions .stay-action-card select, .booking-stay-actions .stay-action-card input { width: 100%; min-width: 0; min-height: 42px; }
+.booking-stay-actions .stay-action-confirm { grid-column: 1 / -1; display: flex; align-items: end; gap: 12px; }
+.booking-stay-actions .stay-action-confirm label { flex: 1; max-width: 480px; }
+.booking-stay-actions .stay-action-check { min-height: 42px; justify-content: center; }
+.booking-stay-actions .stay-action-confirm[hidden] { display: none !important; }
+.booking-stay-actions .stay-action-feedback { grid-column: 1 / -1; font-size: 13px; }
+.booking-stay-actions .stay-action-feedback.is-error { color: #b42318; }
+.booking-stay-actions .stay-action-feedback.is-success { color: #317344; }
+.booking-stay-actions .stay-action-card.stay-extension-panel { grid-template-columns: minmax(240px, 360px) auto; }
+.booking-cancel-actions { background: transparent; border: 0; box-shadow: none; padding: 0; }
+.payment-guidance { margin: 10px 0 0; color: var(--text-muted); font-size: 13px; }
+.payment-guidance.is-pending { color: #8a6100; }
+.payment-guidance.is-paid { color: #32765a; }
+
+.payment-panel {
+    margin-top: 14px;
+    border-color: #d4ddd7;
+}
+
+.payment-result { text-align: center; max-width: 900px; margin: 28px auto; }
+.payment-result-icon { font-size: 48px; line-height: 1; margin-bottom: 14px; }
+.payment-result.is-success .payment-result-icon { color: #2e7d32; }
+.payment-result.is-failed .payment-result-icon { color: #c62828; }
+.payment-result h2 { margin: 0 0 8px; }
+.payment-result-facts { margin: 24px 0; text-align: left; }
+
+.table-panel td form { margin: 0; }
+
+@media (max-width: 1100px) {
+    .booking-detail-page .table-scroll table { min-width: 900px; }
+    .booking-detail-page .table-scroll .booking-rooms-table { min-width: 1120px; }
+}
+
+@media (max-width: 600px) {
+    .booking-detail-page .stay-extension-fields { grid-template-columns: minmax(0, 1fr); }
+    .booking-detail-page .stay-extension-fields > .btn { width: 100%; justify-content: center; }
+    .booking-start-layout { grid-template-columns: minmax(0, 1fr); }
+    .booking-start-policy { grid-column: auto; }
+    .booking-stay-actions .stay-action-card, .booking-stay-actions .stay-action-card.stay-extension-panel { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+    .booking-stay-actions .stay-action-card > .stay-action-intro,
+    .booking-stay-actions .stay-action-card > .stay-action-confirm,
+    .booking-stay-actions .stay-action-card > .stay-action-check,
+    .booking-stay-actions .stay-action-card > .stay-action-feedback { grid-column: 1; }
+    .booking-stay-actions .stay-action-card > .btn { width: 100%; justify-content: center; }
+    .booking-stay-actions .stay-action-confirm > .btn { width: 100%; justify-content: center; }
+}
+
+.panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.panel-head h3 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--color-dark);
+}
+
+.panel-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 4px;
+}
+
+.chart-wrap {
+    height: 240px;
+    position: relative;
+}
+
+/* Biểu đồ tròn Donut tình trạng phòng */
+.occupancy {
+    display: flex;
+    align-items: center;
+    gap: 26px;
+}
+
+.donut {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    background: #eeeeee;
+    border: 14px solid #6d9886;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    flex-shrink: 0;
+}
+
+.donut::after {
+    content: "";
+    position: absolute;
+    inset: 16px;
+    border-radius: 50%;
+    background: var(--surface);
+}
+
+.donut-label {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+}
+
+.donut-label b {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--color-dark);
+    display: block;
+    line-height: 1.1;
+}
+
+.donut-label small {
+    font-size: 9.5px;
+    color: var(--text-muted);
+}
+
+.legend {
+    display: grid;
+    gap: 12px;
+    flex: 1;
+}
+
+.legend-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: #555f58;
+}
+
+.legend-row span:first-child::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--dot);
+    margin-right: 8px;
+}
+
+.legend-row b {
+    color: var(--color-dark);
+    font-size: 13px;
+}
+
+/* Hoạt động và đặt phòng gần đây */
+.bottom-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 18px;
+}
+
+.activity {
+    display: grid;
+    gap: 14px;
+}
+
+.activity-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.activity-row:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+
+.activity-dot {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    background: var(--color-primary-light);
+    color: var(--color-primary-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.activity-row b {
+    font-size: 12px;
+    color: var(--color-dark);
+    display: block;
+}
+
+.activity-row small {
+    display: block;
+    color: var(--text-muted);
+    font-size: 11px;
+    margin-top: 2px;
+}
+
+.activity-row time {
+    margin-left: auto;
+    color: #9ba29e;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+/* ==================== 2. SƠ ĐỒ PHÒNG (ROOM MANAGEMENT MAP) ==================== */
+/* Thanh chọn tòa nhà và ghi chú trạng thái */
+.room-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.building-tabs {
+    display: flex;
+    background: #e1e5e1;
+    padding: 4px;
+    border-radius: var(--radius-md);
+    gap: 4px;
+}
+
+.building-tab {
+    border: 0;
+    background: transparent;
+    padding: 10px 20px;
+    border-radius: var(--radius-sm);
+    color: #555f58;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.building-tab:hover {
+    color: var(--color-dark);
+}
+
+.building-tab.active {
+    background: #ffffff;
+    color: var(--color-primary-dark);
+    box-shadow: 0 2px 8px rgba(34, 40, 49, 0.08);
+}
+
+.room-legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.room-legend span {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+}
+
+.room-legend i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    margin-right: 6px;
+}
+
+/* Bố cục: Cột tầng bên trái (30 tầng) và Sơ đồ tầng bên phải */
+.room-layout {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 18px;
+}
+
+/* Danh sách 30 tầng */
+.floor-list {
+    background: var(--surface);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    padding: 16px 14px;
+    max-height: 640px;
+    display: flex;
+    flex-direction: column;
+}
+
+.floor-list-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.floor-list-head h3 {
+    font-size: 14px;
+    margin: 0;
+}
+
+.floor-list-head span {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.floor-scroll-container {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-right: 4px;
+}
+
+.floor-btn {
+    width: 100%;
+    padding: 9px 12px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    text-align: left;
+    color: #5d6761;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.floor-btn:hover {
+    background: #edf3ef;
+    color: var(--color-primary-dark);
+}
+
+.floor-btn.active {
+    background: var(--color-primary);
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.floor-btn small {
+    color: #8c9791;
+    font-size: 10.5px;
+}
+
+.floor-btn.active small {
+    color: #e2f1ea;
+}
+
+/* Khung hiển thị các phòng trên tầng */
+.map-panel {
+    background: var(--surface);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    padding: 22px 24px;
+    display: flex;
+    flex-direction: column;
+}
+
+.map-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.map-head h3 {
+    font-size: 17px;
+    margin: 0;
+}
+
+/* Lưới 5 phòng trên tầng */
+.room-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+/* Thẻ phòng trực quan (Room Tile) */
+.room-tile {
+    border: 1px solid #dce4de;
+    background: #f7faf8;
+    border-radius: var(--radius-md);
+    padding: 16px 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    position: relative;
+    user-select: none;
+}
+
+.room-tile:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+}
+
+.room-tile.selected {
+    outline: 2.5px solid var(--color-primary);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px rgba(109, 152, 134, 0.2);
+}
+
+.room-tile-code {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--color-dark);
+}
+
+.room-tile-quality {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #6a4f1d;
+    background: #f6ecdc;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+.room-tile-view {
+    font-size: 10px;
+    color: #0277bd;
+}
+
+.room-tile-status {
+    font-size: 10.5px;
+    font-weight: 600;
+    margin-top: 4px;
+}
+
+/* Màu trạng thái thẻ phòng */
+.room-tile.available {
+    background: #f1f8f3;
+    border-color: #cce3d2;
+}
+.room-tile.available .room-tile-status {
+    color: #2e7d32;
+}
+
+.room-tile.occupied {
+    background: #fffcf2;
+    border-color: #fae4ab;
+}
+.room-tile.occupied .room-tile-status {
+    color: #b78103;
+}
+
+.room-tile.maintenance {
+    background: #fdf5f5;
+    border-color: #f7d2d2;
+}
+.room-tile.maintenance .room-tile-status {
+    color: #c62828;
+}
+
+/* ==================== 3. KHUNG CHI TIẾT PHÒNG ĐƯỢC CHỌN ==================== */
+.room-detail-card {
+    background: #fbfcfb;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 18px 22px;
+    margin-top: auto;
+}
+
+.room-detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 14px;
+}
+
+.room-detail-info h4 {
+    font-size: 18px;
+    margin: 0 0 4px;
+    color: var(--color-dark);
+}
+
+.room-detail-tags {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+}
+
+.room-detail-price {
+    text-align: right;
+}
+
+.room-detail-price b {
+    font-size: 18px;
+    color: var(--color-primary-dark);
+    display: block;
+}
+
+.room-detail-price small {
+    color: var(--text-muted);
+    font-size: 11px;
+}
+
+/* Danh sách tiện nghi đã gắn cho phòng */
+.room-amenities-list {
+    margin: 12px 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-light);
+}
+
+.room-amenities-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #555f58;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.room-amenity-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.amenity-pill {
+    background: #ffffff;
+    border: 1px solid #dce2de;
+    border-radius: var(--radius-sm);
+    padding: 3px 9px;
+    font-size: 11px;
+    color: #3b443e;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+/* Hàng nút thao tác phòng */
+.room-detail-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-light);
+    flex-wrap: wrap;
+}
+
+/* ==================== 4. TRANG LOẠI PHÒNG (ROOM TYPES CATALOG) ==================== */
+.roomtypes-showcase {
+    display: grid;
+    gap: 20px;
+}
+
+.type-section-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--color-dark);
+    margin: 10px 0 4px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.type-section-title::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border-color);
+}
+
+.room-spec-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+}
+
+.room-spec-card {
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 18px 20px;
+    box-shadow: var(--shadow-sm);
+    transition: var(--transition);
+}
+
+.room-spec-card:hover {
+    border-color: var(--color-primary);
+    box-shadow: var(--shadow-md);
+}
+
+.room-spec-card h4 {
+    font-size: 16px;
+    margin-bottom: 6px;
+    color: var(--color-dark);
+}
+
+.room-spec-card p {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.5;
+    margin-bottom: 12px;
+}
+
+.room-spec-features {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 12px;
+    display: grid;
+    gap: 6px;
+}
+
+.room-spec-features li {
+    font-size: 11.5px;
+    color: #4b554e;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.room-spec-features li::before {
+    content: "✓";
+    color: var(--color-primary);
+    font-weight: 700;
+}
+
+/* Amenity inventory and interactive room map */
+.amenity-summary-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin:0 0 18px; }
+.amenity-summary-card { position:relative; display:grid; grid-template-columns:1fr auto; gap:5px 12px; align-items:center; padding:18px 20px; background:var(--surface,#fff); border:1px solid var(--border-light,#e3e9e5); border-radius:14px; box-shadow:var(--shadow-sm,0 4px 16px rgba(20,40,30,.05)); }
+.amenity-summary-card>span { color:var(--text-muted,#718078); font-size:13px; }
+.amenity-summary-card>i { grid-column:2; grid-row:1 / span 2; display:grid; place-items:center; width:36px; height:36px; border-radius:10px; background:#edf5ef; color:var(--color-primary,#557c56); font-size:19px; }
+.amenity-summary-card>strong { font:700 27px Georgia,serif; color:var(--color-dark,#17324d); }
+.amenity-summary-card>small { color:var(--text-muted,#718078); font-size:12px; }
+.amenity-catalog-panel,.amenity-room-map-panel,.amenity-room-editor { margin-bottom:18px; padding:20px; }
+.amenity-search { display:flex; align-items:center; gap:8px; }
+.amenity-search input { min-width:220px; }
+.amenity-room-details summary { cursor:pointer; color:var(--color-primary-dark,#3f6746); font-weight:600; }
+.amenity-room-details p { margin:8px 0 0; color:var(--text-muted,#718078); font-size:12px; }
+.amenity-room-code-list { display:flex; flex-wrap:wrap; gap:6px; max-width:300px; margin-top:8px; }
+.amenity-room-code-list a { padding:3px 8px; border:1px solid var(--border-light,#e3e9e5); border-radius:7px; color:var(--color-dark,#17324d); text-decoration:none; font-size:12px; }
+.amenity-room-filters { display:grid; grid-template-columns:minmax(220px,2fr) minmax(160px,1fr) minmax(150px,1fr) auto; gap:12px; align-items:end; margin:0 0 15px; }
+.amenity-room-filters label { display:grid; gap:6px; color:var(--text-secondary,#53635a); font-size:12px; font-weight:600; }
+.amenity-room-filters input,.amenity-room-filters select { width:100%; min-height:40px; }
+.amenity-room-map { display:grid; grid-template-columns:repeat(auto-fill,minmax(185px,1fr)); gap:9px; max-height:390px; overflow:auto; padding:2px; }
+.amenity-room-card { display:grid; gap:8px; padding:12px; text-align:left; color:var(--text-primary,#26352d); background:var(--surface,#fff); border:1px solid var(--border-light,#e3e9e5); border-left:3px solid #8ca992; border-radius:10px; cursor:pointer; transition:border-color .15s,box-shadow .15s,transform .15s; }
+.amenity-room-card:hover,.amenity-room-card.is-selected { border-color:var(--color-primary,#557c56); box-shadow:0 4px 12px rgba(65,105,72,.12); transform:translateY(-1px); }
+.amenity-room-card.is-selected { background:#f2f8f3; }
+.amenity-room-card[hidden] { display:none; }
+.amenity-room-card-top { display:flex; justify-content:space-between; gap:8px; align-items:center; }
+.amenity-room-card-top b { color:var(--color-dark,#17324d); }
+.amenity-room-card-top span,.amenity-room-card-count { color:var(--text-muted,#718078); font-size:11px; }
+.amenity-room-card-building,.amenity-room-card-count { display:flex; align-items:center; gap:5px; }
+.amenity-room-card-building { color:var(--text-secondary,#53635a); font-size:12px; }
+.amenity-editor-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; }
+.amenity-editor-option { display:flex; align-items:center; gap:10px; padding:12px; border:1px solid var(--border-light,#e3e9e5); border-radius:10px; background:var(--surface,#fff); cursor:pointer; }
+.amenity-editor-option.is-checked { border-color:#8caf92; background:#f3f8f4; }
+.amenity-editor-option input { accent-color:var(--color-primary,#557c56); }
+.amenity-editor-option-copy { display:grid; flex:1; gap:3px; }
+.amenity-editor-option-copy small { color:var(--text-muted,#718078); font-size:11px; }
+.amenity-editor-option>i { color:var(--color-primary,#557c56); opacity:0; }
+.amenity-editor-option.is-checked>i { opacity:1; }
+@media(max-width:900px) { .amenity-summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .amenity-room-filters { grid-template-columns:1fr 1fr; } }
+@media(max-width:560px) { .amenity-summary-grid { grid-template-columns:1fr 1fr; gap:8px; } .amenity-summary-card { padding:13px; } .amenity-search { flex-wrap:wrap; } .amenity-search input { min-width:0; flex:1 1 100%; } .amenity-room-filters { grid-template-columns:1fr; } .amenity-catalog-panel,.amenity-room-map-panel,.amenity-room-editor { padding:14px; } }

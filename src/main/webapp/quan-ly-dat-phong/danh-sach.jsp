@@ -32,6 +32,7 @@
             <select id="trangThai" name="trangThai">
                 <option value="">Tất cả</option>
                 <option value="CHUA_XAC_NHAN" ${trangThai eq 'CHUA_XAC_NHAN' ? 'selected' : ''}>Chưa xác nhận</option>
+                <option value="CHO_XAC_NHAN" ${trangThai eq 'CHO_XAC_NHAN' ? 'selected' : ''}>Chờ xác nhận</option>
                 <option value="DA_XAC_NHAN" ${trangThai eq 'DA_XAC_NHAN' ? 'selected' : ''}>Đã xác nhận</option>
                 <option value="DANG_LUU_TRU" ${trangThai eq 'DANG_LUU_TRU' ? 'selected' : ''}>Đang lưu trú</option>
                 <option value="DA_TRA_PHONG" ${trangThai eq 'DA_TRA_PHONG' ? 'selected' : ''}>Đã trả phòng</option>
@@ -75,7 +76,7 @@
                             <td>${d.thoiGianTraPhong.toLocalDate()}</td>
                             <td class="num">${d.soDem}</td>
                             <td class="num"><b><fmt:formatNumber value="${d.tongTien}" groupingUsed="true"/> ₫</b></td>
-                            <td><c:set var="tt" value="${d.trangThai}"/><%@ include file="/layout/badge.jspf" %></td>
+                            <td><c:set var="tt" value="${d.trangThaiHienThi}"/><%@ include file="/layout/badge.jspf" %></td>
                         </tr>
                     </c:forEach>
                     </tbody>

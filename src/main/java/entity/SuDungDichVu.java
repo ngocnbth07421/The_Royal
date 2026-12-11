@@ -47,6 +47,24 @@ public class SuDungDichVu {
     @Column(name = "trang_thai", length = 25, nullable = false)
     private String trang_thai = "DA_HOAN_THANH";
 
+    @Transient
+    private String phongHienThi;
+
+    @Transient
+    public String getTenDichVuHienThi() {
+        return dichVu == null ? "" : dichVu.getTen_dich_vu();
+    }
+
+    @Transient
+    public String getMaDichVuHienThi() {
+        return dichVu == null ? "" : dichVu.getMa_dich_vu();
+    }
+
+    @Transient
+    public BigDecimal getDonGiaHienThi() {
+        return dichVu == null ? BigDecimal.ZERO : dichVu.getDon_gia();
+    }
+
     public Long getId_dat_phong() {
         return datPhong != null ? datPhong.getId() : null;
     }

@@ -20,15 +20,36 @@
             <c:choose><c:when test="${empty dsTheNap}"><div class="text-center text-muted py-3">Không tìm thấy thẻ đang hoạt động phù hợp.</div></c:when><c:otherwise>
                 <form method="post" action="${pageContext.request.contextPath}/thanh-toan/nap-the" class="row g-3 align-items-end">
                     <input type="hidden" name="action" value="napTien">
-                    <div class="col-12"><label class="form-label fw-semibold" for="idThe">Chọn thẻ</label><select class="form-select" name="idThe" id="idThe" required><option value="">-- Chọn thẻ thành viên --</option><c:forEach items="${dsTheNap}" var="the"><option value="${the.id}">ID thẻ ${the.id} · <c:out value="${the.khachHang.hoTen}"/> · <c:out value="${the.khachHang.soDienThoai}"/> · <c:out value="${the.khachHang.email}"/> · QR <c:out value="${the.maQr}"/> · Số dư <fmt:formatNumber value="${the.soDu}" groupingUsed="true"/> ₫</option></c:forEach></select></div>
-                    <div class="col-md-4"><label class="form-label fw-semibold" for="soTien">Số tiền muốn nạp (VND)</label><input class="form-control" type="number" name="soTien" id="soTien" min="1" step="1" required placeholder="Nhập số tiền"></div>
-                    <div class="col-md-4"><label class="form-label fw-semibold" for="phuongThuc">Phương thức thanh toán</label><select class="form-select" name="phuongThuc" id="phuongThuc" required><option value="">-- Chọn phương thức --</option><option>Tiền mặt</option><option>Chuyển khoản</option><option>Thẻ ngân hàng (POS)</option></select></div>
-                    <div class="col-md-4"><button class="btn btn-primary w-100" type="submit" onclick="return confirm('Xác nhận đã nhận tiền và nạp vào thẻ đã chọn?')"><i class="fa-solid fa-wallet"></i> Xác nhận nạp tiền</button></div>
+                    <div class="col-12"><label class="form-label fw-semibold" for="idThe">Chọn thẻ</label><select class="form-select" name="idThe" id="idThe" required><option value="">-- Chọn thẻ thành viên --</option><c:forEach items="${dsTheNap}" var="the"><option value="${the.id}" ${dsTheNap.size() == 1 ? 'selected' : ''} data-name="<c:out value='${the.khachHang.hoTen}'/>" data-phone="<c:out value='${the.khachHang.soDienThoai}'/>" data-email="<c:out value='${the.khachHang.email}'/>" data-tier="<c:out value='${the.hangThanhVien != null ? the.hangThanhVien.tenHangThanhVien : "Chưa xếp hạng"}'/>" data-balance="<fmt:formatNumber value='${the.soDu}' groupingUsed='true'/> ₫"><c:out value="${the.khachHang.hoTen}"/> · <c:out value="${the.khachHang.soDienThoai}"/></option></c:forEach></select></div>
+                    <div class="col-12" id="selectedCardInfo" hidden><div class="alert alert-light border mb-0 small"><strong id="cardInfoName"></strong> · SĐT: <span id="cardInfoPhone"></span> · Email: <span id="cardInfoEmail"></span> · Hạng thành viên: <span id="cardInfoTier"></span> · Số dư thẻ: <strong class="text-success" id="cardInfoBalance"></strong></div></div>
+                    <div class="col-md-4"><label class="form-label fw-semibold" for="soTien">Số tiền muốn nạp (VND)</label><input class="form-control" type="text" inputmode="numeric" data-money-input name="soTien" id="soTien" required placeholder="Ví dụ: 100.000"></div>
+                    <div class="col-md-4"><label class="form-label fw-semibold" for="phuongThuc">Phương thức thanh toán</label><select class="form-select" name="phuongThuc" id="phuongThuc" required><option value="">-- Chọn phương thức --</option><option value="Tiền mặt">Tiền mặt</option><option value="VNPay">VNPay</option></select></div>
+                    <div class="col-md-4"><button class="btn btn-primary w-100" type="submit" onclick="return confirm(document.getElementById('phuongThuc')?.value === 'VNPay' ? 'Chuyển sang cổng thanh toán VNPay để nạp tiền vào thẻ?' : 'Xác nhận đã nhận tiền và nạp vào thẻ đã chọn?')"><i class="fa-solid fa-wallet"></i> Xác nhận nạp tiền</button></div>
                 </form>
             </c:otherwise></c:choose>
         </div></section>
     </c:if>
 </div>
-<script src="${pageContext.request.contextPath}/js/qr-scan.js?v=20261210-1"></script>
-<script>window.setupQrScan({inputId:'tuKhoaThe',buttonId:'startQrScan',panelId:'qrScanPanel',videoId:'qrVideo',messageId:'qrScanMessage',stopId:'stopQrScan',formId:'memberSearchForm'});</script>
+<script src="${pageContext.request.contextPath}/js/money-input.js?v=20261211-1"></script>
+<script src="${pageContext.request.contextPath}/js/qr-scan.js?v=20261210-2"></script>
+<script>
+window.setupQrScan({inputId:'tuKhoaThe',buttonId:'startQrScan',panelId:'qrScanPanel',videoId:'qrVideo',messageId:'qrScanMessage',stopId:'stopQrScan',formId:'memberSearchForm'});
+(() => {
+    const select = document.getElementById('idThe');
+    const info = document.getElementById('selectedCardInfo');
+    if (!select || !info) return;
+    const render = () => {
+        const opt = select.selectedOptions[0];
+        if (!opt || !opt.value) { info.hidden = true; return; }
+        document.getElementById('cardInfoName').textContent = opt.dataset.name || '';
+        document.getElementById('cardInfoTier').textContent = opt.dataset.tier || '';
+        document.getElementById('cardInfoPhone').textContent = opt.dataset.phone || '—';
+        document.getElementById('cardInfoEmail').textContent = opt.dataset.email || '—';
+        document.getElementById('cardInfoBalance').textContent = opt.dataset.balance || '0 ₫';
+        info.hidden = false;
+    };
+    select.addEventListener('change', render);
+    render();
+})();
+</script>
 <%@ include file="/layout/footer.jspf" %>

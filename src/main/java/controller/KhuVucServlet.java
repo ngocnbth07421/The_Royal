@@ -22,6 +22,7 @@ import java.util.Locale;
 @WebServlet("/quan-ly-khu-vuc")
 public class KhuVucServlet extends HttpServlet {
     private final KhuVucRepository repo = new KhuVucRepository();
+    private static final java.util.logging.Logger LOGGER = java.util.logging.Logger.getLogger(KhuVucServlet.class.getName());
 
     public static class DongKhuVuc {
         private final String loai;
@@ -43,14 +44,19 @@ public class KhuVucServlet extends HttpServlet {
         String keyword = java.util.Optional.ofNullable(RequestUtil.chuoi(req, "tuKhoa")).orElse("");
         String kind = RequestUtil.chuoi(req, "loai");
         Long buildingId = RequestUtil.soLong(req, "idToa");
+        int requestedFloor = RequestUtil.soInt(req, "soTang", -1);
+        Integer floorFilter = requestedFloor >= 0 && requestedFloor <= 200 ? requestedFloor : null;
         List<ToaNha> buildings = repo.layToaNha();
         List<Tang> floors = repo.layTang();
         List<DongKhuVuc> rows = new ArrayList<>();
-        if (!"tang".equals(kind)) for (ToaNha b : buildings) {
+        if (!"tang".equals(kind) && floorFilter == null) for (ToaNha b : buildings) {
             if (buildingId == null || buildingId.equals(b.getIdToaNha())) rows.add(new DongKhuVuc("toa", b.getIdToaNha(), b.getIdToaNha(), b.getMaToaNha(), b.getTen(), null));
         }
         if (!"toa".equals(kind)) for (Tang f : floors) {
-            if (buildingId == null || buildingId.equals(f.getToaNha().getIdToaNha())) rows.add(new DongKhuVuc("tang", f.getIdTang(), f.getToaNha().getIdToaNha(), f.getToaNha().getMaToaNha(), f.getToaNha().getTen(), f.getSoTang()));
+            if ((buildingId == null || buildingId.equals(f.getToaNha().getIdToaNha()))
+                    && (floorFilter == null || floorFilter.equals(f.getSoTang()))) {
+                rows.add(new DongKhuVuc("tang", f.getIdTang(), f.getToaNha().getIdToaNha(), f.getToaNha().getMaToaNha(), f.getToaNha().getTen(), f.getSoTang()));
+            }
         }
         String kw = keyword.toLowerCase(Locale.ROOT);
         if (!kw.isBlank()) rows.removeIf(r -> !(String.valueOf(r.getId()).contains(kw)
@@ -66,6 +72,7 @@ public class KhuVucServlet extends HttpServlet {
         req.setAttribute("dongKhuVuc", rows.subList(from, Math.min(from + pageSize, rows.size())));
         req.setAttribute("dsToaNha", buildings);
         req.setAttribute("tuKhoa", keyword); req.setAttribute("loaiLoc", kind); req.setAttribute("idToaLoc", buildingId);
+        req.setAttribute("soTangLoc", floorFilter);
         req.setAttribute("page", page); req.setAttribute("totalPages", totalPages); req.setAttribute("totalRows", rows.size());
         String editType = RequestUtil.chuoi(req, "editType");
         Long editId = RequestUtil.soLong(req, "editId");
@@ -90,6 +97,10 @@ public class KhuVucServlet extends HttpServlet {
                 default -> throw new NghiepVuException("Thao tác không hợp lệ.");
             }
         } catch (NghiepVuException e) { FlashMessage.loi(req, e.getMessage()); }
+        catch (RuntimeException e) {
+            LOGGER.log(java.util.logging.Level.SEVERE, "Không thể xử lý thao tác quản lý khu vực.", e);
+            FlashMessage.loi(req, "Không thể lưu thay đổi khu vực lúc này. Dữ liệu chưa được cập nhật; vui lòng thử lại.");
+        }
         resp.sendRedirect(back);
     }
 

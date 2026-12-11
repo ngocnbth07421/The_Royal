@@ -225,7 +225,10 @@
             <div class="alert-box alert-error"><i class='bx bx-error'></i> Email này đã được đăng ký trước đó!</div>
         </c:if>
         <c:if test="${param.error == 'phone_exists'}">
-            <div class="alert-box alert-error"><i class='bx bx-error'></i> Số điện thoại này đã có tài khoản khách hàng!</div>
+            <div class="alert-box alert-error"><i class='bx bx-error'></i> Số điện thoại này đã được sử dụng cho khách hàng hoặc nhân viên!</div>
+        </c:if>
+        <c:if test="${param.error == 'register_failed'}">
+            <div class="alert-box alert-error"><i class='bx bx-error'></i> Không thể tạo tài khoản. Vui lòng kiểm tra lại thông tin.</div>
         </c:if>
         <c:if test="${param.msg == 'require_login'}">
             <div class="alert-box alert-error"><i class='bx bx-log-in-circle'></i> Vui lòng đăng nhập để truy cập hệ thống!</div>

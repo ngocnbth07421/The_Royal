@@ -1,6 +1,7 @@
 package entity;
 
 import jakarta.persistence.*;
+import java.time.format.DateTimeFormatter;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -53,6 +54,9 @@ public class NhiemVuDonPhong {
 
     @Column(name = "id_su_dung_dich_vu", insertable = false, updatable = false)
     private Long idSuDungDichVu;
+
+    @Column(name = "thoi_gian_yeu_cau")
+    private java.time.LocalDateTime thoiGianYeuCau;
 
     public Long getIdNhiemVu() { return idNhiemVu; }
     public void setIdNhiemVu(Long idNhiemVu) { this.idNhiemVu = idNhiemVu; }
@@ -107,4 +111,18 @@ public class NhiemVuDonPhong {
     public void setSuDungDichVu(SuDungDichVu suDungDichVu) { this.suDungDichVu = suDungDichVu; }
     public Long getIdSuDungDichVu() { return suDungDichVu != null ? suDungDichVu.getId_su_dung_dich_vu() : idSuDungDichVu; }
     public void setIdSuDungDichVu(Long id) { this.idSuDungDichVu = id; }
+    public java.time.LocalDateTime getThoiGianYeuCau() { return thoiGianYeuCau; }
+    public void setThoiGianYeuCau(java.time.LocalDateTime thoiGianYeuCau) { this.thoiGianYeuCau = thoiGianYeuCau; }
+
+    @Transient
+    public String getThoiGianYeuCauHienThi() {
+        DateTimeFormatter format = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+        if (thoiGianYeuCau != null) return thoiGianYeuCau.format(format);
+        if (datPhongChiTiet != null && datPhongChiTiet.getThoiGianCheckOut() != null)
+            return datPhongChiTiet.getThoiGianCheckOut().format(format);
+        if (suDungDichVu != null && suDungDichVu.getThoi_gian_su_dung() != null
+                && !suDungDichVu.getThoi_gian_su_dung().isAfter(java.time.LocalDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"))))
+            return suDungDichVu.getThoi_gian_su_dung().format(format);
+        return "—";
+    }
 }

@@ -52,12 +52,12 @@ IF OBJECT_ID(N'dbo.nhan_vien', N'U') IS NULL
 BEGIN
 CREATE TABLE nhan_vien (
                            id_nhan_vien  BIGINT        IDENTITY(1,1) PRIMARY KEY,
-                           id_nguoi_dung BIGINT        NULL UNIQUE REFERENCES nguoi_dung(id_nguoi_dung),
+                           id_nguoi_dung BIGINT        NOT NULL UNIQUE REFERENCES nguoi_dung(id_nguoi_dung),
                            id_vai_tro    BIGINT        NOT NULL,
                            ma_nhan_vien  VARCHAR(20)   NOT NULL UNIQUE,
                            ho_ten        NVARCHAR(150) NOT NULL,
-                           so_dien_thoai VARCHAR(20),
-                           ngay_vao_lam  DATE,
+                           so_dien_thoai VARCHAR(20) NOT NULL,
+                           ngay_vao_lam  DATE NOT NULL,
                            luong_co_ban  NUMERIC(14,0) NOT NULL DEFAULT 0 CHECK (luong_co_ban >= 0),
                            phu_cap       NUMERIC(14,0) NOT NULL DEFAULT 0 CHECK (phu_cap >= 0),
                            khau_tru      NUMERIC(14,0) NOT NULL DEFAULT 0 CHECK (khau_tru >= 0)
@@ -70,8 +70,8 @@ CREATE TABLE khach_hang (
                             id_khach_hang BIGINT        IDENTITY(1,1) PRIMARY KEY,
                             id_nguoi_dung BIGINT        NOT NULL REFERENCES nguoi_dung(id_nguoi_dung),
                             ho_ten        NVARCHAR(150) NOT NULL,
-                            so_dien_thoai VARCHAR(20),
-                            email         VARCHAR(150),
+                            so_dien_thoai VARCHAR(20) NOT NULL,
+                            email         VARCHAR(150) NOT NULL,
                             trang_thai    NVARCHAR(20) NOT NULL DEFAULT ('HOAT_DONG'),
                             thoi_gian_tao DATETIME2 NOT NULL DEFAULT GETDATE()
 );
@@ -361,7 +361,6 @@ CREATE TABLE khach_luu_tru_chi_tiet (
                                         la_tre_em             BIT           NOT NULL DEFAULT 0
 );
 END;
-
 -- ---------------------------------------------------------------------
 -- NHOM LUU TRU VA DICH VU
 -- ---------------------------------------------------------------------
@@ -458,11 +457,14 @@ IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name=N'FK_su_dung_dich_vu_da
 IF COL_LENGTH(N'dbo.su_dung_dich_vu', N'trang_thai') IS NULL
     ALTER TABLE dbo.su_dung_dich_vu ADD trang_thai NVARCHAR(25) NOT NULL
         CONSTRAINT DF_su_dung_dich_vu_trang_thai DEFAULT 'DA_HOAN_THANH';
+
 IF COL_LENGTH(N'dbo.nhiem_vu_don_phong', N'loai_nhiem_vu') IS NULL
     ALTER TABLE dbo.nhiem_vu_don_phong ADD loai_nhiem_vu NVARCHAR(30) NOT NULL
         CONSTRAINT DF_nhiem_vu_don_phong_loai DEFAULT 'SAU_TRA_PHONG';
 IF COL_LENGTH(N'dbo.nhiem_vu_don_phong', N'id_su_dung_dich_vu') IS NULL
     ALTER TABLE dbo.nhiem_vu_don_phong ADD id_su_dung_dich_vu BIGINT NULL;
+IF COL_LENGTH(N'dbo.nhiem_vu_don_phong', N'thoi_gian_yeu_cau') IS NULL
+    ALTER TABLE dbo.nhiem_vu_don_phong ADD thoi_gian_yeu_cau DATETIME2 NULL;
 IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name=N'FK_nhiem_vu_su_dung_dich_vu')
     ALTER TABLE dbo.nhiem_vu_don_phong ADD CONSTRAINT FK_nhiem_vu_su_dung_dich_vu
         FOREIGN KEY (id_su_dung_dich_vu) REFERENCES dbo.su_dung_dich_vu(id_su_dung_dich_vu);
@@ -771,7 +773,9 @@ BEGIN
 END;
 ALTER TABLE dbo.khach_hang ADD CONSTRAINT DF_khach_hang_thoi_gian_tao DEFAULT GETDATE() FOR thoi_gian_tao;
 
--- Cho phep nhieu khach vang lai (id_nguoi_dung NULL), van giu moi tai khoan chi gan mot khach hang.
+-- Moi ho so khach hang phai gan voi mot tai khoan nguoi dung; mot tai khoan chi gan mot khach hang.
+IF EXISTS (SELECT 1 FROM dbo.khach_hang WHERE id_nguoi_dung IS NULL)
+    THROW 51003, 'Cannot require customer accounts while khach_hang rows still have NULL id_nguoi_dung. Link or remove those rows first.', 1;
 DECLARE @kh_user_uq sysname, @kh_user_uq_sql nvarchar(max);
 WHILE 1 = 1
 BEGIN
@@ -793,13 +797,20 @@ BEGIN
     EXEC sys.sp_executesql @kh_user_uq_sql;
     SET @kh_user_uq = NULL;
 END;
+IF EXISTS (
+    SELECT 1 FROM sys.indexes
+    WHERE object_id = OBJECT_ID('dbo.khach_hang')
+      AND name = 'UX_khach_hang_id_nguoi_dung_not_null'
+)
+    DROP INDEX UX_khach_hang_id_nguoi_dung_not_null ON dbo.khach_hang;
+ALTER TABLE dbo.khach_hang ALTER COLUMN id_nguoi_dung BIGINT NOT NULL;
 IF NOT EXISTS (
     SELECT 1 FROM sys.indexes i
     WHERE i.object_id = OBJECT_ID('dbo.khach_hang')
-      AND i.name = 'UX_khach_hang_id_nguoi_dung_not_null'
+      AND i.name = 'UX_khach_hang_id_nguoi_dung'
 )
-    CREATE UNIQUE INDEX UX_khach_hang_id_nguoi_dung_not_null
-        ON dbo.khach_hang(id_nguoi_dung) WHERE id_nguoi_dung IS NOT NULL;
+    CREATE UNIQUE INDEX UX_khach_hang_id_nguoi_dung
+        ON dbo.khach_hang(id_nguoi_dung);
 
 IF COL_LENGTH('dbo.dat_phong','trang_thai') IS NULL
 BEGIN
@@ -1390,23 +1401,12 @@ FROM (VALUES
           ('chiphth08706@gmail.com',     '123456', 'QUAN_LY',     N'Hoạt động'),
           ('duckmth07217@gmail.com',     '123456', 'QUAN_LY',     N'Hoạt động'),
           ('hieuhtth07094@gmail.com',     '123456', 'QUAN_LY',     N'Hoạt động'),
-
-          ('kmduc7700@gmail.com',   '123456', 'LE_TAN',      N'Hoạt động'),
-          ('ly2674574@gmail.com',       '123456', 'LE_TAN',      N'Hoạt động'),
-          ('rindou556@gmail.com',    '123456', 'BUONG_PHONG', N'Hoạt động'),
-          ('linhhqth08598@gmail.com',    '123456', 'BUONG_PHONG', N'Hoạt động'),
-          ('phamhachi15209@gmail.com',      '123456', 'KE_TOAN',     N'Hoạt động'),
-
-
-          ('jewel08112009@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động'),
-          ('huyennk6@fpt.edu.vn',     '123456', 'KHACH_HANG',  N'Hoạt động'),
-          ('hoang.le@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động'),
-          ('cam.pham@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động'),
-          ('khoa.vo@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động'),
-          ('linh.dang@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động'),
-          ('manh.bui@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động'),
-          ('nhu.ho@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động'),
-          ('quan.truong@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động')
+          ('kmduc7700@gmail.com',   '123456', 'LE_TAN',N'Hoạt động'),
+          ('ly2674574@gmail.com',       '123456', 'LE_TAN',N'Hoạt động'),
+          ('rindou556@gmail.com',    '123456', 'BUONG_PHONG',N'Hoạt động'),
+          ('phamhachi15209@gmail.com',      '123456', 'KE_TOAN',N'Hoạt động'),
+         ('jewel08112009@gmail.com',       '123456', 'KHACH_HANG',  N'Hoạt động'),
+          ('huyennk6@fpt.edu.vn',     '123456', 'KHACH_HANG',  N'Hoạt động')
      ) AS d(email, mat_khau, ma_vt, trang_thai)
 JOIN vai_tro vt ON vt.ma_vai_tro = d.ma_vt;
 
@@ -1426,8 +1426,7 @@ FROM (VALUES
           ('kmduc7700@gmail.com',   'NV006', N'Minh Đức',   '0901111006', '2026-12-01', 12000000, 1500000, 000000),
           ('ly2674574@gmail.com',      'NV007', N'Trung Hiếu',      '0901111007', '2026-12-01', 10000000, 1000000, 000000),
           ('rindou556@gmail.com',    'NV008', N'Gia Bảo',    '0901111008', '2026-12-01', 10000000, 1000000, 000000),
-          ('phamhachi15209@gmail.com',      'NV009', N'Hà Chi',      '0901111009', '2026-12-01', 15000000, 2000000, 000000),
-          ('linhhqth08598@gmail.com',      'NV010', N'Hà Quang Linh',      '0901111001', '2026-12-01', 12000000, 1500000, 000000)
+          ('phamhachi15209@gmail.com',      'NV009', N'Hà Chi',      '0901111009', '2026-12-01', 15000000, 2000000, 000000)
      ) AS d(email, ma_nv, ho_ten, sdt, ngay_vl, luong_cb, phu_cap, khau_tru)
 JOIN nguoi_dung nd ON nd.email = d.email;
 
@@ -1438,14 +1437,7 @@ INSERT INTO khach_hang(id_nguoi_dung, ho_ten, so_dien_thoai, email, thoi_gian_ta
 SELECT nd.id_nguoi_dung, d.ho_ten, d.sdt, d.email, '2024-01-01'
 FROM (VALUES
           (N'Bảo Ngọc',      '0912001001', 'jewel08112009@gmail.com'),
-          (N'Nguyễn Khánh Huyền', '0912001002', 'huyennk6@fpt.edu.vn'),
-          (N'Lê Minh Hoàng',      '0912001003', 'hoang.le@gmail.com'),
-          (N'Phạm Thị Cẩm',       '0912001004', 'cam.pham@gmail.com'),
-          (N'Võ Đức Khoa',        '0912001005', 'khoa.vo@gmail.com'),
-          (N'Đặng Thị Linh',      '0912001006', 'linh.dang@gmail.com'),
-          (N'Bùi Văn Mạnh',       '0912001007', 'manh.bui@gmail.com'),
-          (N'Hồ Thị Như',         '0912001008', 'nhu.ho@gmail.com'),
-          (N'Trương Minh Quân',   '0912001009', 'quan.truong@gmail.com')
+          (N'Nguyễn Khánh Huyền', '0912001002', 'huyennk6@fpt.edu.vn')
      ) AS d(ho_ten, sdt, email)
 JOIN nguoi_dung nd ON nd.email = d.email;
 
@@ -1453,19 +1445,7 @@ JOIN nguoi_dung nd ON nd.email = d.email;
 -- LOP 2: the_thanh_vien (9), tien_nghi_phong (10)
 -- id_hang_thanh_vien: 1=HOI_VIEN 2=BAC 3=VANG 4=KIM_CUONG
 -- ---------------------------------------------------------------------
-INSERT INTO the_thanh_vien(id_khach_hang, id_hang_thanh_vien,
-                           ma_qr, trang_thai, so_du, kich_hoat_luc) VALUES
-                                                                        (1, 2, 'QR-KH001-BAC-2024',  N'Hoạt động', 0, '2024-03-15 09:00:00'),
-                                                                        (2, 3, 'QR-KH002-VANG-2023', N'Hoạt động', 0, '2023-08-20 10:00:00'),
-                                                                        (3, 1, 'QR-KH003-HOI-2025',  N'Hoạt động', 0, '2025-01-10 08:30:00'),
-                                                                        (4, 4, 'QR-KH004-KIM-2022',  N'Hoạt động', 0, '2022-05-01 11:00:00'),
-                                                                        (5, 2, 'QR-KH005-BAC-2024',  N'Hoạt động', 0, '2024-07-22 09:00:00'),
-                                                                        (6, 1, 'QR-KH006-HOI-2026',  N'Hoạt động', 0, '2026-02-14 14:00:00'),
-                                                                        (7, 3, 'QR-KH007-VANG-2024', N'Hoạt động', 0, '2024-09-01 10:30:00'),
-                                                                        (8, 2, 'QR-KH008-BAC-2025',  N'Hoạt động', 0, '2025-04-12 11:15:00'),
-                                                                        (9, 1, 'QR-KH009-HOI-2026',  N'Hoạt động', 0, '2026-03-05 15:45:00');
 
--- Không ghi đè số dư đã nạp khi chạy lại script.
 
 INSERT INTO tien_nghi_phong(id_phong, id_tien_nghi)
 SELECT p.id_phong, t.id_tien_nghi
@@ -1482,22 +1462,18 @@ FROM (VALUES
 -- LOP dat_phong, chi tiet, khach luu tru, nhiem vu don phong, doi phong, dich vu va thanh toan khong seed du lieu mau. 
 -- Chi tao cac ban ghi nay tu nghiep vu thuc te trong ung dung.
 
--- LOP 7: bang_luong (10) — luong thang 10/2026 cho tat ca nhan vien
--- ---------------------------------------------------------------------
-INSERT INTO bang_luong(id_nhan_vien, thoi_gian_nhan,
-                       luong_co_ban, phu_cap, khau_tru, luong_tong, trang_thai)
-SELECT nv.id_nhan_vien,
-       CAST('2026-10-25' AS DATE),
-       nv.luong_co_ban, nv.phu_cap, nv.khau_tru,
-       nv.luong_co_ban + nv.phu_cap - nv.khau_tru,
-       N'Đã xác nhận'
-FROM nhan_vien nv
-WHERE NOT EXISTS (
-    SELECT 1 FROM dbo.bang_luong existing
-    WHERE existing.id_nhan_vien = nv.id_nhan_vien
-      AND existing.thoi_gian_nhan = CAST('2026-10-25' AS DATE)
-)
-ORDER BY nv.id_nhan_vien;
+-- Remove only the legacy demo payroll rows created by older versions of this seed.
+DELETE sample
+FROM dbo.bang_luong sample
+JOIN dbo.nhan_vien nv ON nv.id_nhan_vien = sample.id_nhan_vien
+WHERE sample.thoi_gian_nhan = CAST('2026-10-25' AS DATE)
+  AND sample.trang_thai = N'Đã xác nhận'
+  AND sample.luong_co_ban = nv.luong_co_ban
+  AND sample.phu_cap = nv.phu_cap
+  AND sample.khau_tru = nv.khau_tru
+  AND NOT EXISTS (SELECT 1 FROM dbo.bang_thu_chi tc WHERE tc.id_bang_luong = sample.id_bang_luong);
+
+-- Bảng lương chỉ được tạo khi quản lý hoặc admin nhập theo tháng trong ứng dụng.
 
 UPDATE dbo.bang_luong
 SET luong_tong = luong_co_ban + phu_cap - khau_tru
@@ -1594,5 +1570,3 @@ SELECT bang, so_dong FROM (
                               UNION ALL SELECT 'bang_luong',          COUNT(*) FROM bang_luong
                               UNION ALL SELECT 'bang_thu_chi',        COUNT(*) FROM bang_thu_chi
                           ) t ORDER BY bang;
-
--- =====================================================================

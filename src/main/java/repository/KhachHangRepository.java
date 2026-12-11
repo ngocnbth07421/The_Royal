@@ -5,6 +5,8 @@ import entity.DatPhong;
 import entity.KhachHang;
 import entity.TheThanhVien;
 import entity.HangThanhVien;
+import entity.NguoiDung;
+import entity.VaiTro;
 import entity.ThanhToan;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
@@ -235,6 +237,11 @@ public class KhachHangRepository {
     }
 
     public void add(KhachHang kh) {
+        add(kh, null);
+    }
+
+    /** Adds a customer, optionally setting the password only on a newly generated account. */
+    public void add(KhachHang kh, String matKhauMacDinhTaiKhoanMoi) {
         chuanHoaVaKiemTraKhachMoi(kh);
         Transaction transaction = null;
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
@@ -243,10 +250,21 @@ public class KhachHangRepository {
                             "select count(k.id) from KhachHang k where k.soDienThoai = :phone", Long.class)
                     .setParameter("phone", kh.getSoDienThoai()).getSingleResult() > 0)
                 throw new NghiepVuException("Số điện thoại này đã được sử dụng cho khách hàng khác.");
+            if (kh.getSoDienThoai() != null && session.createQuery(
+                            "select count(nv.idNhanVien) from NhanVien nv where nv.soDienThoai = :phone", Long.class)
+                    .setParameter("phone", kh.getSoDienThoai()).getSingleResult() > 0)
+                throw new NghiepVuException("Số điện thoại này đã được sử dụng cho nhân viên.");
             if (kh.getEmail() != null && session.createQuery(
                             "select count(k.id) from KhachHang k where lower(k.email) = :email", Long.class)
                     .setParameter("email", kh.getEmail().toLowerCase(java.util.Locale.ROOT)).getSingleResult() > 0)
                 throw new NghiepVuException("Email này đã được sử dụng cho khách hàng khác.");
+            boolean canSetDefaultPassword = matKhauMacDinhTaiKhoanMoi != null
+                    && kh.getNguoiDung() == null
+                    && timTaiKhoanKhachHangChuaLienKet(session, kh.getEmail()) == null;
+            ganHoacTaoTaiKhoanKhachHang(session, kh);
+            if (kh.getNguoiDung() == null)
+                throw new NghiepVuException("Không thể tạo hồ sơ khách hàng khi chưa có tài khoản người dùng.");
+            if (canSetDefaultPassword) kh.getNguoiDung().setMatKhau(matKhauMacDinhTaiKhoanMoi);
             if (kh.getThoiGianTao() == null) kh.setThoiGianTao(java.time.LocalDateTime.now());
             session.persist(kh);
             session.flush();
@@ -259,6 +277,122 @@ public class KhachHangRepository {
             rollbackSafely(transaction, e);
             throw new RuntimeException("Lỗi thêm khách hàng", e);
         }
+    }
+
+    /** Creates the customer login and profile atomically during self-registration. */
+    public void dangKyKhachHang(KhachHang customer, NguoiDung account) {
+        chuanHoaVaKiemTraKhachMoi(customer);
+        if (account == null || account.getEmail() == null || account.getEmail().isBlank())
+            throw new NghiepVuException("Thiếu thông tin tài khoản khách hàng.");
+        String email = account.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
+        if (!email.equals(customer.getEmail()))
+            throw new NghiepVuException("Email tài khoản và email hồ sơ khách hàng phải trùng nhau.");
+        account.setEmail(email);
+        Transaction tx = null;
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            tx = session.beginTransaction();
+            if (session.createQuery("select count(k.id) from KhachHang k where k.soDienThoai=:phone", Long.class)
+                    .setParameter("phone", customer.getSoDienThoai()).getSingleResult() > 0)
+                throw new NghiepVuException("Số điện thoại này đã được sử dụng cho khách hàng khác.");
+            if (session.createQuery("select count(nv.idNhanVien) from NhanVien nv where nv.soDienThoai=:phone", Long.class)
+                    .setParameter("phone", customer.getSoDienThoai()).getSingleResult() > 0)
+                throw new NghiepVuException("Số điện thoại này đã được sử dụng cho nhân viên.");
+            if (session.createQuery("select count(k.id) from KhachHang k where lower(k.email)=:email", Long.class)
+                    .setParameter("email", email).getSingleResult() > 0)
+                throw new NghiepVuException("Email này đã được sử dụng cho hồ sơ khách hàng khác.");
+            if (session.createQuery("select count(nd.idNguoiDung) from NguoiDung nd where lower(nd.email)=:email", Long.class)
+                    .setParameter("email", email).getSingleResult() > 0)
+                throw new NghiepVuException("Email này đã được đăng ký tài khoản.");
+            VaiTro customerRole = session.createQuery("from VaiTro v where v.maVaiTro='KHACH_HANG'", VaiTro.class)
+                    .setMaxResults(1).uniqueResult();
+            if (customerRole == null) throw new NghiepVuException("Hệ thống chưa cấu hình vai trò khách hàng.");
+
+            account.setVaiTro(customerRole);
+            if (account.getTrangThai() == null || account.getTrangThai().isBlank()) account.setTrangThai("HOAT_DONG");
+            customer.setNguoiDung(account);
+            if (customer.getThoiGianTao() == null) customer.setThoiGianTao(java.time.LocalDateTime.now());
+            session.persist(account);
+            session.persist(customer);
+            session.flush();
+            taoTheHoiVienMacDinh(session, customer);
+            tx.commit();
+        } catch (NghiepVuException e) {
+            rollbackSafely(tx, e);
+            throw e;
+        } catch (RuntimeException e) {
+            rollbackSafely(tx, e);
+            throw new RuntimeException("Không thể tạo tài khoản và hồ sơ khách hàng.", e);
+        }
+    }
+
+    /** Backfills only an exact, unique email match to an unused KHACH_HANG account. */
+    public int boSungTaiKhoanKhachHangTheoEmail() {
+        Transaction tx = null;
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            tx = session.beginTransaction();
+            List<KhachHang> customers = session.createQuery(
+                    "select k from KhachHang k where k.nguoiDung is null and k.email is not null", KhachHang.class).list();
+            int linked = 0;
+            for (KhachHang customer : customers) {
+                NguoiDung account = timTaiKhoanKhachHangChuaLienKet(session, customer.getEmail());
+                if (account == null) continue;
+                Long duplicateCustomerEmail = session.createQuery(
+                                "select count(k.id) from KhachHang k where lower(k.email)=:email", Long.class)
+                        .setParameter("email", customer.getEmail().trim().toLowerCase(java.util.Locale.ROOT)).getSingleResult();
+                if (duplicateCustomerEmail != 1) continue;
+                customer.setNguoiDung(account);
+                linked++;
+            }
+            tx.commit();
+            return linked;
+        } catch (RuntimeException e) {
+            if (tx != null && tx.isActive()) tx.rollback();
+            throw e;
+        }
+    }
+
+    /** Ensures every newly created guest profile is linked to a unique customer login account. */
+    public static void ganHoacTaoTaiKhoanKhachHang(Session session, KhachHang customer) {
+        if (customer == null || customer.getNguoiDung() != null) return;
+        String email = customer.getEmail() == null ? "" : customer.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
+        if (email.isBlank()) throw new NghiepVuException("Cần email để tạo tài khoản cho khách hàng.");
+
+        NguoiDung account = timTaiKhoanKhachHangChuaLienKet(session, email);
+        if (account != null) {
+            customer.setNguoiDung(account);
+            return;
+        }
+
+        Long emailExists = session.createQuery("select count(nd.idNguoiDung) from NguoiDung nd where lower(nd.email)=:email", Long.class)
+                .setParameter("email", email).getSingleResult();
+        if (emailExists > 0) throw new NghiepVuException("Email đã được sử dụng cho một tài khoản khác.");
+
+        VaiTro customerRole = session.createQuery("from VaiTro v where v.maVaiTro='KHACH_HANG'", VaiTro.class)
+                .setMaxResults(1).uniqueResult();
+        if (customerRole == null) throw new NghiepVuException("Hệ thống chưa cấu hình vai trò khách hàng.");
+
+        NguoiDung newAccount = new NguoiDung();
+        newAccount.setEmail(email);
+        // Tạo mật khẩu ngẫu nhiên để khách đặt tại quầy có thể thiết lập mật khẩu qua luồng quên mật khẩu.
+        newAccount.setMatKhau(java.util.UUID.randomUUID().toString());
+        newAccount.setVaiTro(customerRole);
+        newAccount.setTrangThai("HOAT_DONG");
+        session.persist(newAccount);
+        customer.setEmail(email);
+        customer.setNguoiDung(newAccount);
+    }
+
+    private static NguoiDung timTaiKhoanKhachHangChuaLienKet(Session session, String email) {
+        if (email == null || email.isBlank()) return null;
+        List<NguoiDung> accounts = session.createQuery("""
+                        select nd from NguoiDung nd join fetch nd.vaiTro vt
+                        where lower(nd.email)=:email and vt.maVaiTro='KHACH_HANG'
+                          and nd.nhanVien is null
+                          and not exists (select k.id from KhachHang k where k.nguoiDung.idNguoiDung=nd.idNguoiDung)
+                        """, NguoiDung.class)
+                .setParameter("email", email.trim().toLowerCase(java.util.Locale.ROOT))
+                .setMaxResults(2).list();
+        return accounts.size() == 1 ? accounts.get(0) : null;
     }
 
     /** Mỗi hồ sơ khách mới có sẵn một thẻ chưa xếp hạng, số dư bằng 0. */
@@ -316,6 +450,17 @@ public class KhachHangRepository {
             khCu.setSoDienThoai(kh.getSoDienThoai());
             khCu.setEmail(kh.getEmail());
             if (kh.getTrangThai() != null && !kh.getTrangThai().isBlank()) khCu.setTrangThai(kh.getTrangThai());
+            if (khCu.getNguoiDung() == null && khCu.getSoDienThoai() != null && !khCu.getSoDienThoai().isBlank()) {
+                Long duplicateCustomerPhone = session.createQuery(
+                                "select count(k.id) from KhachHang k where k.soDienThoai=:phone and k.id<>:id", Long.class)
+                        .setParameter("phone", khCu.getSoDienThoai().trim()).setParameter("id", khCu.getId()).getSingleResult();
+                Long duplicateStaffPhone = session.createQuery(
+                                "select count(nv.idNhanVien) from NhanVien nv where nv.soDienThoai=:phone", Long.class)
+                        .setParameter("phone", khCu.getSoDienThoai().trim()).getSingleResult();
+                if (duplicateCustomerPhone + duplicateStaffPhone > 0)
+                    throw new NghiepVuException("Số điện thoại này đã được sử dụng; không thể tạo tài khoản khách hàng.");
+            }
+            ganHoacTaoTaiKhoanKhachHang(session, khCu);
             if (khCu.getNguoiDung() != null) session.merge(khCu.getNguoiDung());
             session.merge(khCu);
             transaction.commit();

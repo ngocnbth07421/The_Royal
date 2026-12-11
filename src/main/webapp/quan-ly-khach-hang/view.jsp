@@ -44,10 +44,14 @@
 
     <!-- BẢNG DANH SÁCH KHÁCH HÀNG -->
     <div class="card shadow-sm">
-        <div class="card-header bg-secondary text-white">
+        <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center flex-wrap gap-2">
             <h5 class="mb-0">
                 <i class="fa-solid fa-table-list"></i> Danh Sách Khách Hàng
             </h5>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-light btn-sm fw-semibold" href="${pageContext.request.contextPath}/quan-ly-hang-thanh-vien"><i class="fa-solid fa-ranking-star"></i> Quản lý hạng thành viên</a>
+                <button class="btn btn-light btn-sm fw-semibold" type="button" data-bs-toggle="modal" data-bs-target="#themKhachHangModal"><i class="fa-solid fa-user-plus"></i> Thêm khách hàng</button>
+            </div>
         </div>
 
         <div class="card-body">
@@ -58,6 +62,7 @@
                     <thead class="table-dark">
                     <tr>
                         <th>ID</th>
+                        <th>ID Người Dùng</th>
                         <th>Họ Tên</th>
                         <th>Số Điện Thoại</th>
                         <th>Email</th>
@@ -71,6 +76,7 @@
                     <c:forEach var="item" items="${listKhachHang}">
                         <tr>
                             <td>${item.id_khach_hang}</td>
+                            <td>${item.idNguoiDung}</td>
 
                             <td class="fw-bold text-start ps-3">
                                     ${item.ho_ten}
@@ -109,7 +115,7 @@
 
                     <c:if test="${empty listKhachHang}">
                         <tr>
-                            <td colspan="6" class="text-muted">
+                            <td colspan="7" class="text-muted">
                                 Không có dữ liệu khách hàng nào.
                             </td>
                         </tr>
@@ -123,5 +129,46 @@
     </div>
 
 </div>
+
+<style>
+    body.customer-create-open .modal-backdrop.show { opacity:.28 !important; }
+    #themKhachHangModal .modal-content { background:#fff !important; color:#26352e !important; border:1px solid #dce4de; border-radius:14px; box-shadow:0 16px 48px rgba(28,45,36,.18); }
+    #themKhachHangModal .customer-modal-header { background:#f3f7f4; color:#244a3b; border-bottom:1px solid #e2e9e4; }
+    #themKhachHangModal .modal-title, #themKhachHangModal .form-label { color:#26352e !important; }
+    #themKhachHangModal .modal-body, #themKhachHangModal .modal-footer { background:#fff; color:#26352e; }
+    #themKhachHangModal .form-control { background:#fff !important; color:#26352e !important; border-color:#cfdad2 !important; }
+    #themKhachHangModal .form-control::placeholder { color:#89958e !important; opacity:1; }
+    #themKhachHangModal .btn-close { filter:none; }
+</style>
+<div class="modal fade" id="themKhachHangModal" tabindex="-1" aria-labelledby="themKhachHangTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content customer-create-modal">
+            <form action="${pageContext.request.contextPath}/quan-ly-khach-hang/create" method="post">
+                <div class="modal-header customer-modal-header">
+                    <h5 class="modal-title" id="themKhachHangTitle"><i class="fa-solid fa-user-plus me-2"></i>Thêm khách hàng</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3"><label class="form-label fw-semibold" for="khHoTen">Họ và tên <span class="text-danger">*</span></label><input class="form-control" id="khHoTen" name="hoTen" required maxlength="150" autocomplete="name" value="<c:out value='${khachHangMoiDraft.hoTen}'/>" placeholder="Nhập họ tên khách hàng"></div>
+                    <div class="mb-3"><label class="form-label fw-semibold" for="khSoDienThoai">Số điện thoại <span class="text-danger">*</span></label><input class="form-control" id="khSoDienThoai" name="soDienThoai" type="tel" required maxlength="20" autocomplete="tel" value="<c:out value='${khachHangMoiDraft.soDienThoai}'/>" placeholder="Nhập số điện thoại"></div>
+                    <div class="mb-3"><label class="form-label fw-semibold" for="khEmail">Email <span class="text-danger">*</span></label><input class="form-control" id="khEmail" name="email" type="email" required maxlength="150" autocomplete="email" value="<c:out value='${khachHangMoiDraft.email}'/>" placeholder="email@example.com"></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk me-1"></i>Lưu khách hàng</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+<script>
+    (function () {
+        var modal = document.getElementById('themKhachHangModal');
+        if (!modal) return;
+        // Modal nằm trong vùng nội dung có stacking context; đưa trực tiếp ra body
+        // để backdrop không phủ lên hộp thoại và chặn thao tác nhập liệu.
+        document.body.appendChild(modal);
+        modal.addEventListener('show.bs.modal', function () { document.body.classList.add('customer-create-open'); });
+        modal.addEventListener('hidden.bs.modal', function () { document.body.classList.remove('customer-create-open'); });
+    }());
+</script>
+<c:if test="${not empty khachHangMoiDraft}"><script>document.addEventListener('DOMContentLoaded',function(){var m=document.getElementById('themKhachHangModal');if(m&&window.bootstrap)bootstrap.Modal.getOrCreateInstance(m).show();});</script></c:if>
 
 <%@ include file="/layout/footer.jspf" %>

@@ -104,7 +104,7 @@ public class VnPayServlet extends HttpServlet {
         }
     }
 
-    private String createPaymentUrl(HttpServletRequest req, VnPayConfig config, ThanhToan payment) {
+    public static String createPaymentUrl(HttpServletRequest req, VnPayConfig config, ThanhToan payment) {
         LocalDateTime now = LocalDateTime.now(VN_ZONE);
         Map<String, String> fields = new TreeMap<>();
         fields.put("vnp_Version", "2.1.0");

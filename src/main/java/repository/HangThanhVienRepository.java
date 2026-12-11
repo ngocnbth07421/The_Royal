@@ -3,10 +3,13 @@ package repository;
 import entity.HangThanhVien;
 import org.hibernate.Session;
 import entity.TheThanhVien;
+import entity.MaGiamGia;
 import util.HibernateConfig;
 
 import java.math.BigDecimal;
 import java.util.List;
+import controller.NghiepVuException;
+import org.hibernate.Transaction;
 
 public class HangThanhVienRepository {
     private static final List<String> ACTIVE_CARD_STATUSES = List.of("Hoạt động", "HOAT_DONG");
@@ -23,6 +26,73 @@ public class HangThanhVienRepository {
     public HangThanhVien getOne(Long id) {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             return session.find(HangThanhVien.class, id);
+        }
+    }
+
+    public void luuHang(HangThanhVien input) {
+        if (input == null) throw new NghiepVuException("Thiếu thông tin hạng thành viên.");
+        Transaction tx = null;
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            tx = session.beginTransaction();
+            HangThanhVien target = input.getIdHangThanhVien() == null
+                    ? new HangThanhVien() : session.find(HangThanhVien.class, input.getIdHangThanhVien());
+            if (target == null) throw new NghiepVuException("Không tìm thấy hạng thành viên cần sửa.");
+            target.setMaHangThanhVien(input.getMaHangThanhVien());
+            target.setTenHangThanhVien(input.getTenHangThanhVien());
+            target.setSoDemToiThieu(input.getSoDemToiThieu());
+            target.setMucNapToiThieu(input.getMucNapToiThieu());
+            target.setPhanTramGiamGiaPhong(input.getPhanTramGiamGiaPhong());
+            target.setPhanTramGiamGiaDichVu(input.getPhanTramGiamGiaDichVu());
+            if (input.getIdHangThanhVien() == null) session.persist(target);
+            tx.commit();
+        } catch (RuntimeException e) {
+            if (tx != null && tx.isActive()) tx.rollback();
+            if (e instanceof NghiepVuException business) throw business;
+            throw new NghiepVuException("Không lưu được hạng thành viên. Mã hạng có thể đã tồn tại.", e);
+        }
+    }
+
+    /** Xóa hạng, bỏ liên kết khuyến mãi và xét lại hạng các thẻ đang dùng hạng đó. */
+    public int xoaHangVaXetLaiThe(Long idHang) {
+        if (idHang == null) throw new NghiepVuException("Thiếu ID hạng cần xóa.");
+        Transaction tx = null;
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            tx = session.beginTransaction();
+            HangThanhVien tier = session.find(HangThanhVien.class, idHang);
+            if (tier == null) throw new NghiepVuException("Không tìm thấy hạng thành viên cần xóa.");
+
+            List<Long> affectedIds = session.createQuery(
+                            "select t.id from TheThanhVien t where t.hangThanhVien.id=:tierId", Long.class)
+                    .setParameter("tierId", idHang).getResultList();
+            for (Long cardId : affectedIds) {
+                TheThanhVien card = session.find(TheThanhVien.class, cardId);
+                if (card != null) card.setHangThanhVien(null);
+            }
+            List<MaGiamGia> coupons = session.createQuery(
+                            "from MaGiamGia g where g.hangThanhVien.id=:tierId", MaGiamGia.class)
+                    .setParameter("tierId", idHang).getResultList();
+            for (MaGiamGia coupon : coupons) coupon.setHangThanhVien(null);
+
+            session.flush();
+            session.remove(tier);
+            session.flush();
+
+            List<HangThanhVien> remainingTiers = session.createQuery(
+                    "from HangThanhVien h order by h.soDemToiThieu desc, h.mucNapToiThieu desc", HangThanhVien.class).list();
+            HangThanhVien nearestFallback = remainingTiers.isEmpty()
+                    ? null : remainingTiers.get(remainingTiers.size() - 1);
+            for (Long cardId : affectedIds) {
+                capNhatHangTheoNam(session, cardId);
+                TheThanhVien card = session.find(TheThanhVien.class, cardId);
+                if (card != null && card.getHangThanhVien() == null && nearestFallback != null)
+                    card.setHangThanhVien(nearestFallback);
+            }
+            tx.commit();
+            return affectedIds.size();
+        } catch (RuntimeException e) {
+            if (tx != null && tx.isActive()) tx.rollback();
+            if (e instanceof NghiepVuException business) throw business;
+            throw new NghiepVuException("Không xóa được hạng thành viên. Dữ liệu liên quan đã được giữ nguyên.", e);
         }
     }
 
