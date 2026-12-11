@@ -1463,15 +1463,12 @@ FROM (VALUES
 -- Chi tao cac ban ghi nay tu nghiep vu thuc te trong ung dung.
 
 -- Remove only the legacy demo payroll rows created by older versions of this seed.
-DELETE sample
-FROM dbo.bang_luong sample
-JOIN dbo.nhan_vien nv ON nv.id_nhan_vien = sample.id_nhan_vien
-WHERE sample.thoi_gian_nhan = CAST('2026-10-25' AS DATE)
-  AND sample.trang_thai = N'Đã xác nhận'
-  AND sample.luong_co_ban = nv.luong_co_ban
-  AND sample.phu_cap = nv.phu_cap
-  AND sample.khau_tru = nv.khau_tru
-  AND NOT EXISTS (SELECT 1 FROM dbo.bang_thu_chi tc WHERE tc.id_bang_luong = sample.id_bang_luong);
+DELETE bl
+FROM dbo.bang_luong AS bl
+JOIN dbo.nhan_vien AS nv ON nv.id_nhan_vien = bl.id_nhan_vien
+WHERE bl.thoi_gian_nhan = CAST('2026-10-25' AS DATE)
+  AND bl.trang_thai = N'Đã xác nhận'
+  AND NOT EXISTS (SELECT 1 FROM dbo.bang_thu_chi AS tc WHERE tc.id_bang_luong = bl.id_bang_luong);
 
 -- Bảng lương chỉ được tạo khi quản lý hoặc admin nhập theo tháng trong ứng dụng.
 

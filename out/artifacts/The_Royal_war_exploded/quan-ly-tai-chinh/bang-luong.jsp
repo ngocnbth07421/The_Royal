@@ -31,6 +31,23 @@
         </div>
     </div>
 
+    <div class="card shadow-sm mb-4">
+        <div class="card-header fw-bold"><i class="fa-solid fa-plus me-2 text-success"></i>Nhập lương theo tháng</div>
+        <div class="card-body">
+            <form method="post" action="${pageContext.request.contextPath}/quan-ly-tai-chinh/bang-luong" class="row g-3 align-items-end" id="payrollEntryForm">
+                <input type="hidden" name="action" value="ghiNhanBangLuong">
+                <div class="col-xl-3 col-md-6"><label class="form-label" for="thangLuong">Tháng lương</label><input class="form-control" type="month" id="thangLuong" name="thangLuong" min="2026-01" max="${thangHienTai}" value="${thangHienTai}" required></div>
+                <div class="col-xl-3 col-md-6"><label class="form-label" for="nhanVienLuong">Nhân viên</label><select class="form-select" id="nhanVienLuong" name="idNhanVien" required><option value="">Chọn nhân viên</option><c:forEach items="${danhSachNhanVien}" var="nv"><option value="${nv.idNhanVien}" data-base="${nv.luongCoBan}" data-allowance="${nv.phuCap}" data-deduction="${nv.khauTru}"><c:out value="${nv.maNhanVien}"/> · <c:out value="${nv.hoTen}"/></option></c:forEach></select></div>
+                <div class="col-xl-2 col-md-4"><label class="form-label" for="luongCoBan">Lương cơ bản (₫)</label><input class="form-control" type="text" inputmode="numeric" id="luongCoBan" name="luongCoBan" data-payroll-amount required placeholder="Nhập lương"></div>
+                <div class="col-xl-1 col-md-4"><label class="form-label" for="phuCap">Phụ cấp (₫)</label><input class="form-control" type="text" inputmode="numeric" id="phuCap" name="phuCap" data-payroll-amount value="0"></div>
+                <div class="col-xl-1 col-md-4"><label class="form-label" for="khauTru">Khấu trừ (₫)</label><input class="form-control" type="text" inputmode="numeric" id="khauTru" name="khauTru" data-payroll-amount value="0"></div>
+                <div class="col-xl-2 col-md-6"><label class="form-label" for="trangThaiLuong">Trạng thái</label><select class="form-select" id="trangThaiLuong" name="trangThaiLuong" required><option value="Chờ cập nhật">Chờ cập nhật</option><option value="Đã xác nhận">Đã xác nhận</option></select></div>
+                <div class="col-12 d-flex justify-content-end"><button class="btn btn-success" type="submit"><i class="fa-solid fa-floppy-disk me-1"></i>Lưu bảng lương</button></div>
+                <div class="col-12"><small class="text-muted">Mỗi nhân viên có một bảng lương trong tháng; lưu lại sẽ cập nhật bản ghi của tháng đó. Lương chỉ được tính vào chi phí sau khi xác nhận.</small></div>
+            </form>
+        </div>
+    </div>
+
     <div class="card shadow-sm">
         <div class="card-header fw-bold d-flex justify-content-between align-items-center flex-wrap gap-2"><span><i class="fa-solid fa-users me-2"></i>Bảng lương · <c:out value="${kyBaoCaoLabel}"/></span><span class="badge bg-light text-dark"><c:out value="${empty bangLuongThang ? 0 : bangLuongThang.size()}"/> nhân viên</span></div>
         <div class="table-responsive">
@@ -58,6 +75,27 @@
     });
     period.addEventListener('change', update);
     update();
+})();
+(() => {
+    const employee = document.getElementById('nhanVienLuong');
+    const form = document.getElementById('payrollEntryForm');
+    const amounts = [...document.querySelectorAll('[data-payroll-amount]')];
+    const digitsOnly = value => value.replace(/\D/g, '');
+    const format = value => value.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    if (!form) return;
+    employee?.addEventListener('change', () => {
+        const option = employee.selectedOptions[0];
+        if (!option || !option.value) return;
+        document.getElementById('luongCoBan').value = format(digitsOnly(option.dataset.base || ''));
+        document.getElementById('phuCap').value = format(digitsOnly(option.dataset.allowance || '0')) || '0';
+        document.getElementById('khauTru').value = format(digitsOnly(option.dataset.deduction || '0')) || '0';
+    });
+    amounts.forEach(input => {
+        input.addEventListener('focus', () => { input.value = digitsOnly(input.value); });
+        input.addEventListener('input', () => { input.value = digitsOnly(input.value); });
+        input.addEventListener('blur', () => { input.value = format(digitsOnly(input.value)); });
+    });
+    form.addEventListener('submit', () => amounts.forEach(input => { input.value = digitsOnly(input.value); }));
 })();
 </script>
 <%@ include file="/layout/footer.jspf" %>

@@ -31,6 +31,13 @@ public class HibernateLifecycleListener implements ServletContextListener {
 
     @Override
     public void contextInitialized(ServletContextEvent event) {
+        try {
+            int removedPayrollSamples = new QuanLyTaiChinhRepository().xoaLuongMauCu();
+            if (removedPayrollSamples > 0)
+                event.getServletContext().log("Removed " + removedPayrollSamples + " legacy demo payroll records.");
+        } catch (RuntimeException e) {
+            event.getServletContext().log("Could not remove legacy demo payroll records", e);
+        }
         bookingLifecycle = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread thread = new Thread(r, "the-royal-booking-lifecycle");
             thread.setDaemon(true);

@@ -101,7 +101,9 @@
     if (modal && timeInput) modal.addEventListener('show.bs.modal', () => {
         const now = new Date();
         const pad = value => String(value).padStart(2, '0');
-        timeInput.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        // Avoid JavaScript template interpolation here: JSP also treats ${...} as EL.
+        timeInput.value = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate())
+            + 'T' + pad(now.getHours()) + ':' + pad(now.getMinutes());
     });
     const input = document.getElementById('giaoDichAmount');
     const form = document.getElementById('taoThuChiForm');

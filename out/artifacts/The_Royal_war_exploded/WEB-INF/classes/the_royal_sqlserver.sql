@@ -1462,22 +1462,15 @@ FROM (VALUES
 -- LOP dat_phong, chi tiet, khach luu tru, nhiem vu don phong, doi phong, dich vu va thanh toan khong seed du lieu mau. 
 -- Chi tao cac ban ghi nay tu nghiep vu thuc te trong ung dung.
 
--- LOP 7: bang_luong (10) — luong thang 10/2026 cho tat ca nhan vien
--- ---------------------------------------------------------------------
-INSERT INTO bang_luong(id_nhan_vien, thoi_gian_nhan,
-                       luong_co_ban, phu_cap, khau_tru, luong_tong, trang_thai)
-SELECT nv.id_nhan_vien,
-       CAST('2026-10-25' AS DATE),
-       nv.luong_co_ban, nv.phu_cap, nv.khau_tru,
-       nv.luong_co_ban + nv.phu_cap - nv.khau_tru,
-       N'Đã xác nhận'
-FROM nhan_vien nv
-WHERE NOT EXISTS (
-    SELECT 1 FROM dbo.bang_luong existing
-    WHERE existing.id_nhan_vien = nv.id_nhan_vien
-      AND existing.thoi_gian_nhan = CAST('2026-10-25' AS DATE)
-)
-ORDER BY nv.id_nhan_vien;
+-- Remove only the legacy demo payroll rows created by older versions of this seed.
+DELETE bl
+FROM dbo.bang_luong AS bl
+JOIN dbo.nhan_vien AS nv ON nv.id_nhan_vien = bl.id_nhan_vien
+WHERE bl.thoi_gian_nhan = CAST('2026-10-25' AS DATE)
+  AND bl.trang_thai = N'Đã xác nhận'
+  AND NOT EXISTS (SELECT 1 FROM dbo.bang_thu_chi AS tc WHERE tc.id_bang_luong = bl.id_bang_luong);
+
+-- Bảng lương chỉ được tạo khi quản lý hoặc admin nhập theo tháng trong ứng dụng.
 
 UPDATE dbo.bang_luong
 SET luong_tong = luong_co_ban + phu_cap - khau_tru

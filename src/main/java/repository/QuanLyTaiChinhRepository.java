@@ -282,6 +282,40 @@ public class QuanLyTaiChinhRepository {
         }
     }
 
+    /** Removes only unlinked payroll demo rows from the legacy seed date. */
+    public int xoaLuongMauCu() {
+        LocalDate legacySeedDate = LocalDate.of(2026, 10, 25);
+        try (Session s = HibernateConfig.getFACTORY().openSession()) {
+            Transaction tx = s.beginTransaction();
+            try {
+                List<Long> ids = s.createQuery("""
+                                select b.idBangLuong from BangLuong b
+                                where b.thoiGianNhan = :seedDate and b.trangThai in ('Đã xác nhận', 'DA_XAC_NHAN')
+                                """, Long.class)
+                        .setParameter("seedDate", legacySeedDate).list();
+                int deleted = 0;
+                for (Long id : ids) {
+                    Long cashbookLinks = s.createQuery("""
+                                    select count(tc.idThuChi) from BangThuChi tc
+                                    where tc.bangLuong.idBangLuong = :payrollId
+                                    """, Long.class).setParameter("payrollId", id).getSingleResult();
+                    if (cashbookLinks == 0) {
+                        entity.BangLuong demo = s.find(entity.BangLuong.class, id);
+                        if (demo != null) {
+                            s.remove(demo);
+                            deleted++;
+                        }
+                    }
+                }
+                tx.commit();
+                return deleted;
+            } catch (RuntimeException e) {
+                if (tx.isActive()) tx.rollback();
+                throw e;
+            }
+        }
+    }
+
     /** Creates or updates one employee's payroll record for a selected month. */
     public boolean ghiNhanBangLuong(Long employeeId, YearMonth month, BigDecimal base, BigDecimal allowance,
                                     BigDecimal deduction, String status) {
