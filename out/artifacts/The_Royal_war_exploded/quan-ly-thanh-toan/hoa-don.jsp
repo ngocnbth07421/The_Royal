@@ -22,6 +22,28 @@
 <c:forEach var="payment" items="${dsThanhToan}"><tr><td><c:out value="${payment.phuongThucThanhToan}"/></td><td class="num"><fmt:formatNumber value="${payment.tienThanhToan}" groupingUsed="true"/> ₫</td><td><c:out value="${fn:replace(fn:substring(payment.thoiGianThanhToan, 0, 16), 'T', ' ')}"/></td><td><c:out value="${payment.trangThai}"/></td></tr></c:forEach>
 <c:if test="${empty dsThanhToan}"><tr><td colspan="4" class="muted">Chưa có giao dịch thanh toán.</td></tr></c:if>
 </tbody></table></main>
-<div class="actions"><c:if test="${laNhanVien and hoaDon.conPhaiTra gt 0}"><form class="payment-entry screen-only" method="post" action="${pageContext.request.contextPath}/hoa-don"><input type="hidden" name="action" value="ghiNhanThanhToan"><input type="hidden" name="idDatPhong" value="${datPhong.id}"><label>Phương thức<select name="phuongThuc"><option>Tiền mặt</option><option>Chuyển khoản</option></select></label><label>Số tiền<input name="soTien" type="number" min="1000" step="1000" value="${hoaDon.conPhaiTra}" required></label><button type="submit" onclick="return confirm('Xác nhận đã nhận khoản thanh toán này?')">Ghi nhận thanh toán</button></form></c:if><a href="${pageContext.request.contextPath}/dat-phong?action=chiTiet&amp;id=${datPhong.id}">Quay lại đơn</a><button type="button" onclick="window.print()">In / lưu PDF</button></div>
+<div class="actions"><c:if test="${laNhanVien and hoaDon.conPhaiTra gt 0}"><form class="payment-entry screen-only" method="post" action="${pageContext.request.contextPath}/hoa-don" data-payment-due="${hoaDon.conPhaiTra}"><input type="hidden" name="action" value="ghiNhanThanhToan"><input type="hidden" name="idDatPhong" value="${datPhong.id}"><label>Phương thức<select name="phuongThuc" data-payment-method><option>Tiền mặt</option><option>Chuyển khoản</option></select></label><label>Số tiền<input name="soTien" type="number" min="1000" step="1000" value="${hoaDon.conPhaiTra}" data-payment-amount required></label><button type="submit" onclick="return confirm('Xác nhận đã nhận khoản thanh toán này?')">Ghi nhận thanh toán</button></form></c:if><a href="${pageContext.request.contextPath}/dat-phong?action=chiTiet&amp;id=${datPhong.id}">Quay lại đơn</a><button type="button" onclick="window.print()">In / lưu PDF</button></div>
+<script>
+(() => {
+    const form = document.querySelector('[data-payment-due]');
+    if (!form) return;
+    const method = form.querySelector('[data-payment-method]');
+    const amount = form.querySelector('[data-payment-amount]');
+    const due = Number(form.dataset.paymentDue);
+    const roundUp = value => Math.ceil(value / 1000) * 1000;
+    const useMethod = () => {
+        const cash = method.value === 'Tiền mặt';
+        amount.min = cash ? '1000' : '1';
+        amount.step = cash ? '1000' : '1';
+        amount.value = cash ? roundUp(due) : due;
+    };
+    method.addEventListener('change', useMethod);
+    amount.addEventListener('blur', () => {
+        if (method.value === 'Tiền mặt' && Number(amount.value) > 0)
+            amount.value = roundUp(Number(amount.value));
+    });
+    useMethod();
+})();
+</script>
 <div class="pdf-hint">Để lưu PDF: chọn “In / lưu PDF”, sau đó chọn “Lưu dưới dạng PDF” trong hộp thoại in.</div>
 </body></html>

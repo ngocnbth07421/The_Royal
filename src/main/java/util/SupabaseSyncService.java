@@ -193,6 +193,25 @@ public final class SupabaseSyncService {
                 }
             }
         }
+        makeUnmappedColumnsNullable(target, table);
+    }
+
+    /** Make the removed room-detail link optional on installations with the old mirror schema. */
+    private static void makeUnmappedColumnsNullable(Connection target, TablePlan table) throws SQLException {
+        String legacyColumn = "id_dat_phong_chi_tiet";
+        if (!"su_dung_dich_vu".equalsIgnoreCase(table.name)
+                || table.columns.stream().anyMatch(column -> legacyColumn.equalsIgnoreCase(column.name))) return;
+        DatabaseMetaData metadata = target.getMetaData();
+        try (ResultSet columns = metadata.getColumns(target.getCatalog(), "public", table.name, legacyColumn)) {
+            while (columns.next()) {
+                String name = columns.getString("COLUMN_NAME");
+                if (columns.getInt("NULLABLE") != DatabaseMetaData.columnNoNulls) continue;
+                try (Statement statement = target.createStatement()) {
+                    statement.execute("ALTER TABLE public." + quotePg(table.name) + " ALTER COLUMN "
+                            + quotePg(name) + " DROP NOT NULL");
+                }
+            }
+        }
     }
 
     private static long copyTable(Connection source, Connection target, TablePlan table) throws SQLException {
@@ -259,7 +278,7 @@ public final class SupabaseSyncService {
     }
 
     private static void saveFailure(Exception error) {
-        if (!SupabaseDataSource.isConfigured()) return;
+        if (!SupabaseDataSource.isConfigured() || isConnectionUnavailable(error)) return;
         try (Connection target = SupabaseDataSource.getDataSource().getConnection()) {
             target.setAutoCommit(false);
             ensureStatusTable(target);
@@ -276,6 +295,23 @@ public final class SupabaseSyncService {
         } catch (Exception statusError) {
             System.err.println("[Supabase sync] Không ghi được trạng thái đồng bộ: " + safeErrorSummary(statusError));
         }
+    }
+
+    private static boolean isConnectionUnavailable(Throwable error) {
+        Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (Throwable current = error; current != null && seen.add(current); current = current.getCause()) {
+            if (current instanceof SQLTransientConnectionException) return true;
+            if (current instanceof SQLException sql) {
+                String state = sql.getSQLState();
+                if (state != null && state.startsWith("08")) return true;
+                for (SQLException next = sql.getNextException(); next != null && seen.add(next); next = next.getNextException()) {
+                    if (next instanceof SQLTransientConnectionException) return true;
+                    String nextState = next.getSQLState();
+                    if (nextState != null && nextState.startsWith("08")) return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static String quotePg(String identifier) { return "\"" + identifier.replace("\"", "\"\"") + "\""; }

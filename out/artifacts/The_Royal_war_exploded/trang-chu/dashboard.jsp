@@ -141,7 +141,7 @@
             <div class="dashboard-stat-head"><span class="dashboard-stat-icon"><i class='bx bx-credit-card'></i></span><h2 class="dashboard-stat-title">Thẻ thành viên</h2></div>
             <p class="dashboard-stat-value"><fmt:formatNumber value="${memberBalance}" groupingUsed="true"/> ₫</p>
             <div class="dashboard-stat-caption"><fmt:formatNumber value="${activeMemberCards}" groupingUsed="true"/> thẻ đang hoạt động · số dư hiện tại</div>
-            <p class="dashboard-stat-note">Cơ sở dữ liệu chưa có bảng lưu lịch sử nạp tiền, nên đây là số dư đang còn trên thẻ, không phải tổng tiền đã nạp.</p>
+            <p class="dashboard-stat-note">Tổng số dư hiện tại của các thẻ đang hoạt động.</p>
         </article>
 
         <article class="dashboard-stat">

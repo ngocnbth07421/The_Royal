@@ -1567,3 +1567,38 @@ SELECT bang, so_dong FROM (
                               UNION ALL SELECT 'bang_luong',          COUNT(*) FROM bang_luong
                               UNION ALL SELECT 'bang_thu_chi',        COUNT(*) FROM bang_thu_chi
                           ) t ORDER BY bang;
+
+-- DỌN HAI GIAO DỊCH MẪU SAI NGÀY ĐÃ ĐƯỢC XÁC ĐỊNH TỪ SỔ THU CHI.
+-- Chỉ xóa nếu đúng cả mã, danh mục, số tiền, ngày giờ, loại giao dịch và ghi chú.
+-- Giao dịch khác không bị ảnh hưởng; an toàn khi chạy lại.
+BEGIN TRANSACTION;
+DECLARE @wrongFinanceRows INT;
+SELECT @wrongFinanceRows = COUNT(*)
+FROM dbo.bang_thu_chi tc
+JOIN dbo.danh_muc_chi dm ON dm.id_danh_muc = tc.id_danh_muc
+WHERE ((tc.id_thu_chi = 11 AND dm.ten_danh_muc = N'Tiền điện')
+    OR (tc.id_thu_chi = 12 AND dm.ten_danh_muc = N'Chi phí khác'))
+  AND tc.doanh_thu = 1000
+  AND tc.thoi_gian >= '2026-12-31T23:59:00'
+  AND tc.thoi_gian <  '2027-01-01T00:00:00'
+  AND tc.loai_giao_dich = 'CHI'
+  AND tc.id_bang_luong IS NULL
+  AND tc.ghi_chu = N'sửa máy điện';
+
+IF @wrongFinanceRows = 2
+BEGIN
+    DELETE tc
+    FROM dbo.bang_thu_chi tc
+    JOIN dbo.danh_muc_chi dm ON dm.id_danh_muc = tc.id_danh_muc
+    WHERE ((tc.id_thu_chi = 11 AND dm.ten_danh_muc = N'Tiền điện')
+        OR (tc.id_thu_chi = 12 AND dm.ten_danh_muc = N'Chi phí khác'))
+      AND tc.doanh_thu = 1000
+      AND tc.thoi_gian >= '2026-12-31T23:59:00'
+      AND tc.thoi_gian <  '2027-01-01T00:00:00'
+      AND tc.loai_giao_dich = 'CHI'
+      AND tc.id_bang_luong IS NULL
+      AND tc.ghi_chu = N'sửa máy điện';
+END
+ELSE
+    PRINT N'Không xóa dữ liệu: không tìm thấy đủ đúng hai giao dịch mẫu cần dọn.';
+COMMIT TRANSACTION;

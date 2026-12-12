@@ -98,6 +98,46 @@
 .coupon-editor-form .form-control,.coupon-editor-form .form-select { min-height:48px; border-color:#d6e0da; border-radius:10px; font:400 14px 'DM Sans',sans-serif; }
 .coupon-editor-form .input-group .form-control { border-radius:10px 0 0 10px; }
 .coupon-editor-form .input-group-text { border-color:#d6e0da; }
+.ledger-page { max-width: 1500px; margin-inline: auto; padding-inline: 20px; }
+.ledger-heading { padding: 8px 2px 2px; }
+.ledger-eyebrow { color: var(--color-primary-dark); font-size: 11px; font-weight: 800; letter-spacing: .16em; }
+.ledger-heading h2 { margin: 4px 0; color: var(--color-dark); font: 600 28px 'Playfair Display', Georgia, serif; }
+.ledger-heading h2 i { color: var(--color-primary); font-size: 22px; }
+.ledger-heading p { margin: 0; color: var(--text-muted); font-size: 13px; }
+.ledger-heading .btn { min-height: 42px; padding: 9px 15px; }
+.ledger-card { border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm); }
+.ledger-card-header { min-height: 58px; padding: 13px 20px; color: var(--color-dark); background: #fff; border-bottom: 1px solid var(--border-color); }
+.ledger-card-header .btn { min-height: 40px; padding: 9px 14px; border-radius: 9px; font-weight: 700; }
+.ledger-card-header .btn-warning { border-color: #ead8bd; background: #f3e7d4; color: #25303a; }
+.ledger-card-header .btn-warning:hover { border-color: #d8c19d; background: #ead8bd; color: #25303a; }
+.ledger-card-header .btn-success { border-color: var(--color-primary); background: var(--color-primary); }
+.ledger-card-header .btn-success:hover { border-color: var(--color-primary-dark); background: var(--color-primary-dark); }
+.ledger-page .form-control.is-invalid { border-color: #dc3545; }
+.ledger-page .invalid-feedback { margin-top: 5px; }
+.ledger-count { color: var(--color-primary-dark); background: #eaf2ed; font-size: 11px; font-weight: 700; }
+.ledger-filter-body { padding: 20px; }
+.ledger-table-wrap { padding: 0 18px; }
+.ledger-table-wrap .table { border: 1px solid var(--border-color); }
+.ledger-table-wrap .table thead th { padding: 13px 14px; border-color: #39414b; background: var(--color-dark); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .04em; white-space: nowrap; }
+.ledger-table-wrap .table tbody td { padding: 13px 14px; border-color: #e5eae7; color: var(--text-main); font-size: 13px; }
+.ledger-table-wrap .table tbody tr:nth-child(even) { background: #f7f9f8; }
+.ledger-badge-income { color: #216c4e; background: #e7f3eb; }
+.ledger-badge-expense { color: #a8444d; background: #fbeaec; }
+.ledger-note { min-width: 180px; max-width: 380px; overflow-wrap: anywhere; }
+.ledger-pagination { margin-top: 0; padding: 13px 20px; background: #fff; border-top: 1px solid var(--border-color); }
+.ledger-pagination .page-link { min-width: 36px; margin-left: 4px; border: 1px solid #d6e0da; border-radius: 8px !important; color: var(--color-primary-dark); text-align: center; }
+.ledger-pagination .page-item.active .page-link { border-color: var(--color-primary-dark); background: var(--color-primary-dark); color: #fff; }
+.ledger-pagination .page-item.disabled .page-link { color: #9ba59f; background: #f7f9f8; }
+@media (max-width: 767.98px) {
+    .ledger-page { padding-inline: 12px; }
+    .ledger-heading { align-items: flex-start !important; }
+    .ledger-heading > .btn { width: 100%; }
+    .ledger-card-header { align-items: flex-start !important; }
+    .ledger-card-header > .d-flex { width: 100%; }
+    .ledger-card-header .btn { flex: 1 1 auto; }
+    .ledger-filter-body { padding: 14px; }
+    .ledger-table-wrap { padding-inline: 12px; }
+}
 .coupon-editor-form .form-text { margin-top:7px; color:#78847e; font-size:12px; }
 .coupon-condition-option { display:flex; align-items:center; gap:10px; width:100%; min-height:52px; margin:0; padding:12px 14px; border:1px solid #dce8df; border-radius:10px; background:#f8faf8; color:#537b61; font-size:13px; cursor:pointer; transition:border-color .15s,background .15s,box-shadow .15s; }
 .coupon-condition-option:hover { border-color:#9ebba9; }

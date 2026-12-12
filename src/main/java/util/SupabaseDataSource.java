@@ -60,7 +60,8 @@ public final class SupabaseDataSource {
         config.setJdbcUrl(jdbcUrl);
         config.setUsername(username);
         config.setPassword(password);
-        config.setMaximumPoolSize(5);
+        // The scheduled snapshot sync is single-threaded and uses one target connection.
+        config.setMaximumPoolSize(1);
         config.setMinimumIdle(0);
         config.setConnectionTimeout(15_000);
         config.setIdleTimeout(300_000);

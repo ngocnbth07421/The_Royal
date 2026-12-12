@@ -76,8 +76,9 @@ public class HoaDonServlet extends HttpServlet {
                 BigDecimal amount;
                 try { amount = new BigDecimal(rawAmount); }
                 catch (RuntimeException e) { throw new NghiepVuException("Số tiền thanh toán không hợp lệ."); }
-                payments.taoGiaoDichThanhToan(id, null, method, amount, "Thành công");
-                FlashMessage.thanhCong(req, "Đã ghi nhận thanh toán " + amount.toPlainString() + " ₫ bằng " + method + ".");
+                BigDecimal received = payments.taoGiaoDichThanhToan(id, null, method, amount, "Thành công");
+                String roundingNote = received.compareTo(amount) > 0 ? " (đã làm tròn lên 1.000 đ)" : "";
+                FlashMessage.thanhCong(req, "Đã ghi nhận thanh toán " + received.toPlainString() + " ₫ bằng " + method + roundingNote + ".");
             }
         } catch (NghiepVuException e) {
             FlashMessage.loi(req, e.getMessage());

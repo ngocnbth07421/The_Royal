@@ -2,4 +2,4 @@
 VNPAY_HASH_SECRET=FWFCDEKHAVPCBCIUCCIDGVOCVGIHYHUC
 VNPAY_TMN_CODE=TW7OE0GK
 VNPAY_PAYMENT_URL=https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html
-VNPAY_RETURN_URL=https://app.theroyal.website/vnpay/return
+VNPAY_RETURN_URL=https://theroyal.website/vnpay/return

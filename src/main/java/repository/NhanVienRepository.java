@@ -6,6 +6,7 @@ import entity.NguoiDung;
 import entity.VaiTro;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
+import org.hibernate.LockMode;
 import org.hibernate.query.Query;
 import util.HibernateConfig;
 
@@ -198,38 +199,33 @@ public class NhanVienRepository {
         }
     }
 
-    public void delete(Long id) {
-        deleteWithAccount(id);
-    }
-
-    public void deleteWithAccount(Long id) {
+    public String toggleStatus(Long id) {
+        if (id == null) throw new NghiepVuException("Thiếu mã nhân viên.");
         Transaction tx = null;
         try (Session session = getSession()) {
             tx = session.beginTransaction();
             NhanVien employee = session.createQuery(
                             "SELECT nv FROM NhanVien nv LEFT JOIN FETCH nv.nguoiDung WHERE nv.idNhanVien = :id",
                             NhanVien.class)
-                    .setParameter("id", id).uniqueResult();
-            if (employee != null) {
-                NguoiDung account = employee.getNguoiDung();
-                session.remove(employee);
-                // Keep the login row until it is proven to be an orphan. It may also
-                // be referenced by a customer profile or another employee record.
-                session.flush();
-                if (account != null) {
-                    Long employeeRefs = session.createQuery(
-                                    "select count(nv.idNhanVien) from NhanVien nv where nv.nguoiDung.idNguoiDung=:id", Long.class)
-                            .setParameter("id", account.getIdNguoiDung()).getSingleResult();
-                    Long customerRefs = session.createQuery(
-                                    "select count(k.id) from KhachHang k where k.nguoiDung.idNguoiDung=:id", Long.class)
-                            .setParameter("id", account.getIdNguoiDung()).getSingleResult();
-                    if (employeeRefs == 0 && customerRefs == 0) session.remove(account);
-                }
-            }
+                    .setParameter("id", id)
+                    .setLockMode("nv", LockMode.PESSIMISTIC_WRITE)
+                    .uniqueResult();
+            if (employee == null) throw new NghiepVuException("Không tìm thấy nhân viên.");
+            String current = employee.getTrangThai();
+            boolean active = current != null && ("Hoạt động".equalsIgnoreCase(current.trim())
+                    || "HOAT_DONG".equalsIgnoreCase(current.trim()));
+            String next = active ? "Bị khóa" : "Hoạt động";
+            employee.setTrangThai(next);
+            if (employee.getNguoiDung() != null) employee.getNguoiDung().setTrangThai(next);
             tx.commit();
+            return next;
         } catch (RuntimeException e) {
-            if (tx != null && tx.isActive()) tx.rollback();
-            throw e;
+            if (tx != null && tx.isActive()) {
+                try { tx.rollback(); }
+                catch (RuntimeException rollbackError) { e.addSuppressed(rollbackError); }
+            }
+            if (e instanceof NghiepVuException business) throw business;
+            throw new NghiepVuException("Không thể đổi trạng thái nhân viên. Vui lòng thử lại.", e);
         }
     }
 

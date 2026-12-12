@@ -13,11 +13,13 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 public class QuanLyTaiChinhRepository {
+    private static final ZoneId HOTEL_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final String DANH_MUC_DOANH_THU = "Doanh thu khác";
     private static final String DANH_MUC_LUONG = "Lương nhân viên";
 
@@ -81,8 +83,9 @@ public class QuanLyTaiChinhRepository {
     }
 
     private String buildTransactionWhere(LocalDateTime start, LocalDateTime endExclusive, String keyword, String type, Long categoryId) {
-        StringBuilder hql = new StringBuilder(" where b.danhMucChi.tenDanhMuc <> :salary and b.thoiGian >= :start and b.thoiGian < :end");
-        if (keyword != null && !keyword.isBlank()) hql.append(" and (lower(coalesce(b.ghiChu, '')) like :keyword or lower(b.danhMucChi.tenDanhMuc) like :keyword").append(isLong(keyword) ? " or b.idThuChi = :id" : "").append(")");
+        StringBuilder hql = new StringBuilder(" where b.danhMucChi.tenDanhMuc <> :salary and b.thoiGian >= :start");
+        if (endExclusive != null) hql.append(" and b.thoiGian < :end");
+        if (keyword != null && !keyword.isBlank()) hql.append(" and (lower(b.danhMucChi.tenDanhMuc) like :keyword").append(isLong(keyword) ? " or b.idThuChi = :id" : "").append(")");
         if (type != null && !type.isBlank()) hql.append(" and b.loaiGiaoDich = :type");
         if (categoryId != null) hql.append(" and b.danhMucChi.idDanhMuc = :categoryId");
         return hql.toString();
@@ -99,7 +102,8 @@ public class QuanLyTaiChinhRepository {
 
     private void bindTransactionFilters(org.hibernate.query.Query<?> query, LocalDateTime start, LocalDateTime endExclusive,
                                         String keyword, String type, Long categoryId) {
-        query.setParameter("salary", DANH_MUC_LUONG).setParameter("start", start).setParameter("end", endExclusive);
+        query.setParameter("salary", DANH_MUC_LUONG).setParameter("start", start);
+        if (endExclusive != null) query.setParameter("end", endExclusive);
         if (keyword != null && !keyword.isBlank()) {
             query.setParameter("keyword", "%" + keyword.trim().toLowerCase(java.util.Locale.ROOT) + "%");
             if (isLong(keyword)) query.setParameter("id", Long.valueOf(keyword.trim()));
@@ -213,6 +217,18 @@ public class QuanLyTaiChinhRepository {
         }
     }
 
+    /** Manually entered income, excluding the system's month-close revenue summaries. */
+    public BigDecimal layThuNhapThuCong(LocalDateTime start, LocalDateTime endExclusive) {
+        try (Session s = HibernateConfig.getFACTORY().openSession()) {
+            return s.createQuery("""
+                            select coalesce(sum(b.doanhThu), 0) from BangThuChi b
+                            where b.loaiGiaoDich = 'THU' and b.thoiGian >= :start and b.thoiGian < :end
+                              and b.ghiChu not like 'Tổng kết doanh thu tháng %'
+                            """, BigDecimal.class)
+                    .setParameter("start", start).setParameter("end", endExclusive).getSingleResult();
+        }
+    }
+
     public BigDecimal layChiPhiThuCongThang(YearMonth month) {
         LocalDateTime start = month.atDay(1).atStartOfDay();
         LocalDateTime end = month.plusMonths(1).atDay(1).atStartOfDay();
@@ -320,7 +336,7 @@ public class QuanLyTaiChinhRepository {
     public boolean ghiNhanBangLuong(Long employeeId, YearMonth month, BigDecimal base, BigDecimal allowance,
                                     BigDecimal deduction, String status) {
         if (employeeId == null) throw new NghiepVuException("Vui lòng chọn nhân viên.");
-        if (month == null || month.isAfter(YearMonth.now()))
+        if (month == null || month.isAfter(YearMonth.now(HOTEL_ZONE)))
             throw new NghiepVuException("Tháng lương không hợp lệ hoặc đang ở tương lai.");
         if (base == null || base.signum() <= 0 || allowance == null || allowance.signum() < 0
                 || deduction == null || deduction.signum() < 0 || base.add(allowance).compareTo(deduction) < 0)
@@ -377,7 +393,7 @@ public class QuanLyTaiChinhRepository {
         }
         if (firstPayment == null) return 0;
         YearMonth month = YearMonth.from(firstPayment);
-        YearMonth lastClosed = YearMonth.now().minusMonths(1);
+        YearMonth lastClosed = YearMonth.now(HOTEL_ZONE).minusMonths(1);
         int created = 0;
         while (!month.isAfter(lastClosed)) {
             if (tongKetDoanhThuThang(month)) created++;
@@ -441,12 +457,10 @@ public class QuanLyTaiChinhRepository {
 
     public boolean ghiNhanChiPhi(Long categoryId, YearMonth month, BigDecimal amount, String note) {
         if (categoryId == null) throw new NghiepVuException("Vui lòng chọn danh mục thu chi.");
-        if (month == null || month.isAfter(YearMonth.now()))
+        if (month == null || month.isAfter(YearMonth.now(HOTEL_ZONE)))
             throw new NghiepVuException("Tháng chi phí không hợp lệ hoặc đang ở tương lai.");
         if (amount == null || amount.signum() <= 0 || amount.scale() > 0)
             throw new NghiepVuException("Số tiền phải là số nguyên dương.");
-        if (note == null || note.isBlank() || note.trim().length() > 255)
-            throw new NghiepVuException("Nhập nội dung thu chi (tối đa 255 ký tự).");
 
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             Transaction tx = s.beginTransaction();
@@ -473,7 +487,7 @@ public class QuanLyTaiChinhRepository {
                             .setMaxResults(1).uniqueResult();
                     if (existing != null) {
                         existing.setDoanhThu(amount);
-                        existing.setGhiChu(note.trim());
+                        existing.setGhiChu("");
                         existing.setThoiGian(month.atEndOfMonth().atTime(LocalTime.of(23, 59, 59)));
                         tx.commit();
                         return true;
@@ -484,7 +498,7 @@ public class QuanLyTaiChinhRepository {
                 record.setThoiGian(month.atEndOfMonth().atTime(LocalTime.of(23, 59, 59)));
                 record.setDoanhThu(amount);
                 record.setLoaiGiaoDich("CHI");
-                record.setGhiChu(note.trim());
+                record.setGhiChu("");
                 s.persist(record);
                 tx.commit();
                 return false;
@@ -498,12 +512,10 @@ public class QuanLyTaiChinhRepository {
     public void taoGiaoDichThuChi(Long categoryId, String type, LocalDateTime time, BigDecimal amount, String note) {
         if (categoryId == null) throw new NghiepVuException("Vui lòng chọn danh mục.");
         if (!"THU".equals(type) && !"CHI".equals(type)) throw new NghiepVuException("Loại thu chi không hợp lệ.");
-        if (time == null || time.isAfter(LocalDateTime.now())) throw new NghiepVuException("Thời gian giao dịch không hợp lệ hoặc đang ở tương lai.");
+        if (time == null || time.isAfter(LocalDateTime.now(HOTEL_ZONE))) throw new NghiepVuException("Thời gian giao dịch không hợp lệ hoặc đang ở tương lai.");
         if (amount == null || amount.compareTo(BigDecimal.valueOf(1000)) < 0 || amount.scale() > 0
                 || amount.remainder(BigDecimal.valueOf(1000)).signum() != 0)
             throw new NghiepVuException("Số tiền phải từ 1.000 đ và theo bội số 1.000 đ.");
-        if (note == null || note.isBlank() || note.trim().length() > 255)
-            throw new NghiepVuException("Bắt buộc nhập nội dung thu chi (tối đa 255 ký tự).");
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             Transaction tx = s.beginTransaction();
             try {
@@ -516,7 +528,7 @@ public class QuanLyTaiChinhRepository {
                 record.setThoiGian(time);
                 record.setDoanhThu(amount);
                 record.setLoaiGiaoDich(type);
-                record.setGhiChu(note.trim());
+                record.setGhiChu("");
                 s.persist(record);
                 tx.commit();
             } catch (RuntimeException e) {

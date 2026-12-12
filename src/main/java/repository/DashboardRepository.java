@@ -12,6 +12,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.text.Normalizer;
+import java.util.Locale;
 
 /** Read-only aggregates for the administrator dashboard. */
 public class DashboardRepository {
@@ -167,16 +169,33 @@ public class DashboardRepository {
                     "select count(tt.id) from ThanhToan tt where tt.datPhong is not null and tt.trangThai in ('Thành công', 'THANH_CONG')"));
             stats.put("revenueCollected", sum(session,
                     "select sum(tt.tienThanhToan) from ThanhToan tt where tt.datPhong is not null and tt.trangThai in ('Thành công', 'THANH_CONG')"));
-            stats.put("activeMemberCards", count(session,
-                    "select count(t.id) from TheThanhVien t where t.trangThai in ('Hoạt động', 'HOAT_DONG')"));
-            stats.put("memberBalance", sum(session,
-                    "select sum(t.soDu) from TheThanhVien t where t.trangThai in ('Hoạt động', 'HOAT_DONG')"));
+            long activeCards = 0;
+            BigDecimal activeBalance = BigDecimal.ZERO;
+            List<Object[]> cardStatuses = session.createQuery("""
+                    select t.trangThai, count(t.id), sum(t.soDu)
+                    from TheThanhVien t group by t.trangThai
+                    """, Object[].class).getResultList();
+            for (Object[] row : cardStatuses) {
+                if (!isActiveCardStatus(row[0] == null ? null : row[0].toString())) continue;
+                activeCards += ((Number) row[1]).longValue();
+                if (row[2] != null) activeBalance = activeBalance.add((BigDecimal) row[2]);
+            }
+            stats.put("activeMemberCards", activeCards);
+            stats.put("memberBalance", activeBalance);
             stats.put("roomStatusCounts", groupedCounts(session,
                     "select p.trangThai, count(p.id) from Phong p group by p.trangThai"));
             stats.put("bookingStatusCounts", groupedCounts(session,
                     "select c.trangThai, count(distinct c.datPhong.id) from DatPhongChiTiet c group by c.trangThai"));
             return stats;
         }
+    }
+
+    private boolean isActiveCardStatus(String status) {
+        if (status == null || status.isBlank()) return false;
+        String normalized = Normalizer.normalize(status.trim().toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "").replace('đ', 'd').replaceAll("[^a-z0-9]+", "_")
+                .replaceAll("^_+|_+$", "");
+        return normalized.equals("hoat_dong") || normalized.equals("dang_hoat_dong");
     }
 
     /**

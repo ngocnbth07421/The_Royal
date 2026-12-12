@@ -15,6 +15,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -23,9 +24,10 @@ import java.util.Map;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 
-@WebServlet(urlPatterns = {"/quan-ly-tai-chinh", "/quan-ly-tai-chinh/bang-luong"})
+@WebServlet(urlPatterns = {"/quan-ly-tai-chinh", "/quan-ly-tai-chinh/so-thu-chi", "/quan-ly-tai-chinh/bang-luong"})
 public class QuanLyTaiChinhServlet extends HttpServlet {
     private static final LocalDate MIN_REPORT_DATE = LocalDate.of(2026, 1, 1);
+    private static final ZoneId HOTEL_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private final QuanLyTaiChinhRepository repository = new QuanLyTaiChinhRepository();
 
     private boolean allowed(HttpServletRequest req, HttpServletResponse resp) throws IOException {
@@ -39,13 +41,33 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
     @Override protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         if (!allowed(req, resp)) return;
         FlashMessage.nap(req);
+        if ("/quan-ly-tai-chinh/so-thu-chi".equals(req.getServletPath())) {
+            ReportPeriod ledgerPeriod;
+            try {
+                ledgerPeriod = parsePeriod(req);
+            } catch (java.time.DateTimeException | IllegalArgumentException e) {
+                FlashMessage.loi(req, "Khoảng thời gian không hợp lệ. Đã hiển thị toàn bộ sổ thu chi.");
+                LocalDate today = LocalDate.now(HOTEL_ZONE);
+                ledgerPeriod = new ReportPeriod("ALL", "Từ trước đến nay", LocalDate.of(2026, 1, 1), today.plusDays(1));
+            }
+            req.setAttribute("tieuDe", "Sổ thu chi");
+            req.setAttribute("menu", "tai-chinh");
+            req.setAttribute("useBootstrap", true);
+            req.setAttribute("kyBaoCao", ledgerPeriod.type());
+            req.setAttribute("kyBaoCaoLabel", ledgerPeriod.label());
+            req.setAttribute("ngayMacDinh", LocalDate.now(HOTEL_ZONE).toString());
+            req.setAttribute("danhMucThuChi", repository.layDanhMucChiPhiNhapTay());
+            loadTransactionList(req, ledgerPeriod);
+            req.getRequestDispatcher("/quan-ly-tai-chinh/so-thu-chi.jsp").forward(req, resp);
+            return;
+        }
         if ("/quan-ly-tai-chinh/bang-luong".equals(req.getServletPath())) {
             ReportPeriod salaryPeriod;
             try {
                 salaryPeriod = parsePeriod(req);
             } catch (java.time.DateTimeException | IllegalArgumentException e) {
                 FlashMessage.loi(req, "Khoảng thời gian không hợp lệ. Đã hiển thị bảng lương tháng hiện tại.");
-                YearMonth currentMonth = YearMonth.now();
+                YearMonth currentMonth = YearMonth.now(HOTEL_ZONE);
                 salaryPeriod = monthPeriod(currentMonth, "MONTH", "Tháng " + currentMonth.format(DateTimeFormatter.ofPattern("MM/yyyy")));
             }
             loadSalaryReport(req, salaryPeriod);
@@ -62,22 +84,23 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
             period = parsePeriod(req);
         } catch (java.time.DateTimeException | IllegalArgumentException e) {
             FlashMessage.loi(req, "Khoảng thời gian không hợp lệ. Đã hiển thị báo cáo tháng hiện tại.");
-            YearMonth currentMonth = YearMonth.now();
+            YearMonth currentMonth = YearMonth.now(HOTEL_ZONE);
             period = monthPeriod(currentMonth, "MONTH", "Tháng " + currentMonth.format(DateTimeFormatter.ofPattern("MM/yyyy")));
         }
         loadReport(req, period);
-        req.setAttribute("danhMucThuChi", repository.layDanhMucChiPhiNhapTay());
-        loadTransactionList(req, period);
         req.getRequestDispatcher("/quan-ly-tai-chinh/view.jsp").forward(req, resp);
     }
 
     @Override protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         req.setCharacterEncoding("UTF-8");
         if (!allowed(req, resp)) return;
-        String redirectPath = "ghiNhanBangLuong".equals(req.getParameter("action"))
-                ? "/quan-ly-tai-chinh/bang-luong" : "/quan-ly-tai-chinh";
+        String action = RequestUtil.chuoi(req, "action");
+        String redirectPath = switch (action) {
+            case "ghiNhanBangLuong" -> "/quan-ly-tai-chinh/bang-luong";
+            case "taoThuChi", "taoDanhMuc" -> "/quan-ly-tai-chinh/so-thu-chi";
+            default -> "/quan-ly-tai-chinh";
+        };
         try {
-            String action = RequestUtil.chuoi(req, "action");
             if ("ghiNhanBangLuong".equals(action)) {
                 Long employeeId = RequestUtil.soLong(req, "idNhanVien");
                 YearMonth month = YearMonth.parse(RequestUtil.chuoi(req, "thangLuong"));
@@ -91,12 +114,13 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
             } else if ("taoThuChi".equals(action)) {
                 Long categoryId = RequestUtil.soLong(req, "idDanhMuc");
                 String type = RequestUtil.chuoi(req, "loaiGiaoDich");
-                LocalDateTime time = LocalDateTime.parse(RequestUtil.chuoi(req, "thoiGian"));
+                // Use the hotel's actual local time, not a browser-supplied date or the server's UTC zone.
+                LocalDateTime time = LocalDateTime.now(HOTEL_ZONE).withSecond(0).withNano(0);
                 BigDecimal amount = parseAmount(RequestUtil.chuoi(req, "soTien"));
-                repository.taoGiaoDichThuChi(categoryId, type, time, amount, RequestUtil.chuoi(req, "ghiChu"));
+                repository.taoGiaoDichThuChi(categoryId, type, time, amount, "");
                 FlashMessage.thanhCong(req, "Đã tạo giao dịch thu chi.");
             } else if ("taoDanhMuc".equals(action)) {
-                repository.taoDanhMuc(RequestUtil.chuoi(req, "tenDanhMuc"), RequestUtil.chuoi(req, "loaiChiPhi"), RequestUtil.chuoi(req, "ghiChuDanhMuc"));
+                repository.taoDanhMuc(RequestUtil.chuoi(req, "tenDanhMuc"), RequestUtil.chuoi(req, "loaiChiPhi"), "");
                 FlashMessage.thanhCong(req, "Đã tạo danh mục thu chi.");
             } else if ("ghiNhanChiPhi".equals(action)) {
                 Long id = RequestUtil.soLong(req, "idDanhMuc");
@@ -119,15 +143,16 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
     }
 
     private YearMonth parseMonth(String value) {
-        return value == null || value.isBlank() ? YearMonth.now() : YearMonth.parse(value);
+        return value == null || value.isBlank() ? YearMonth.now(HOTEL_ZONE) : YearMonth.parse(value);
     }
 
     private record ReportPeriod(String type, String label, LocalDate start, LocalDate endExclusive) {}
 
     private ReportPeriod parsePeriod(HttpServletRequest req) {
         String type = req.getParameter("ky");
-        if (type == null || type.isBlank()) type = "MONTH";
-        LocalDate today = LocalDate.now();
+        if (type == null || type.isBlank())
+            type = "/quan-ly-tai-chinh/so-thu-chi".equals(req.getServletPath()) ? "ALL" : "MONTH";
+        LocalDate today = LocalDate.now(HOTEL_ZONE);
         ReportPeriod period = switch (type) {
             case "ALL" -> new ReportPeriod("ALL", "Từ trước đến nay", LocalDate.of(1900, 1, 1), today.plusDays(1));
             case "DAY" -> {
@@ -141,14 +166,14 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
                 yield monthPeriod(month, type, "Tháng " + month.format(DateTimeFormatter.ofPattern("MM/yyyy")));
             }
             case "QUARTER" -> {
-                int year = parseIntOrDefault(req.getParameter("namQuy"), YearMonth.now().getYear());
-                int quarter = parseIntOrDefault(req.getParameter("quy"), (YearMonth.now().getMonthValue() - 1) / 3 + 1);
+                int year = parseIntOrDefault(req.getParameter("namQuy"), YearMonth.now(HOTEL_ZONE).getYear());
+                int quarter = parseIntOrDefault(req.getParameter("quy"), (YearMonth.now(HOTEL_ZONE).getMonthValue() - 1) / 3 + 1);
                 if (year < 2026 || quarter < 1 || quarter > 4) throw new IllegalArgumentException("Quý hoặc năm không hợp lệ");
                 LocalDate start = LocalDate.of(year, (quarter - 1) * 3 + 1, 1);
                 yield new ReportPeriod(type, "Quý " + quarter + "/" + year, start, start.plusMonths(3));
             }
             case "YEAR" -> {
-                int year = parseIntOrDefault(req.getParameter("nam"), YearMonth.now().getYear());
+                int year = parseIntOrDefault(req.getParameter("nam"), YearMonth.now(HOTEL_ZONE).getYear());
                 if (year < 2026) throw new IllegalArgumentException("Năm báo cáo phải từ 2026");
                 LocalDate start = LocalDate.of(year, 1, 1);
                 yield new ReportPeriod(type, "Năm " + year, start, start.plusYears(1));
@@ -173,26 +198,26 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
         req.setAttribute("tuNgayBaoCao", period.start().toString());
         req.setAttribute("denNgayBaoCao", period.endExclusive().minusDays(1).toString());
         req.setAttribute("doanhThuThang", repository.layDoanhThu(period.start().atStartOfDay(), period.endExclusive().atStartOfDay()));
+        req.setAttribute("thuNhapThuCongThang", repository.layThuNhapThuCong(period.start().atStartOfDay(), period.endExclusive().atStartOfDay()));
         req.setAttribute("chiPhiThuCongThang", repository.layChiPhiThuCong(period.start().atStartOfDay(), period.endExclusive().atStartOfDay()));
         req.setAttribute("luongDaXacNhanThang", repository.layLuongDaXacNhan(period.start(), period.endExclusive().minusDays(1)));
         req.setAttribute("bangLuongThang", repository.layBangLuong(period.start(), period.endExclusive().minusDays(1)));
         req.setAttribute("thongKeThanhToan", repository.layThongKeThanhToan(period.start().atStartOfDay(), period.endExclusive().atStartOfDay()));
-        req.setAttribute("giaoDichThuChi", repository.layGiaoDich(period.start().atStartOfDay(), period.endExclusive().atStartOfDay()));
-        YearMonth monthForExpenseEntry = "MONTH".equals(period.type()) ? YearMonth.from(period.start()) : YearMonth.now();
+        YearMonth monthForExpenseEntry = "MONTH".equals(period.type()) ? YearMonth.from(period.start()) : YearMonth.now(HOTEL_ZONE);
         req.setAttribute("thangBaoCao", monthForExpenseEntry.toString());
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(HOTEL_ZONE);
         req.setAttribute("ngayMacDinh", today.toString());
         req.setAttribute("namHienTai", today.getYear());
         req.setAttribute("quyHienTai", (today.getMonthValue() - 1) / 3 + 1);
     }
 
     private void loadSalaryReport(HttpServletRequest req, ReportPeriod period) {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(HOTEL_ZONE);
         req.setAttribute("kyBaoCao", period.type());
         req.setAttribute("kyBaoCaoLabel", period.label());
         req.setAttribute("bangLuongThang", repository.layBangLuong(period.start(), period.endExclusive().minusDays(1)));
-        req.setAttribute("thangBaoCao", ("MONTH".equals(period.type()) ? YearMonth.from(period.start()) : YearMonth.now()).toString());
-        req.setAttribute("thangHienTai", YearMonth.now().toString());
+        req.setAttribute("thangBaoCao", ("MONTH".equals(period.type()) ? YearMonth.from(period.start()) : YearMonth.now(HOTEL_ZONE)).toString());
+        req.setAttribute("thangHienTai", YearMonth.now(HOTEL_ZONE).toString());
         req.setAttribute("ngayMacDinh", today.toString());
         req.setAttribute("namHienTai", today.getYear());
         req.setAttribute("quyHienTai", (today.getMonthValue() - 1) / 3 + 1);
@@ -252,12 +277,13 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
         try {
             LocalDate start = req.getParameter("tuNgayThuChi") == null || req.getParameter("tuNgayThuChi").isBlank()
                     ? report.start() : LocalDate.parse(req.getParameter("tuNgayThuChi"));
+            boolean allLedgerDates = "ALL".equals(report.type());
             LocalDate reportEnd = report.endExclusive().minusDays(1);
             LocalDate end = req.getParameter("denNgayThuChi") == null || req.getParameter("denNgayThuChi").isBlank()
                     ? reportEnd : LocalDate.parse(req.getParameter("denNgayThuChi"));
             if ((req.getParameter("tuNgayThuChi") != null && !req.getParameter("tuNgayThuChi").isBlank() && start.isBefore(MIN_REPORT_DATE))
                     || (req.getParameter("denNgayThuChi") != null && !req.getParameter("denNgayThuChi").isBlank() && end.isBefore(MIN_REPORT_DATE))
-                    || start.isAfter(end) || end.isAfter(LocalDate.now())) throw new IllegalArgumentException("Ngày lọc không hợp lệ");
+                    || start.isAfter(end) || (!allLedgerDates && end.isAfter(LocalDate.now(HOTEL_ZONE)))) throw new IllegalArgumentException("Ngày lọc không hợp lệ");
             String keyword = req.getParameter("tuKhoaThuChi");
             if (keyword == null) keyword = "";
             String type = req.getParameter("loaiGiaoDichLoc");
@@ -267,10 +293,13 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
             if (rawCategory != null && !rawCategory.isBlank()) categoryId = Long.valueOf(rawCategory);
             int pageSize = parseIntOrDefault(req.getParameter("kichThuocThuChi"), 10);
             if (!List.of(10, 20, 50).contains(pageSize)) pageSize = 10;
-            long total = repository.demGiaoDich(start.atStartOfDay(), end.plusDays(1).atStartOfDay(), keyword, type, categoryId);
+            LocalDateTime endExclusive = allLedgerDates
+                    && (req.getParameter("denNgayThuChi") == null || req.getParameter("denNgayThuChi").isBlank())
+                    ? null : end.plusDays(1).atStartOfDay();
+            long total = repository.demGiaoDich(start.atStartOfDay(), endExclusive, keyword, type, categoryId);
             int pages = Math.max(1, (int) Math.ceil((double) total / pageSize));
             int page = Math.min(Math.max(1, parseIntOrDefault(req.getParameter("trangThuChi"), 1)), pages);
-            req.setAttribute("giaoDichThuChi", repository.timGiaoDich(start.atStartOfDay(), end.plusDays(1).atStartOfDay(), keyword, type, categoryId, page, pageSize));
+            req.setAttribute("giaoDichThuChi", repository.timGiaoDich(start.atStartOfDay(), endExclusive, keyword, type, categoryId, page, pageSize));
             req.setAttribute("tongGiaoDichThuChi", total);
             req.setAttribute("soTrangThuChi", pages);
             req.setAttribute("trangThuChi", page);
@@ -280,7 +309,7 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
             req.setAttribute("tuKhoaThuChi", keyword);
             req.setAttribute("loaiGiaoDichLoc", type);
             req.setAttribute("danhMucLoc", categoryId);
-            req.setAttribute("thoiGianMacDinh", LocalDateTime.now().withSecond(0).withNano(0).format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")));
+            req.setAttribute("thoiGianMacDinh", LocalDateTime.now(HOTEL_ZONE).withSecond(0).withNano(0).format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")));
             req.setAttribute("trangThuChiTruoc", pageUrl(req, Math.max(1, page - 1), pageSize));
             req.setAttribute("trangThuChiSau", pageUrl(req, Math.min(pages, page + 1), pageSize));
             List<Map<String, Object>> pageLinks = new ArrayList<>();
@@ -294,9 +323,10 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
         } catch (RuntimeException e) {
             FlashMessage.loi(req, "Bộ lọc sổ thu chi không hợp lệ; đang hiển thị dữ liệu theo kỳ báo cáo.");
             LocalDate start = report.start(), end = report.endExclusive().minusDays(1);
-            long total = repository.demGiaoDich(start.atStartOfDay(), end.plusDays(1).atStartOfDay(), "", "", null);
+            LocalDateTime endExclusive = "ALL".equals(report.type()) ? null : end.plusDays(1).atStartOfDay();
+            long total = repository.demGiaoDich(start.atStartOfDay(), endExclusive, "", "", null);
             int pageSize = 10, pages = Math.max(1, (int) Math.ceil((double) total / pageSize));
-            req.setAttribute("giaoDichThuChi", repository.timGiaoDich(start.atStartOfDay(), end.plusDays(1).atStartOfDay(), "", "", null, 1, pageSize));
+            req.setAttribute("giaoDichThuChi", repository.timGiaoDich(start.atStartOfDay(), endExclusive, "", "", null, 1, pageSize));
             req.setAttribute("tongGiaoDichThuChi", total);
             req.setAttribute("soTrangThuChi", pages);
             req.setAttribute("trangThuChi", 1);
@@ -306,7 +336,7 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
             req.setAttribute("tuKhoaThuChi", "");
             req.setAttribute("loaiGiaoDichLoc", "");
             req.setAttribute("danhMucLoc", "");
-            req.setAttribute("thoiGianMacDinh", LocalDateTime.now().withSecond(0).withNano(0).format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")));
+            req.setAttribute("thoiGianMacDinh", LocalDateTime.now(HOTEL_ZONE).withSecond(0).withNano(0).format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")));
             req.setAttribute("trangThuChiTruoc", pageUrl(req, 1, pageSize));
             req.setAttribute("trangThuChiSau", pageUrl(req, Math.min(pages, 2), pageSize));
             List<Map<String, Object>> pageLinks = new ArrayList<>();
@@ -322,7 +352,9 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
     private String pageUrl(HttpServletRequest req, int page, int pageSize) {
         String[] names = {"ky", "ngay", "thang", "quy", "namQuy", "nam", "tuNgay", "denNgay",
                 "tuKhoaThuChi", "loaiGiaoDichLoc", "danhMucLoc", "tuNgayThuChi", "denNgayThuChi"};
-        StringBuilder url = new StringBuilder(req.getContextPath()).append("/quan-ly-tai-chinh?");
+        String path = "/quan-ly-tai-chinh/so-thu-chi".equals(req.getServletPath())
+                ? "/quan-ly-tai-chinh/so-thu-chi" : "/quan-ly-tai-chinh";
+        StringBuilder url = new StringBuilder(req.getContextPath()).append(path).append('?');
         boolean first = true;
         for (String name : names) {
             String value = req.getParameter(name);

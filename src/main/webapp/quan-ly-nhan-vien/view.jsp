@@ -384,9 +384,18 @@
                                             <a href="${pageContext.request.contextPath}/quan-ly-nhan-vien/view-update?id=${nv.idNhanVien}" class="action-btn btn-view-edit" title="Cập nhật hồ sơ">
                                                 <i class='bx bx-edit-alt'></i>
                                             </a>
-                                            <a href="${pageContext.request.contextPath}/quan-ly-nhan-vien/delete?id=${nv.idNhanVien}" class="action-btn btn-view-del" title="Xóa nhân viên" onclick="return confirm('Bạn có chắc chắn muốn xóa nhân viên [${nv.hoTen}] không?')">
-                                                <i class='bx bx-trash'></i>
-                                            </a>
+                                            <form action="${pageContext.request.contextPath}/quan-ly-nhan-vien/toggle-status" method="post" style="display:inline-flex;margin:0" onsubmit="return confirm('Bạn có chắc chắn muốn ${nv.trangThai == 'HOAT_DONG' || nv.trangThai == 'Hoạt động' ? 'khóa' : 'mở khóa'} nhân viên [${nv.hoTen}] không?')">
+                                                <input type="hidden" name="id" value="${nv.idNhanVien}">
+                                                <input type="hidden" name="page" value="${currentPage}">
+                                                <c:choose>
+                                                    <c:when test="${nv.trangThai == 'HOAT_DONG' || nv.trangThai == 'Hoạt động'}">
+                                                        <button type="submit" class="action-btn btn-view-del" title="Khóa nhân viên" aria-label="Khóa nhân viên"><i class='bx bx-lock-alt'></i></button>
+                                                    </c:when>
+                                                    <c:otherwise>
+                                                        <button type="submit" class="action-btn btn-view-detail" title="Mở khóa nhân viên" aria-label="Mở khóa nhân viên"><i class='bx bx-lock-open-alt'></i></button>
+                                                    </c:otherwise>
+                                                </c:choose>
+                                            </form>
                                         </div>
                                     </td>
                                 </tr>

@@ -519,7 +519,7 @@ public class ThanhToanRepository {
     public List<DatPhong> layDanhSachDatPhong() { return findAllDatPhong(); }
     public List<TheThanhVien> layDanhSachTheThanhVien() { return findAllTheThanhVienHoatDong(); }
 
-    public void taoGiaoDichThanhToan(Long idDatPhong, Long idTheThanhVien, String phuongThuc, BigDecimal soTien, String trangThai) {
+    public BigDecimal taoGiaoDichThanhToan(Long idDatPhong, Long idTheThanhVien, String phuongThuc, BigDecimal soTien, String trangThai) {
         if (idDatPhong == null) {
             throw new NghiepVuException("Vui lòng chọn đơn đặt phòng cần thanh toán.");
         }
@@ -541,8 +541,17 @@ public class ThanhToanRepository {
             TaiChinhDatPhong.dongBo(session, idDatPhong);
             BigDecimal conPhaiThu = (dp.getTongTien() == null ? BigDecimal.ZERO : dp.getTongTien())
                     .subtract(dp.getTienCoc() == null ? BigDecimal.ZERO : dp.getTienCoc()).max(BigDecimal.ZERO);
-            if (soTien.compareTo(conPhaiThu) > 0)
+            BigDecimal soTienThucThu = soTien;
+            if ("Tiền mặt".equals(phuongThuc)) {
+                soTienThucThu = soTienThucThu.divide(new BigDecimal("1000"), 0, java.math.RoundingMode.CEILING)
+                        .multiply(new BigDecimal("1000"));
+                BigDecimal gioiHanTienMat = conPhaiThu.divide(new BigDecimal("1000"), 0, java.math.RoundingMode.CEILING)
+                        .multiply(new BigDecimal("1000"));
+                if (soTienThucThu.compareTo(gioiHanTienMat) > 0)
+                    throw new NghiepVuException("Số tiền mặt vượt số dư còn phải thu sau khi làm tròn lên 1.000 đ.");
+            } else if (soTien.compareTo(conPhaiThu) > 0) {
                 throw new NghiepVuException("Số tiền thanh toán vượt số dư còn phải thu: " + conPhaiThu.toPlainString() + " đ.");
+            }
 
             ThanhToan tt = new ThanhToan();
             tt.setDatPhong(dp);
@@ -565,7 +574,7 @@ public class ThanhToanRepository {
                 tt.setTheThanhVien(null);
             }
             tt.setPhuongThucThanhToan(phuongThuc);
-            tt.setTienThanhToan(soTien);
+            tt.setTienThanhToan(soTienThucThu);
             tt.setTrangThai(effectiveStatus);
             if ("Thành công".equals(tt.getTrangThai()) || "THANH_CONG".equals(tt.getTrangThai()))
                 tt.setThoiGianThanhToan(LocalDateTime.now());
@@ -574,6 +583,7 @@ public class ThanhToanRepository {
             session.flush();
             dongBoTienThanhToanDatPhong(session, idDatPhong);
             transaction.commit();
+            return soTienThucThu;
         } catch (NghiepVuException e) {
             if (transaction != null && transaction.isActive()) transaction.rollback();
             throw e;

@@ -72,7 +72,10 @@
                compression="on"
                redirectPort="8443"
                maxParameterCount="1000"
+               compressionMinSize="1024"
+               compressibleMimeType="text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json"
                />
+
     <!-- A "Connector" using the shared thread pool-->
     <!--
     <Connector executor="tomcatThreadPool"

@@ -12,16 +12,36 @@
     <list default="true" id="219e690d-f5b9-434e-90a3-d8112b6539cd" name="Default Changelist" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.smarttomcat/The_Royal/conf/server.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.smarttomcat/The_Royal/conf/server.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/HoaDonServlet.class" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/HoaDonServlet.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/NhanVienServlet.class" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/NhanVienServlet.class" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/QuanLyTaiChinhServlet.class" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/QuanLyTaiChinhServlet.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/DashboardRepository.class" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/DashboardRepository.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/NhanVienRepository.class" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/NhanVienRepository.class" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/QuanLyTaiChinhRepository.class" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/QuanLyTaiChinhRepository.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/the_royal_sqlserver.sql" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/the_royal_sqlserver.sql" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/util/HibernateLifecycleListener.class" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/util/HibernateLifecycleListener.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-tai-chinh/bang-luong.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-tai-chinh/bang-luong.jsp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/ThanhToanRepository.class" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/ThanhToanRepository.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/util/SupabaseDataSource.class" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/util/SupabaseDataSource.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/util/SupabaseSyncService.class" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/util/SupabaseSyncService.class" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/css/legacy-admin.css" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/css/legacy-admin.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-nhan-vien/view.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-nhan-vien/view.jsp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-tai-chinh/view.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-tai-chinh/view.jsp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-thanh-toan/hoa-don.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-thanh-toan/hoa-don.jsp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/trang-chu/dashboard.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/trang-chu/dashboard.jsp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/controller/HoaDonServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/HoaDonServlet.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/controller/NhanVienServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/NhanVienServlet.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/controller/QuanLyTaiChinhServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/QuanLyTaiChinhServlet.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/repository/DashboardRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/DashboardRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/repository/NhanVienRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/NhanVienRepository.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/repository/QuanLyTaiChinhRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/QuanLyTaiChinhRepository.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/util/HibernateLifecycleListener.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/util/HibernateLifecycleListener.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/repository/ThanhToanRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/ThanhToanRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/util/SupabaseDataSource.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/util/SupabaseDataSource.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/util/SupabaseSyncService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/util/SupabaseSyncService.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/resources/the_royal_sqlserver.sql" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/the_royal_sqlserver.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/vnpay.properties.example" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/vnpay.properties.example" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/css/legacy-admin.css" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/css/legacy-admin.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-nhan-vien/view.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-nhan-vien/view.jsp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-tai-chinh/view.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-tai-chinh/view.jsp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-thanh-toan/hoa-don.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-thanh-toan/hoa-don.jsp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/trang-chu/dashboard.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/trang-chu/dashboard.jsp" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -158,6 +178,7 @@
   </component>
   <component name="PropertiesComponent"><![CDATA[{
   "keyToString": {
+    "Database Script.cleanup_wrong_finance_rows.sql.executor": "Run",
     "Database Script.the_royal_sqlserver.sql.executor": "Run",
     "RunOnceActivity.git.unshallow": "true",
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
@@ -173,6 +194,11 @@
     "project.structure.proportion": "0.0",
     "project.structure.side.proportion": "0.2",
     "settings.editor.selected.configurable": "preferences.general"
+  },
+  "keyToStringList": {
+    "RunConfigurationTargetLRU": [
+      "e6c2ed78-9aa0-4384-9574-311a04d9cf8e"
+    ]
   }
 }]]></component>
   <component name="RunDashboard">
@@ -196,6 +222,7 @@
       <method v="2" />
     </configuration>
     <configuration name="Tomcat 10.1.611" type="#com.intellij.j2ee.web.tomcat.TomcatRunConfigurationFactory" factoryName="Local" APPLICATION_SERVER_NAME="Tomcat 10.1.611" ALTERNATIVE_JRE_ENABLED="false" nameIsGenerated="true">
+      <option name="OPEN_IN_BROWSER_URL" value="http://127.0.0.1:8080/" />
       <option name="UPDATING_POLICY" value="redeploy-artifacts" />
       <deployment>
         <artifact name="The_Royal:war exploded">
@@ -312,6 +339,10 @@
         </option>
       </method>
     </configuration>
+    <list>
+      <item itemvalue="Database Script.the_royal_sqlserver.sql" />
+      <item itemvalue="Tomcat Server.Tomcat 10.1.611" />
+    </list>
     <recent_temporary>
       <list>
         <item itemvalue="Database Script.the_royal_sqlserver.sql" />

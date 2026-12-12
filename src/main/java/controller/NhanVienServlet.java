@@ -22,10 +22,10 @@ import java.util.*;
 @WebServlet(name = "controller.NhanVienServlet", value = {
         "/quan-ly-nhan-vien/view",
         "/quan-ly-nhan-vien/detail",
-        "/quan-ly-nhan-vien/delete",
         "/quan-ly-nhan-vien/view-update",
         "/quan-ly-nhan-vien/update",
-        "/quan-ly-nhan-vien/add"
+        "/quan-ly-nhan-vien/add",
+        "/quan-ly-nhan-vien/toggle-status"
 })
 public class NhanVienServlet extends HttpServlet {
     private final NhanVienRepository nhanVienRepository = new NhanVienRepository();
@@ -45,8 +45,6 @@ public class NhanVienServlet extends HttpServlet {
             viewUpdate(req, resp);
         } else if (uri.contains("detail")) {
             detail(req, resp);
-        } else if (uri.contains("delete")) {
-            delete(req, resp);
         } else {
             view(req, resp);
         }
@@ -169,20 +167,6 @@ public class NhanVienServlet extends HttpServlet {
         req.getRequestDispatcher("/quan-ly-nhan-vien/view-update.jsp").forward(req, resp);
     }
 
-    private void delete(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String idParam = req.getParameter("id");
-        if (idParam != null && !idParam.isEmpty()) {
-            Long id = Long.valueOf(idParam);
-            NhanVien nhanVien = nhanVienRepository.getOne(id);
-            if (nhanVien == null || khongDuocQuanLyNhanVien(req, nhanVien)) {
-                resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view");
-                return;
-            }
-            nhanVienRepository.deleteWithAccount(id);
-        }
-        resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view");
-    }
-
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
@@ -195,11 +179,42 @@ public class NhanVienServlet extends HttpServlet {
                 add(req, resp);
             } else if (uri.contains("update")) {
                 update(req, resp);
+            } else if (uri.contains("toggle-status")) {
+                toggleStatus(req, resp);
             }
         } catch (NghiepVuException e) {
             FlashMessage.loi(req, e.getMessage());
             resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view");
         }
+    }
+
+    private void toggleStatus(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        Long id;
+        try { id = Long.valueOf(req.getParameter("id")); }
+        catch (RuntimeException e) {
+            FlashMessage.loi(req, "Mã nhân viên không hợp lệ.");
+            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view");
+            return;
+        }
+        NhanVien employee = nhanVienRepository.getOne(id);
+        if (employee == null || khongDuocQuanLyNhanVien(req, employee)) {
+            FlashMessage.loi(req, "Không tìm thấy nhân viên hoặc bạn không có quyền thay đổi trạng thái.");
+        } else {
+            try {
+                String status = nhanVienRepository.toggleStatus(id);
+                FlashMessage.thanhCong(req, "Đã chuyển nhân viên sang trạng thái "
+                        + ("Hoạt động".equals(status) ? "hoạt động." : "bị khóa."));
+            } catch (NghiepVuException e) {
+                FlashMessage.loi(req, e.getMessage());
+            } catch (RuntimeException e) {
+                log("Không thể đổi trạng thái nhân viên id=" + id, e);
+                FlashMessage.loi(req, "Không thể đổi trạng thái nhân viên lúc này. Vui lòng thử lại.");
+            }
+        }
+        int page = 1;
+        try { page = Math.max(1, Integer.parseInt(req.getParameter("page"))); }
+        catch (RuntimeException ignored) { }
+        resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view?page=" + page);
     }
 
     private void add(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
