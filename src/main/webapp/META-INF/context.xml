@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Context>
+    <!-- Do not restore authenticated sessions from SESSIONS.ser on redeploy. -->
+    <Manager pathname="" />
+</Context>

@@ -166,7 +166,18 @@ public class DanhGiaServlet extends HttpServlet {
     }
 
     private boolean coQuyenQuanTri(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        entity.VaiTro role = (entity.VaiTro) req.getSession().getAttribute("currentRole");
+        jakarta.servlet.http.HttpSession session = req.getSession(false);
+        if (session == null) {
+            resp.sendRedirect(req.getContextPath() + "/");
+            return false;
+        }
+        Object roleValue = session.getAttribute("currentRole");
+        if (!(roleValue instanceof entity.VaiTro role)) {
+            // A restart/redeploy can invalidate the old login session. Send the
+            // user to the home page instead of showing a misleading 403 page.
+            resp.sendRedirect(req.getContextPath() + "/");
+            return false;
+        }
         String code = role == null ? "" : role.getMaVaiTro();
         if ("ADMIN".equalsIgnoreCase(code) || "QUAN_LY".equalsIgnoreCase(code)) return true;
         resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Bạn không có quyền quản lý đánh giá.");

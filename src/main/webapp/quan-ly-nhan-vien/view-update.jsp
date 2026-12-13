@@ -94,6 +94,7 @@
             </jsp:include>
 
             <section class="content" style="padding: 28px;">
+                <c:if test="${not empty thongBao}"><div class="alert-msg alert-success" role="status"><i class='bx bx-check-circle'></i> <c:out value="${thongBao}"/></div></c:if>
                 <c:if test="${not empty loi}"><div class="alert-msg alert-danger" role="alert"><i class='bx bx-error-circle'></i> <c:out value="${loi}"/></div></c:if>
                 <div class="page-heading">
                     <div>
@@ -115,12 +116,12 @@
                         <div class="form-grid">
                             <div class="form-group">
                                 <label>Mã nhân viên <span style="color:red">*</span></label>
-                                <input type="text" name="maNhanVien" class="form-control" value="${nhanVien.maNhanVien}" required>
+                                <input type="text" name="maNhanVien" class="form-control" value="${nhanVien.maNhanVien}" readonly tabindex="-1" style="background:#f1f5f3;color:#5a6860;cursor:not-allowed;">
                             </div>
 
                             <div class="form-group">
                                 <label>Họ và tên <span style="color:red">*</span></label>
-                                <input type="text" name="hoTen" class="form-control" value="${nhanVien.hoTen}" required>
+                                <input type="text" name="hoTen" class="form-control" value="${nhanVien.hoTen}" readonly tabindex="-1" style="background:#f1f5f3;color:#5a6860;cursor:not-allowed;">
                             </div>
 
                             <div class="form-group">
@@ -133,7 +134,7 @@
                                 <select name="idVaiTro" class="form-control" required>
                                     <c:forEach items="${listVaiTro}" var="vt">
                                         <option value="${vt.idVaiTro}" ${vt.idVaiTro == nhanVien.idVaiTro ? 'selected' : ''}>
-                                            ${vt.tenVaiTro} (${vt.maVaiTro})
+                                            <c:out value="${vt.tenVaiTro}"/>
                                         </option>
                                     </c:forEach>
                                 </select>
@@ -142,22 +143,22 @@
                             <div class="form-group">
                                 <label>Ngày vào làm</label>
                                 <fmt:formatDate value="${nhanVien.ngayVaoLam}" pattern="yyyy-MM-dd" var="formattedDate" />
-                                <input type="date" name="ngayVaoLam" class="form-control" value="${formattedDate}">
+                                <input type="date" name="ngayVaoLam" class="form-control" value="${formattedDate}" readonly tabindex="-1" style="background:#f1f5f3;color:#5a6860;cursor:not-allowed;pointer-events:none;">
                             </div>
 
                             <div class="form-group">
                                 <label>Lương cơ bản (VNĐ) <span style="color:red">*</span></label>
-                                <input type="number" name="luongCoBan" class="form-control salary-value" value="${nhanVien.luongCoBan}" min="0" step="1000" required>
+                                <input type="text" inputmode="numeric" data-vnd-format name="luongCoBan" class="form-control salary-value" value="${nhanVien.luongCoBan}" required>
                             </div>
 
                             <div class="form-group">
                                 <label>Phụ cấp (VNĐ)</label>
-                                <input type="number" name="phuCap" class="form-control" value="${nhanVien.phuCap}" min="0" step="1000">
+                                <input type="text" inputmode="numeric" data-vnd-format name="phuCap" class="form-control" value="${nhanVien.phuCap}">
                             </div>
 
                             <div class="form-group">
                                 <label>Khấu trừ (VNĐ)</label>
-                                <input type="number" name="khauTru" class="form-control" value="${nhanVien.khauTru}" min="0" step="1000">
+                                <input type="text" inputmode="numeric" data-vnd-format name="khauTru" class="form-control" value="${nhanVien.khauTru}">
                             </div>
 
                             <div class="form-group">
@@ -186,5 +187,21 @@
             <jsp:include page="/layout/footer.jsp" />
         </main>
     </div>
+<script>
+(() => {
+    const fields = [...document.querySelectorAll('[data-vnd-format]')];
+    const digits = input => input.value.replace(/\D/g, '');
+    const format = value => value.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    fields.forEach(input => {
+        input.value = format(digits(input));
+        input.addEventListener('focus', () => { input.value = digits(input); });
+        input.addEventListener('input', () => { input.value = digits(input); });
+        input.addEventListener('blur', () => { input.value = format(digits(input)); });
+    });
+    document.querySelector('form[action$="/quan-ly-nhan-vien/update"]')?.addEventListener('submit', () => {
+        fields.forEach(input => { input.value = digits(input); });
+    });
+})();
+</script>
 </body>
 </html>

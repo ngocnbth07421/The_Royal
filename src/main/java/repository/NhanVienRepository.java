@@ -25,6 +25,18 @@ public class NhanVienRepository {
         }
     }
 
+    /** All employees for payroll assignment; the UI disables employees without active accounts. */
+    public List<NhanVien> getAllForPayroll() {
+        try (Session session = getSession()) {
+            return session.createQuery("""
+                    SELECT DISTINCT nv FROM NhanVien nv
+                    LEFT JOIN FETCH nv.nguoiDung
+                    LEFT JOIN FETCH nv.vaiTro
+                    ORDER BY nv.idNhanVien DESC
+                    """, NhanVien.class).list();
+        }
+    }
+
     public List<NhanVien> getPage(int page, int pageSize) {
         try (Session session = getSession()) {
             Query<NhanVien> query = session.createQuery(
@@ -160,6 +172,9 @@ public class NhanVienRepository {
                         .setParameter("id", nhanVien.getIdNhanVien()).uniqueResult();
                 if (managed == null) throw new NghiepVuException("Không tìm thấy nhân viên cần cập nhật.");
 
+                Long roleId = nhanVien.getIdVaiTro();
+                if (roleId == null) throw new NghiepVuException("Nhân viên cần được gán vai trò.");
+                // Update the managed entity so all editable profile fields are flushed together.
                 managed.setMaNhanVien(nhanVien.getMaNhanVien());
                 managed.setHoTen(nhanVien.getHoTen());
                 managed.setSoDienThoai(nhanVien.getSoDienThoai());
@@ -167,8 +182,7 @@ public class NhanVienRepository {
                 managed.setLuongCoBan(nhanVien.getLuongCoBan());
                 managed.setPhuCap(nhanVien.getPhuCap());
                 managed.setKhauTru(nhanVien.getKhauTru());
-                Long roleId = nhanVien.getIdVaiTro();
-                if (roleId != null) managed.setVaiTro(session.getReference(VaiTro.class, roleId));
+                managed.setVaiTro(session.getReference(VaiTro.class, roleId));
                 if (updateAccount && managed.getNguoiDung() != null) {
                     NguoiDung account = managed.getNguoiDung();
                     if (email != null && !email.isBlank()) {
@@ -184,9 +198,10 @@ public class NhanVienRepository {
                         if (duplicateCount > 0) throw new NghiepVuException("Email này đã được tài khoản khác sử dụng.");
                         account.setEmail(normalizedEmail);
                     }
-                    if (roleId != null) account.setVaiTro(session.getReference(VaiTro.class, roleId));
+                    account.setVaiTro(managed.getVaiTro());
                     if (status != null && !status.isBlank()) account.setTrangThai(status);
                 }
+                session.flush();
                 tx.commit();
             } catch (RuntimeException e) {
                 if (tx.isActive()) {

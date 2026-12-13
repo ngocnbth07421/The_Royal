@@ -45,9 +45,16 @@ public class NhanVienServlet extends HttpServlet {
             viewUpdate(req, resp);
         } else if (uri.contains("detail")) {
             detail(req, resp);
+        } else if (uri.endsWith("/add")) {
+            addForm(req, resp);
         } else {
             view(req, resp);
         }
+    }
+
+    private void addForm(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        prepareMasterData(req);
+        req.getRequestDispatcher("/quan-ly-nhan-vien/add.jsp").forward(req, resp);
     }
 
     private void prepareMasterData(HttpServletRequest req) {
@@ -64,22 +71,39 @@ public class NhanVienServlet extends HttpServlet {
 
     private void view(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         prepareMasterData(req);
+        @SuppressWarnings("unchecked")
+        List<VaiTro> filterRoles = new ArrayList<>((List<VaiTro>) req.getAttribute("listVaiTro"));
+        filterRoles.removeIf(this::laVaiTroKhachHang);
+        req.setAttribute("listVaiTroFilter", filterRoles);
 
         List<NhanVien> allStaff = nhanVienRepository.getAll();
         allStaff.removeIf(this::laNhanVienAdmin);
         if ("QUAN_LY".equalsIgnoreCase(maVaiTroHienTai(req))) {
             allStaff.removeIf(this::laNhanVienQuanLy);
         }
-        long countHoatDong = 0;
-        long countBiKhoa = 0;
-        for (NhanVien nv : allStaff) {
-            String st = nv.getTrangThai();
-            if (st != null && (st.equalsIgnoreCase("Hoạt động") || st.equalsIgnoreCase("HOAT_DONG"))) {
-                countHoatDong++;
-            } else {
-                countBiKhoa++;
-            }
-        }
+
+        String keyword = Optional.ofNullable(req.getParameter("q")).orElse("").trim();
+        String roleParam = Optional.ofNullable(req.getParameter("roleId")).orElse("").trim();
+        String statusParam = Optional.ofNullable(req.getParameter("status")).orElse("").trim();
+        Long roleId = null;
+        try { if (!roleParam.isEmpty()) roleId = Long.valueOf(roleParam); }
+        catch (NumberFormatException ignored) { roleParam = ""; }
+        final Long selectedRoleId = roleId;
+        final String normalizedKeyword = keyword.toLowerCase(Locale.ROOT);
+        allStaff.removeIf(nv -> {
+            boolean matchesKeyword = normalizedKeyword.isEmpty()
+                    || containsIgnoreCase(nv.getMaNhanVien(), normalizedKeyword)
+                    || containsIgnoreCase(nv.getHoTen(), normalizedKeyword)
+                    || containsIgnoreCase(nv.getSoDienThoai(), normalizedKeyword);
+            boolean matchesRole = selectedRoleId == null || Objects.equals(nv.getIdVaiTro(), selectedRoleId);
+            String employeeStatus = nv.getTrangThai();
+            boolean active = employeeStatus != null
+                    && (employeeStatus.equalsIgnoreCase("Hoạt động") || employeeStatus.equalsIgnoreCase("HOAT_DONG"));
+            boolean matchesStatus = statusParam.isEmpty()
+                    || ("active".equals(statusParam) && active)
+                    || ("locked".equals(statusParam) && !active);
+            return !matchesKeyword || !matchesRole || !matchesStatus;
+        });
 
         // Phân trang chuẩn 10 dòng / trang
         int page = 1;
@@ -102,13 +126,18 @@ public class NhanVienServlet extends HttpServlet {
 
         req.setAttribute("listNhanVien", pagedStaff);
         req.setAttribute("totalStaff", totalStaff);
-        req.setAttribute("countHoatDong", countHoatDong);
-        req.setAttribute("countBiKhoa", countBiKhoa);
+        req.setAttribute("keyword", keyword);
+        req.setAttribute("selectedRoleId", roleParam);
+        req.setAttribute("selectedStatus", statusParam);
         req.setAttribute("currentPage", page);
         req.setAttribute("totalPages", totalPages);
         req.setAttribute("pageSize", pageSize);
 
         req.getRequestDispatcher("/quan-ly-nhan-vien/view.jsp").forward(req, resp);
+    }
+
+    private boolean containsIgnoreCase(String value, String keyword) {
+        return value != null && value.toLowerCase(Locale.ROOT).contains(keyword);
     }
 
     private int kichThuocTrang(String value) {
@@ -184,7 +213,8 @@ public class NhanVienServlet extends HttpServlet {
             }
         } catch (NghiepVuException e) {
             FlashMessage.loi(req, e.getMessage());
-            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view");
+            resp.sendRedirect(req.getContextPath() + (uri.contains("add")
+                    ? "/quan-ly-nhan-vien/add" : "/quan-ly-nhan-vien/view"));
         }
     }
 
@@ -231,37 +261,44 @@ public class NhanVienServlet extends HttpServlet {
         String matKhau = req.getParameter("matKhau");
 
         if (!luongHopLe(luongCoBanStr, true) || !luongHopLe(phuCapStr, false) || !luongHopLe(khauTruStr, false)) {
-            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view?error=invalid_salary");
+            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/add?error=invalid_salary");
             return;
         }
 
         if (maNhanVien == null || maNhanVien.trim().isEmpty() || hoTen == null || hoTen.trim().isEmpty() || idVaiTroStr == null) {
-            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view?error=invalid_input");
+            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/add?error=invalid_input");
             return;
         }
         VaiTro vaiTroMoi = vaiTroRepository.getOne(Long.valueOf(idVaiTroStr));
         boolean laQuanLy = "QUAN_LY".equalsIgnoreCase(maVaiTroHienTai(req));
         if (vaiTroMoi == null || laVaiTroAdmin(vaiTroMoi) || (laQuanLy && laVaiTroQuanLy(vaiTroMoi))) {
-            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view?error=invalid_role");
+            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/add?error=invalid_role");
             return;
         }
 
         maNhanVien = maNhanVien.trim().toUpperCase();
         if (nhanVienRepository.findByMaNhanVien(maNhanVien) != null) {
-            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view?error=duplicate_manv");
+            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/add?error=duplicate_manv");
             return;
         }
-        if (email == null || email.trim().isEmpty()) email = maNhanVien.toLowerCase() + "@theroyal.com";
-        else email = email.trim().toLowerCase();
+        if (email == null || email.trim().isEmpty()) {
+            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/add?error=email_required");
+            return;
+        }
+        email = email.trim().toLowerCase(Locale.ROOT);
+        if (email.length() > 150 || !email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/add?error=email_invalid");
+            return;
+        }
         if (nguoiDungRepository.findByEmail(email) != null) {
-            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view?error=email_exists");
+            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/add?error=email_exists");
             return;
         }
         if (soDienThoai != null && !soDienThoai.trim().isEmpty()) {
             String phone = soDienThoai.trim();
             if (nhanVienRepository.findBySoDienThoai(phone) != null
                     || new repository.KhachHangRepository().findBySoDienThoai(phone) != null) {
-                resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view?error=phone_exists");
+                resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/add?error=phone_exists");
                 return;
             }
         }
@@ -318,12 +355,14 @@ public class NhanVienServlet extends HttpServlet {
         String email = req.getParameter("email");
 
         if (!luongHopLe(luongCoBanStr, true) || !luongHopLe(phuCapStr, false) || !luongHopLe(khauTruStr, false)) {
-            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view?error=invalid_salary");
+            FlashMessage.loi(req, "Lương, phụ cấp và khấu trừ phải là số nguyên không âm, chia hết cho 1.000.");
+            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view-update?id=" + idParam);
             return;
         }
 
         if (idParam == null || maNhanVien == null || maNhanVien.trim().isEmpty() || hoTen == null || hoTen.trim().isEmpty()) {
-            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view?error=invalid_input");
+            FlashMessage.loi(req, "Vui lòng nhập mã nhân viên và họ tên.");
+            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view-update?id=" + idParam);
             return;
         }
 
@@ -333,14 +372,24 @@ public class NhanVienServlet extends HttpServlet {
             resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view");
             return;
         }
-        if (idVaiTroStr == null || idVaiTroStr.isBlank()) {
-            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view?error=invalid_role");
+        NhanVien existingCode = nhanVienRepository.findByMaNhanVien(maNhanVien.trim().toUpperCase(Locale.ROOT));
+        if (existingCode != null && !id.equals(existingCode.getIdNhanVien())) {
+            FlashMessage.loi(req, "Mã nhân viên đã được sử dụng. Vui lòng chọn mã khác.");
+            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view-update?id=" + id);
             return;
         }
-        VaiTro vaiTroMoi = vaiTroRepository.getOne(Long.valueOf(idVaiTroStr));
+        if (idVaiTroStr == null || idVaiTroStr.isBlank()) {
+            FlashMessage.loi(req, "Vui lòng chọn vai trò nhân viên.");
+            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view-update?id=" + id);
+            return;
+        }
+        VaiTro vaiTroMoi;
+        try { vaiTroMoi = vaiTroRepository.getOne(Long.valueOf(idVaiTroStr)); }
+        catch (NumberFormatException e) { vaiTroMoi = null; }
         boolean laQuanLy = "QUAN_LY".equalsIgnoreCase(maVaiTroHienTai(req));
         if (vaiTroMoi == null || laVaiTroAdmin(vaiTroMoi) || (laQuanLy && laVaiTroQuanLy(vaiTroMoi))) {
-            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view?error=invalid_role");
+            FlashMessage.loi(req, "Vai trò được chọn không hợp lệ hoặc bạn không có quyền cấp vai trò này.");
+            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view-update?id=" + id);
             return;
         }
 
@@ -358,9 +407,13 @@ public class NhanVienServlet extends HttpServlet {
 
         if (ngayVaoLamStr != null && !ngayVaoLamStr.trim().isEmpty()) {
             try {
-                nv.setNgayVaoLam(dateFormat.parse(ngayVaoLamStr.trim()));
+                SimpleDateFormat strictDateFormat = new SimpleDateFormat("yyyy-MM-dd");
+                strictDateFormat.setLenient(false);
+                nv.setNgayVaoLam(strictDateFormat.parse(ngayVaoLamStr.trim()));
             } catch (ParseException e) {
-                // Giữ nguyên ngày cũ nếu parse lỗi
+                FlashMessage.loi(req, "Ngày vào làm không hợp lệ.");
+                resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view-update?id=" + id);
+                return;
             }
         }
 
@@ -369,7 +422,8 @@ public class NhanVienServlet extends HttpServlet {
         nv.setKhauTru(parseBigDecimal(khauTruStr, nv.getKhauTru()));
         try {
             nhanVienRepository.updateWithAccount(nv, email, trangThai);
-            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view?success=update");
+            FlashMessage.thanhCong(req, "Đã cập nhật hồ sơ nhân viên.");
+            resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view-update?id=" + id);
         } catch (NghiepVuException e) {
             FlashMessage.loi(req, e.getMessage());
             resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view-update?id=" + id);
@@ -385,16 +439,27 @@ public class NhanVienServlet extends HttpServlet {
             return defaultVal;
         }
         try {
-            return new BigDecimal(val.trim());
+            String normalized = chuanHoaSoTien(val);
+            return normalized == null ? defaultVal : new BigDecimal(normalized);
         } catch (NumberFormatException e) {
             return defaultVal;
         }
     }
 
+    private String chuanHoaSoTien(String value) {
+        if (value == null || value.isBlank()) return null;
+        String trimmed = value.trim();
+        if (trimmed.matches("\\d+")) return trimmed;
+        if (trimmed.matches("\\d{1,3}(?:\\.\\d{3})+")) return trimmed.replace(".", "");
+        return null;
+    }
+
     private boolean luongHopLe(String value, boolean batBuoc) {
         if (value == null || value.isBlank()) return !batBuoc;
         try {
-            BigDecimal amount = new BigDecimal(value.trim());
+            String normalized = chuanHoaSoTien(value);
+            if (normalized == null) return false;
+            BigDecimal amount = new BigDecimal(normalized);
             return amount.signum() >= 0
                     && amount.stripTrailingZeros().scale() <= 0
                     && amount.remainder(new BigDecimal("1000")).signum() == 0;
@@ -409,6 +474,10 @@ public class NhanVienServlet extends HttpServlet {
 
     private boolean laVaiTroQuanLy(VaiTro vaiTro) {
         return vaiTro != null && "QUAN_LY".equalsIgnoreCase(vaiTro.getMaVaiTro());
+    }
+
+    private boolean laVaiTroKhachHang(VaiTro vaiTro) {
+        return vaiTro != null && "KHACH_HANG".equalsIgnoreCase(vaiTro.getMaVaiTro());
     }
 
     private boolean laNhanVienAdmin(NhanVien nhanVien) {
@@ -427,7 +496,7 @@ public class NhanVienServlet extends HttpServlet {
     private boolean coQuyenQuanLy(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         String role = maVaiTroHienTai(req);
         if ("ADMIN".equalsIgnoreCase(role) || "QUAN_LY".equalsIgnoreCase(role)) return true;
-        resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Bạn không có quyền quản lý nhân viên.");
+        resp.sendRedirect(req.getContextPath() + "/");
         return false;
     }
 

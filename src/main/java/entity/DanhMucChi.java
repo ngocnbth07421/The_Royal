@@ -6,7 +6,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.math.BigDecimal;
 
 @Getter
 @Setter
@@ -31,9 +30,4 @@ public class DanhMucChi {
     @Column(name = "loai_chi_phi", length = 25, nullable = false)
     private String loaiChiPhi;
 
-    @Column(name = "so_tien", nullable = false, precision = 14, scale = 0)
-    private BigDecimal soTien = BigDecimal.ZERO;
-
-    @Column(name = "ghi_chu", length = 255)
-    private String ghiChu;
 }

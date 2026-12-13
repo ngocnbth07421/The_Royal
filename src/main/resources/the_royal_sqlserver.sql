@@ -588,10 +588,70 @@ CREATE TABLE danh_muc_chi (
                               id_danh_muc  BIGINT        IDENTITY(1,1) PRIMARY KEY,
                               ten_danh_muc NVARCHAR(100) NOT NULL UNIQUE,
                               loai_chi_phi NVARCHAR(25)   NOT NULL
-                                  CHECK (loai_chi_phi IN (N'Nhân sự', N'Vật tư', N'Khác', N'Vận hành', 'NHAN_SU', 'VAT_TU', 'KHAC', 'VAN_HANH')),
-                              so_tien      NUMERIC(14,0) NOT NULL DEFAULT 0 CHECK (so_tien >= 0),
-                              ghi_chu      NVARCHAR(255)
+                                  CHECK (loai_chi_phi IN (N'Nhân sự', N'Vật tư', N'Khác', N'Vận hành', 'NHAN_SU', 'VAT_TU', 'KHAC', 'VAN_HANH'))
 );
+END;
+
+-- Số tiền không còn thuộc danh mục; xóa cột cũ và các ràng buộc đi kèm.
+IF COL_LENGTH('dbo.danh_muc_chi','so_tien') IS NOT NULL
+BEGIN
+    DECLARE @categoryAmountConstraint SYSNAME;
+    DECLARE @categoryAmountSql NVARCHAR(MAX);
+    SELECT TOP (1) @categoryAmountConstraint = name
+    FROM sys.check_constraints
+    WHERE parent_object_id = OBJECT_ID(N'dbo.danh_muc_chi') AND definition LIKE N'%so_tien%';
+    WHILE @categoryAmountConstraint IS NOT NULL
+    BEGIN
+        SET @categoryAmountSql = N'ALTER TABLE dbo.danh_muc_chi DROP CONSTRAINT ' + QUOTENAME(@categoryAmountConstraint) + N';';
+        EXEC sys.sp_executesql @categoryAmountSql;
+        SET @categoryAmountConstraint = NULL;
+        SELECT TOP (1) @categoryAmountConstraint = name
+        FROM sys.check_constraints
+        WHERE parent_object_id = OBJECT_ID(N'dbo.danh_muc_chi') AND definition LIKE N'%so_tien%';
+    END;
+
+    SELECT TOP (1) @categoryAmountConstraint = dc.name
+    FROM sys.default_constraints dc
+    JOIN sys.columns c ON c.object_id = dc.parent_object_id AND c.column_id = dc.parent_column_id
+    WHERE dc.parent_object_id = OBJECT_ID(N'dbo.danh_muc_chi') AND c.name = N'so_tien';
+    IF @categoryAmountConstraint IS NOT NULL
+    BEGIN
+        SET @categoryAmountSql = N'ALTER TABLE dbo.danh_muc_chi DROP CONSTRAINT ' + QUOTENAME(@categoryAmountConstraint) + N';';
+        EXEC sys.sp_executesql @categoryAmountSql;
+    END;
+    EXEC sys.sp_executesql N'ALTER TABLE dbo.danh_muc_chi DROP COLUMN so_tien;';
+END;
+
+
+-- Ghi chú thuộc từng giao dịch; bỏ cột ghi chú cũ ở danh mục nếu DB đã có.
+IF COL_LENGTH('dbo.danh_muc_chi','ghi_chu') IS NOT NULL
+BEGIN
+    DECLARE @categoryNoteCheck SYSNAME;
+    DECLARE @categoryNoteSql NVARCHAR(MAX);
+    SELECT TOP (1) @categoryNoteCheck = name
+    FROM sys.check_constraints
+    WHERE parent_object_id = OBJECT_ID(N'dbo.danh_muc_chi') AND definition LIKE N'%ghi_chu%';
+    WHILE @categoryNoteCheck IS NOT NULL
+    BEGIN
+        SET @categoryNoteSql = N'ALTER TABLE dbo.danh_muc_chi DROP CONSTRAINT ' + QUOTENAME(@categoryNoteCheck) + N';';
+        EXEC sys.sp_executesql @categoryNoteSql;
+        SET @categoryNoteCheck = NULL;
+        SELECT TOP (1) @categoryNoteCheck = name
+        FROM sys.check_constraints
+        WHERE parent_object_id = OBJECT_ID(N'dbo.danh_muc_chi') AND definition LIKE N'%ghi_chu%';
+    END;
+
+    DECLARE @categoryNoteDefault SYSNAME;
+    SELECT TOP (1) @categoryNoteDefault = dc.name
+    FROM sys.default_constraints dc
+    JOIN sys.columns c ON c.object_id = dc.parent_object_id AND c.column_id = dc.parent_column_id
+    WHERE dc.parent_object_id = OBJECT_ID(N'dbo.danh_muc_chi') AND c.name = N'ghi_chu';
+    IF @categoryNoteDefault IS NOT NULL
+    BEGIN
+        SET @categoryNoteSql = N'ALTER TABLE dbo.danh_muc_chi DROP CONSTRAINT ' + QUOTENAME(@categoryNoteDefault) + N';';
+        EXEC sys.sp_executesql @categoryNoteSql;
+    END;
+    EXEC sys.sp_executesql N'ALTER TABLE dbo.danh_muc_chi DROP COLUMN ghi_chu;';
 END;
 
 IF OBJECT_ID(N'dbo.bang_thu_chi', N'U') IS NULL
@@ -601,46 +661,125 @@ CREATE TABLE bang_thu_chi (
                               id_danh_muc   BIGINT        NOT NULL REFERENCES danh_muc_chi(id_danh_muc),
                               id_bang_luong BIGINT        REFERENCES bang_luong(id_bang_luong),
                               thoi_gian     DATETIME2     NOT NULL DEFAULT GETDATE(),
-                              doanh_thu     NUMERIC(14,0) NOT NULL DEFAULT 0 CHECK (doanh_thu >= 0),
+                              so_tien       NUMERIC(14,0) NOT NULL DEFAULT 0 CHECK (so_tien >= 0),
                               loai_giao_dich VARCHAR(10)   NOT NULL DEFAULT 'CHI'
                                   CHECK (loai_giao_dich IN ('THU', 'CHI')),
-                              ghi_chu       NVARCHAR(255) NOT NULL
+                              ghi_chu       NVARCHAR(255) NOT NULL DEFAULT N''
 );
 END;
 
--- ghi_chu là mô tả tự do, không ép thành giá trị Thu/Chi.
-DECLARE @bangThuChiCheckName SYSNAME;
-DECLARE @dropBangThuChiCheckSql NVARCHAR(MAX);
-SELECT TOP (1) @bangThuChiCheckName = name
-FROM sys.check_constraints
-WHERE parent_object_id = OBJECT_ID(N'dbo.bang_thu_chi')
-  AND definition LIKE N'%ghi_chu%';
-WHILE @bangThuChiCheckName IS NOT NULL
+
+select*from danh_muc_chi
+delete from bang_luong where id_bang_luong ='11'
+-- Giữ số tiền giao dịch cũ khi đổi tên doanh_thu thành so_tien.
+IF COL_LENGTH('dbo.bang_thu_chi','so_tien') IS NULL
+    ALTER TABLE dbo.bang_thu_chi ADD so_tien NUMERIC(14,0) NOT NULL
+        CONSTRAINT DF_bang_thu_chi_so_tien DEFAULT 0 WITH VALUES;
+IF COL_LENGTH('dbo.bang_thu_chi','doanh_thu') IS NOT NULL
 BEGIN
-    SET @dropBangThuChiCheckSql = N'ALTER TABLE dbo.bang_thu_chi DROP CONSTRAINT '
-                                + QUOTENAME(@bangThuChiCheckName) + N';';
-    EXEC sys.sp_executesql @dropBangThuChiCheckSql;
-    SET @bangThuChiCheckName = NULL;
-    SELECT TOP (1) @bangThuChiCheckName = name
+    DECLARE @legacyAmountSql NVARCHAR(MAX) = N'UPDATE dbo.bang_thu_chi SET so_tien = doanh_thu';
+    EXEC sys.sp_executesql @legacyAmountSql;
+    DECLARE @legacyAmountConstraint SYSNAME;
+    SELECT TOP (1) @legacyAmountConstraint = dc.name
+    FROM sys.default_constraints dc
+    JOIN sys.columns c ON c.object_id = dc.parent_object_id AND c.column_id = dc.parent_column_id
+    WHERE dc.parent_object_id = OBJECT_ID(N'dbo.bang_thu_chi') AND c.name = N'doanh_thu';
+    IF @legacyAmountConstraint IS NOT NULL
+    BEGIN
+        SET @legacyAmountSql = N'ALTER TABLE dbo.bang_thu_chi DROP CONSTRAINT ' + QUOTENAME(@legacyAmountConstraint) + N';';
+        EXEC sys.sp_executesql @legacyAmountSql;
+    END;
+    SELECT TOP (1) @legacyAmountConstraint = name
     FROM sys.check_constraints
-    WHERE parent_object_id = OBJECT_ID(N'dbo.bang_thu_chi')
-      AND definition LIKE N'%ghi_chu%';
+    WHERE parent_object_id = OBJECT_ID(N'dbo.bang_thu_chi') AND definition LIKE N'%doanh_thu%';
+    WHILE @legacyAmountConstraint IS NOT NULL
+    BEGIN
+        SET @legacyAmountSql = N'ALTER TABLE dbo.bang_thu_chi DROP CONSTRAINT ' + QUOTENAME(@legacyAmountConstraint) + N';';
+        EXEC sys.sp_executesql @legacyAmountSql;
+        SET @legacyAmountConstraint = NULL;
+        SELECT TOP (1) @legacyAmountConstraint = name
+        FROM sys.check_constraints
+        WHERE parent_object_id = OBJECT_ID(N'dbo.bang_thu_chi') AND definition LIKE N'%doanh_thu%';
+    END;
+    EXEC sys.sp_executesql N'ALTER TABLE dbo.bang_thu_chi DROP COLUMN doanh_thu;';
 END;
 
--- Migrate bảng thu chi hiện hữu sang một sổ giao dịch dùng chung.
+
+-- Với DB cũ, suy ra loại giao dịch từ ghi chú trước khi nâng cấp schema.
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints
+               WHERE parent_object_id = OBJECT_ID(N'dbo.bang_thu_chi')
+                 AND definition LIKE N'%so_tien%')
+    EXEC sys.sp_executesql N'ALTER TABLE dbo.bang_thu_chi WITH CHECK ADD CONSTRAINT CK_bang_thu_chi_so_tien CHECK (so_tien >= 0);';
+
 IF COL_LENGTH('dbo.bang_thu_chi','loai_giao_dich') IS NULL
 BEGIN
     ALTER TABLE dbo.bang_thu_chi ADD loai_giao_dich VARCHAR(10) NOT NULL
         CONSTRAINT DF_bang_thu_chi_loai_giao_dich DEFAULT 'CHI' WITH VALUES;
-    UPDATE dbo.bang_thu_chi
-    SET loai_giao_dich = CASE WHEN ghi_chu LIKE N'%doanh thu%' OR ghi_chu LIKE N'%khoản thu%' THEN 'THU' ELSE 'CHI' END;
+    DECLARE @legacyTypeNoteExpression NVARCHAR(500) = CASE
+        WHEN COL_LENGTH('dbo.bang_thu_chi','ghi_chu') IS NOT NULL
+         AND COL_LENGTH('dbo.bang_thu_chi','noi_dung') IS NOT NULL
+            THEN N'COALESCE(NULLIF([ghi_chu], N''''), [noi_dung], N'''')'
+        WHEN COL_LENGTH('dbo.bang_thu_chi','ghi_chu') IS NOT NULL THEN N'[ghi_chu]'
+        WHEN COL_LENGTH('dbo.bang_thu_chi','noi_dung') IS NOT NULL THEN N'[noi_dung]'
+        ELSE NULL END;
+    DECLARE @legacyTypeUpdateSql NVARCHAR(MAX);
+    IF @legacyTypeNoteExpression IS NOT NULL
+    BEGIN
+        SET @legacyTypeUpdateSql = N'UPDATE dbo.bang_thu_chi SET loai_giao_dich = CASE WHEN '
+             + @legacyTypeNoteExpression + N' LIKE N''%doanh thu%'' OR '
+             + @legacyTypeNoteExpression + N' LIKE N''%khoản thu%'' THEN ''THU'' ELSE ''CHI'' END';
+        EXEC sys.sp_executesql @legacyTypeUpdateSql;
+    END;
 END;
+
+DECLARE @legacyFinanceCheck SYSNAME;
+DECLARE @legacyFinanceCheckSql NVARCHAR(MAX);
+SELECT TOP (1) @legacyFinanceCheck = name
+FROM sys.check_constraints
+WHERE parent_object_id = OBJECT_ID(N'dbo.bang_thu_chi')
+  AND (definition LIKE N'%noi_dung%' OR definition LIKE N'%ghi_chu%');
+WHILE @legacyFinanceCheck IS NOT NULL
+BEGIN
+    SET @legacyFinanceCheckSql = N'ALTER TABLE dbo.bang_thu_chi DROP CONSTRAINT ' + QUOTENAME(@legacyFinanceCheck) + N';';
+    EXEC sys.sp_executesql @legacyFinanceCheckSql;
+    SET @legacyFinanceCheck = NULL;
+    SELECT TOP (1) @legacyFinanceCheck = name
+    FROM sys.check_constraints
+    WHERE parent_object_id = OBJECT_ID(N'dbo.bang_thu_chi')
+      AND (definition LIKE N'%noi_dung%' OR definition LIKE N'%ghi_chu%');
+END;
+
+-- Ghi chú thuộc từng giao dịch thu chi; chuyển dữ liệu cũ từ noi_dung nếu có.
+IF COL_LENGTH('dbo.bang_thu_chi','ghi_chu') IS NULL
+    ALTER TABLE dbo.bang_thu_chi ADD ghi_chu NVARCHAR(255) NOT NULL
+        CONSTRAINT DF_bang_thu_chi_ghi_chu DEFAULT N'' WITH VALUES;
+IF COL_LENGTH('dbo.bang_thu_chi','noi_dung') IS NOT NULL
+BEGIN
+    DECLARE @legacyNoteCopySql NVARCHAR(MAX) =
+        N'UPDATE dbo.bang_thu_chi SET ghi_chu = COALESCE(NULLIF(ghi_chu, N''''), noi_dung, N'''')';
+    EXEC sys.sp_executesql @legacyNoteCopySql;
+
+    DECLARE @legacyContentDefault SYSNAME;
+    DECLARE @legacyContentDefaultSql NVARCHAR(MAX);
+    SELECT TOP (1) @legacyContentDefault = dc.name
+    FROM sys.default_constraints dc
+    JOIN sys.columns c ON c.object_id = dc.parent_object_id AND c.column_id = dc.parent_column_id
+    WHERE dc.parent_object_id = OBJECT_ID(N'dbo.bang_thu_chi') AND c.name = N'noi_dung';
+    IF @legacyContentDefault IS NOT NULL
+    BEGIN
+        SET @legacyContentDefaultSql = N'ALTER TABLE dbo.bang_thu_chi DROP CONSTRAINT ' + QUOTENAME(@legacyContentDefault) + N';';
+        EXEC sys.sp_executesql @legacyContentDefaultSql;
+    END;
+    EXEC sys.sp_executesql N'ALTER TABLE dbo.bang_thu_chi DROP COLUMN noi_dung;';
+END;
+
+-- Migrate bảng thu chi hiện hữu sang một sổ giao dịch dùng chung.
 IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_bang_thu_chi_loai_giao_dich')
     ALTER TABLE dbo.bang_thu_chi ADD CONSTRAINT CK_bang_thu_chi_loai_giao_dich CHECK (loai_giao_dich IN ('THU','CHI'));
 
 IF NOT EXISTS (SELECT 1 FROM dbo.danh_muc_chi WHERE ten_danh_muc=N'Doanh thu khác')
-    INSERT INTO dbo.danh_muc_chi(ten_danh_muc,loai_chi_phi,so_tien,ghi_chu)
-    VALUES (N'Doanh thu khác',N'Khác',0,N'Danh mục ghi nhận các khoản thu khác.');
+    INSERT INTO dbo.danh_muc_chi(ten_danh_muc,loai_chi_phi)
+    VALUES (N'Doanh thu khác',N'Khác');
 
 -- Các bảng quỹ cũ được giữ lại để bảo toàn dữ liệu; ứng dụng hiện tại không sử dụng chúng.
 
@@ -668,7 +807,7 @@ DECLARE obsolete_fk CURSOR LOCAL FAST_FORWARD FOR
     SELECT v.table_name,v.column_name FROM (VALUES
         ('bang_thu_chi','id_nguoi_tao'),('dat_phong','id_nguoi_tao'),
         ('lich_su_dat_phong','id_nguoi_huy'),('lich_su_dat_phong','id_ma_giam_gia'),
-        ('lich_su_doi_phong','id_nguoi_tao'),('lich_su_doi_phong','id_phong_cu'),
+        ('lich_su_doi_phong','id_phong_cu'),
         ('lich_su_doi_phong','id_phong_moi'),('nhiem_vu_don_phong','id_phong'),
         ('nhan_vien','id_vai_tro'),('danh_gia','id_dat_phong')
     ) v(table_name,column_name);
@@ -759,19 +898,29 @@ IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL AND NOT EXISTS (
     EXEC sys.sp_executesql N'ALTER TABLE dbo.danh_gia ADD CONSTRAINT FK_danh_gia_phong FOREIGN KEY(id_phong) REFERENCES dbo.phong(id_phong);';
 
 IF COL_LENGTH('dbo.khach_hang','thoi_gian_tao') IS NULL
-    ALTER TABLE dbo.khach_hang ADD thoi_gian_tao DATETIME2 NOT NULL CONSTRAINT DF_khach_hang_thoi_gian_tao DEFAULT ('2000-01-01');
+    ALTER TABLE dbo.khach_hang ADD thoi_gian_tao DATETIME2 NOT NULL CONSTRAINT DF_khach_hang_thoi_gian_tao DEFAULT GETDATE();
 IF COL_LENGTH('dbo.khach_hang','trang_thai') IS NULL
     ALTER TABLE dbo.khach_hang ADD trang_thai NVARCHAR(20) NOT NULL CONSTRAINT DF_khach_hang_trang_thai DEFAULT ('HOAT_DONG');
-SELECT @constraint=dc.name FROM sys.default_constraints dc
-JOIN sys.columns c ON c.default_object_id=dc.object_id
-WHERE dc.parent_object_id=OBJECT_ID('dbo.khach_hang') AND c.name='thoi_gian_tao';
-IF @constraint IS NOT NULL
+IF NOT EXISTS (
+    SELECT 1 FROM sys.default_constraints dc
+    JOIN sys.columns c ON c.default_object_id=dc.object_id
+    WHERE dc.parent_object_id=OBJECT_ID('dbo.khach_hang')
+      AND c.name='thoi_gian_tao'
+      AND dc.definition LIKE '%getdate%'
+)
 BEGIN
-    SET @sql=N'ALTER TABLE dbo.khach_hang DROP CONSTRAINT '+QUOTENAME(@constraint)+N';';
-    EXEC sp_executesql @sql;
     SET @constraint=NULL;
+    SELECT @constraint=dc.name FROM sys.default_constraints dc
+    JOIN sys.columns c ON c.default_object_id=dc.object_id
+    WHERE dc.parent_object_id=OBJECT_ID('dbo.khach_hang') AND c.name='thoi_gian_tao';
+    IF @constraint IS NOT NULL
+    BEGIN
+        SET @sql=N'ALTER TABLE dbo.khach_hang DROP CONSTRAINT '+QUOTENAME(@constraint)+N';';
+        EXEC sp_executesql @sql;
+        SET @constraint=NULL;
+    END;
+    ALTER TABLE dbo.khach_hang ADD CONSTRAINT DF_khach_hang_thoi_gian_tao DEFAULT GETDATE() FOR thoi_gian_tao;
 END;
-ALTER TABLE dbo.khach_hang ADD CONSTRAINT DF_khach_hang_thoi_gian_tao DEFAULT GETDATE() FOR thoi_gian_tao;
 
 -- Moi ho so khach hang phai gan voi mot tai khoan nguoi dung; mot tai khoan chi gan mot khach hang.
 IF EXISTS (SELECT 1 FROM dbo.khach_hang WHERE id_nguoi_dung IS NULL)
@@ -803,7 +952,11 @@ IF EXISTS (
       AND name = 'UX_khach_hang_id_nguoi_dung_not_null'
 )
     DROP INDEX UX_khach_hang_id_nguoi_dung_not_null ON dbo.khach_hang;
-ALTER TABLE dbo.khach_hang ALTER COLUMN id_nguoi_dung BIGINT NOT NULL;
+IF EXISTS (
+    SELECT 1 FROM sys.columns
+    WHERE object_id=OBJECT_ID('dbo.khach_hang') AND name='id_nguoi_dung' AND is_nullable=1
+)
+    ALTER TABLE dbo.khach_hang ALTER COLUMN id_nguoi_dung BIGINT NOT NULL;
 IF NOT EXISTS (
     SELECT 1 FROM sys.indexes i
     WHERE i.object_id = OBJECT_ID('dbo.khach_hang')
@@ -826,7 +979,14 @@ DECLARE status_check_cursor CURSOR LOCAL FAST_FORWARD FOR
     SELECT cc.name, OBJECT_SCHEMA_NAME(cc.parent_object_id)+'.'+OBJECT_NAME(cc.parent_object_id)
     FROM sys.check_constraints cc
     WHERE cc.parent_object_id IN (OBJECT_ID('dbo.dat_phong'), OBJECT_ID('dbo.dat_phong_chi_tiet'))
-      AND cc.definition LIKE '%trang_thai%';
+      AND cc.definition LIKE '%trang_thai%'
+      AND NOT EXISTS (
+          SELECT 1 FROM sys.check_constraints current_check
+          WHERE current_check.parent_object_id=cc.parent_object_id
+            AND current_check.name=CASE cc.parent_object_id
+                  WHEN OBJECT_ID('dbo.dat_phong') THEN 'CK_dat_phong_trang_thai'
+                  ELSE 'CK_dat_phong_chi_tiet_trang_thai' END
+      );
 OPEN status_check_cursor;
 FETCH NEXT FROM status_check_cursor INTO @statusCheckName, @statusCheckTable;
 WHILE @@FETCH_STATUS = 0
@@ -837,12 +997,14 @@ BEGIN
 END;
 CLOSE status_check_cursor;
 DEALLOCATE status_check_cursor;
-ALTER TABLE dbo.dat_phong WITH CHECK ADD CONSTRAINT CK_dat_phong_trang_thai CHECK
-    (trang_thai IN (N'Tạm giữ',N'Chưa xác nhận',N'Đã xác nhận',N'Khách đang ở',N'Đã trả phòng',N'Đã hủy',N'Không đến',N'Không thành công',
-                    'TAM_GIU','CHUA_XAC_NHAN','DA_XAC_NHAN','KHACH_DANG_O','DA_TRA_PHONG','DA_HUY','KHONG_DEN','KHONG_THANH_CONG'));
-ALTER TABLE dbo.dat_phong_chi_tiet WITH CHECK ADD CONSTRAINT CK_dat_phong_chi_tiet_trang_thai CHECK
-    (trang_thai IN (N'Tạm giữ',N'Chưa xác nhận',N'Đã xác nhận',N'Khách đang ở',N'Đã trả phòng',N'Đã hủy',N'Không đến',N'Không thành công',
-                    'TAM_GIU','CHUA_XAC_NHAN','DA_XAC_NHAN','KHACH_DANG_O','DA_TRA_PHONG','DA_HUY','KHONG_DEN','KHONG_THANH_CONG'));
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE parent_object_id=OBJECT_ID('dbo.dat_phong') AND name='CK_dat_phong_trang_thai')
+    ALTER TABLE dbo.dat_phong WITH CHECK ADD CONSTRAINT CK_dat_phong_trang_thai CHECK
+        (trang_thai IN (N'Tạm giữ',N'Chưa xác nhận',N'Đã xác nhận',N'Khách đang ở',N'Đã trả phòng',N'Đã hủy',N'Không đến',N'Không thành công',
+                        'TAM_GIU','CHUA_XAC_NHAN','DA_XAC_NHAN','KHACH_DANG_O','DA_TRA_PHONG','DA_HUY','KHONG_DEN','KHONG_THANH_CONG'));
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE parent_object_id=OBJECT_ID('dbo.dat_phong_chi_tiet') AND name='CK_dat_phong_chi_tiet_trang_thai')
+    ALTER TABLE dbo.dat_phong_chi_tiet WITH CHECK ADD CONSTRAINT CK_dat_phong_chi_tiet_trang_thai CHECK
+        (trang_thai IN (N'Tạm giữ',N'Chưa xác nhận',N'Đã xác nhận',N'Khách đang ở',N'Đã trả phòng',N'Đã hủy',N'Không đến',N'Không thành công',
+                        'TAM_GIU','CHUA_XAC_NHAN','DA_XAC_NHAN','KHACH_DANG_O','DA_TRA_PHONG','DA_HUY','KHONG_DEN','KHONG_THANH_CONG'));
 -- Các đơn cũ ở trạng thái Tạm giữ thực chất là đơn đã tạo, chuyển sang Chưa xác nhận.
 UPDATE dbo.dat_phong SET trang_thai=N'Chưa xác nhận' WHERE trang_thai IN (N'Tạm giữ','TAM_GIU','CHO_COC');
 UPDATE dbo.dat_phong_chi_tiet SET trang_thai=N'Chưa xác nhận' WHERE trang_thai IN (N'Tạm giữ','TAM_GIU','CHO_COC');
@@ -1373,16 +1535,16 @@ IF NOT EXISTS (SELECT 1 FROM dbo.dich_vu WHERE ma_dich_vu='DV_DON_PHONG')
     INSERT INTO dbo.dich_vu(ma_dich_vu, ten_dich_vu, danh_muc, don_vi_tinh, don_gia, trang_thai)
     VALUES ('DV_DON_PHONG', N'Dọn phòng theo yêu cầu', N'Buồng phòng', N'lượt', 0, N'Hoạt động');
 
-INSERT INTO danh_muc_chi(ten_danh_muc, loai_chi_phi, ghi_chu)
-SELECT d.ten_danh_muc, d.loai_chi_phi, d.ghi_chu
+INSERT INTO danh_muc_chi(ten_danh_muc, loai_chi_phi)
+SELECT d.ten_danh_muc, d.loai_chi_phi
 FROM (VALUES
-    (N'Lương nhân viên',       N'Nhân sự',  N'Chi trả lương lấy từ bảng lương; không nhập thủ công.'),
-    (N'Tiền điện',             N'Vận hành', N'Tổng chi phí điện nhập theo tháng.'),
-    (N'Tiền nước',             N'Vận hành', N'Tổng chi phí nước nhập theo tháng.'),
-    (N'Bảo trì, sửa chữa',     N'Vận hành', N'Chi phí bảo trì thang máy, hệ thống điều hòa và thiết bị.'),
-    (N'Vật tư, đồ dùng phòng', N'Vật tư',   N'Chi phí mua sắm đồ dùng tiêu hao cho khách sạn.'),
-    (N'Chi phí khác',          N'Khác',     N'Các khoản chi phí vận hành khác.')
-) d(ten_danh_muc, loai_chi_phi, ghi_chu)
+    (N'Lương nhân viên',       N'Nhân sự'),
+    (N'Tiền điện',             N'Vận hành'),
+    (N'Tiền nước',             N'Vận hành'),
+    (N'Bảo trì, sửa chữa',     N'Vận hành'),
+    (N'Vật tư, đồ dùng phòng', N'Vật tư'),
+    (N'Chi phí khác',          N'Khác')
+) d(ten_danh_muc, loai_chi_phi)
 WHERE NOT EXISTS (
     SELECT 1 FROM dbo.danh_muc_chi existing WHERE existing.ten_danh_muc = d.ten_danh_muc
 );
@@ -1462,13 +1624,49 @@ FROM (VALUES
 -- LOP dat_phong, chi tiet, khach luu tru, nhiem vu don phong, doi phong, dich vu va thanh toan khong seed du lieu mau. 
 -- Chi tao cac ban ghi nay tu nghiep vu thuc te trong ung dung.
 
--- Remove only the legacy demo payroll rows created by older versions of this seed.
-DELETE bl
-FROM dbo.bang_luong AS bl
-JOIN dbo.nhan_vien AS nv ON nv.id_nhan_vien = bl.id_nhan_vien
-WHERE bl.thoi_gian_nhan = CAST('2026-10-25' AS DATE)
-  AND bl.trang_thai = N'Đã xác nhận'
-  AND NOT EXISTS (SELECT 1 FROM dbo.bang_thu_chi AS tc WHERE tc.id_bang_luong = bl.id_bang_luong);
+-- Dọn đúng bộ 9 dòng lương mẫu trong ảnh; không xóa lương được nhập sau này.
+DECLARE @legacyPayrollSnapshot TABLE (
+    id_bang_luong BIGINT PRIMARY KEY,
+    id_nhan_vien BIGINT NOT NULL,
+    luong_co_ban NUMERIC(14,0) NOT NULL,
+    phu_cap NUMERIC(14,0) NOT NULL,
+    khau_tru NUMERIC(14,0) NOT NULL,
+    luong_tong NUMERIC(14,0) NOT NULL
+);
+INSERT INTO @legacyPayrollSnapshot VALUES
+    (1, 1, 25000000, 3000000, 500000, 27500000),
+    (2, 2, 20000000, 2500000, 400000, 22100000),
+    (3, 3, 20000000, 2500000, 400000, 22100000),
+    (4, 4, 12000000, 1500000, 200000, 13300000),
+    (5, 5, 12000000, 1500000, 200000, 13300000),
+    (6, 6, 12000000, 1500000, 200000, 13300000),
+    (7, 7, 10000000, 1000000, 150000, 10850000),
+    (8, 8, 10000000, 1000000, 150000, 10850000),
+    (9, 9, 15000000, 2000000, 300000, 16700000);
+
+IF (SELECT COUNT(*) FROM dbo.bang_luong) = 9
+   AND (SELECT COUNT(*)
+        FROM dbo.bang_luong bl
+        JOIN @legacyPayrollSnapshot expected
+          ON expected.id_bang_luong = bl.id_bang_luong
+         AND expected.id_nhan_vien = bl.id_nhan_vien
+         AND expected.luong_co_ban = bl.luong_co_ban
+         AND expected.phu_cap = bl.phu_cap
+         AND expected.khau_tru = bl.khau_tru
+         AND expected.luong_tong = bl.luong_tong
+        WHERE bl.thoi_gian_nhan = CAST('2026-10-25' AS DATE)
+          AND bl.trang_thai = N'Đã xác nhận') = 9
+BEGIN
+    BEGIN TRANSACTION;
+    DELETE tc
+    FROM dbo.bang_thu_chi tc
+    JOIN dbo.bang_luong bl ON bl.id_bang_luong = tc.id_bang_luong;
+    DELETE FROM dbo.bang_luong;
+    COMMIT TRANSACTION;
+    PRINT N'Đã xóa bộ 9 dòng lương mẫu và các khoản thu chi lương liên kết.';
+END
+ELSE
+    PRINT N'Giữ nguyên bảng lương: dữ liệu hiện tại không khớp chính xác bộ 9 dòng mẫu đã xác định.';
 
 -- Bảng lương chỉ được tạo khi quản lý hoặc admin nhập theo tháng trong ứng dụng.
 
@@ -1535,6 +1733,38 @@ UPDATE dbo.hang_thanh_vien SET ten_hang_thanh_vien=N'Kim Cương', so_dem_toi_th
 WHERE ma_hang_thanh_vien='KIM_CUONG';
 COMMIT TRANSACTION;
 
+-- Xóa giao dịch thử #13 trong ảnh nếu vẫn khớp đầy đủ đặc điểm đã xác định.
+BEGIN TRANSACTION;
+DECLARE @legacyTestExpenseCount INT;
+SELECT @legacyTestExpenseCount = COUNT(*)
+FROM dbo.bang_thu_chi tc
+JOIN dbo.danh_muc_chi dm ON dm.id_danh_muc = tc.id_danh_muc
+WHERE tc.id_thu_chi = 13
+  AND dm.id_danh_muc = 8
+  AND dm.ten_danh_muc = N'Nhập hàng'
+  AND tc.so_tien = 100000
+  AND tc.thoi_gian >= '2026-12-12T21:05:00'
+  AND tc.thoi_gian <  '2026-12-12T21:06:00'
+  AND tc.loai_giao_dich = 'CHI'
+  AND tc.id_bang_luong IS NULL;
+
+IF @legacyTestExpenseCount = 1
+BEGIN
+    DELETE tc
+    FROM dbo.bang_thu_chi tc
+    WHERE tc.id_thu_chi = 13
+      AND tc.id_danh_muc = 8
+      AND tc.so_tien = 100000
+      AND tc.thoi_gian >= '2026-12-12T21:05:00'
+      AND tc.thoi_gian <  '2026-12-12T21:06:00'
+      AND tc.loai_giao_dich = 'CHI'
+      AND tc.id_bang_luong IS NULL;
+    PRINT N'Đã xóa giao dịch thử #13.';
+END
+ELSE
+    PRINT N'Giữ nguyên giao dịch #13: dữ liệu không khớp đầy đủ giao dịch thử đã xác định.';
+COMMIT TRANSACTION;
+
 -- KIEM TRA SO LUONG SAU KHI CHAY
 -- =====================================================================
 SELECT bang, so_dong FROM (
@@ -1569,7 +1799,7 @@ SELECT bang, so_dong FROM (
                           ) t ORDER BY bang;
 
 -- DỌN HAI GIAO DỊCH MẪU SAI NGÀY ĐÃ ĐƯỢC XÁC ĐỊNH TỪ SỔ THU CHI.
--- Chỉ xóa nếu đúng cả mã, danh mục, số tiền, ngày giờ, loại giao dịch và ghi chú.
+-- Chỉ xóa nếu đúng cả mã, danh mục, số tiền, ngày giờ và loại giao dịch.
 -- Giao dịch khác không bị ảnh hưởng; an toàn khi chạy lại.
 BEGIN TRANSACTION;
 DECLARE @wrongFinanceRows INT;
@@ -1578,12 +1808,11 @@ FROM dbo.bang_thu_chi tc
 JOIN dbo.danh_muc_chi dm ON dm.id_danh_muc = tc.id_danh_muc
 WHERE ((tc.id_thu_chi = 11 AND dm.ten_danh_muc = N'Tiền điện')
     OR (tc.id_thu_chi = 12 AND dm.ten_danh_muc = N'Chi phí khác'))
-  AND tc.doanh_thu = 1000
+  AND tc.so_tien = 1000
   AND tc.thoi_gian >= '2026-12-31T23:59:00'
   AND tc.thoi_gian <  '2027-01-01T00:00:00'
   AND tc.loai_giao_dich = 'CHI'
-  AND tc.id_bang_luong IS NULL
-  AND tc.ghi_chu = N'sửa máy điện';
+  AND tc.id_bang_luong IS NULL;
 
 IF @wrongFinanceRows = 2
 BEGIN
@@ -1592,12 +1821,11 @@ BEGIN
     JOIN dbo.danh_muc_chi dm ON dm.id_danh_muc = tc.id_danh_muc
     WHERE ((tc.id_thu_chi = 11 AND dm.ten_danh_muc = N'Tiền điện')
         OR (tc.id_thu_chi = 12 AND dm.ten_danh_muc = N'Chi phí khác'))
-      AND tc.doanh_thu = 1000
+      AND tc.so_tien = 1000
       AND tc.thoi_gian >= '2026-12-31T23:59:00'
       AND tc.thoi_gian <  '2027-01-01T00:00:00'
       AND tc.loai_giao_dich = 'CHI'
-      AND tc.id_bang_luong IS NULL
-      AND tc.ghi_chu = N'sửa máy điện';
+      AND tc.id_bang_luong IS NULL;
 END
 ELSE
     PRINT N'Không xóa dữ liệu: không tìm thấy đủ đúng hai giao dịch mẫu cần dọn.';

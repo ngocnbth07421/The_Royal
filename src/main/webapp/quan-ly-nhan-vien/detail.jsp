@@ -147,7 +147,11 @@
                         </div>
                         <div class="info-row">
                             <span class="info-label">Số điện thoại liên hệ:</span>
-                            <span class="info-val">${nhanVien.soDienThoai}</span>
+                            <span class="info-val"><c:out value="${nhanVien.soDienThoai}"/></span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Email tài khoản đăng nhập:</span>
+                            <span class="info-val"><c:choose><c:when test="${not empty nhanVien.nguoiDung.email}"><c:out value="${nhanVien.nguoiDung.email}"/></c:when><c:otherwise>Chưa có email</c:otherwise></c:choose></span>
                         </div>
                         <div class="info-row">
                             <span class="info-label">Vai trò hệ thống:</span>
@@ -156,7 +160,7 @@
                         <div class="info-row">
                             <span class="info-label">Ngày vào làm chính thức:</span>
                             <span class="info-val">
-                                <fmt:formatDate value="${nhanVien.ngayVaoLam}" pattern="dd/MM/yy"/>
+                                <fmt:formatDate value="${nhanVien.ngayVaoLam}" pattern="dd/MM/yyyy"/>
                             </span>
                         </div>
                         <div class="info-row" style="border-bottom: none;">

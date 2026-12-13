@@ -34,7 +34,7 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
         Object role = req.getSession(false) == null ? null : req.getSession(false).getAttribute("currentRole");
         String code = role instanceof entity.VaiTro r ? r.getMaVaiTro() : "";
         if ("ADMIN".equals(code) || "QUAN_LY".equals(code)) return true;
-        resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Chỉ quản trị viên hoặc quản lý được sử dụng chức năng tài chính.");
+        resp.sendRedirect(req.getContextPath() + "/");
         return false;
     }
 
@@ -56,6 +56,7 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
             req.setAttribute("kyBaoCao", ledgerPeriod.type());
             req.setAttribute("kyBaoCaoLabel", ledgerPeriod.label());
             req.setAttribute("ngayMacDinh", LocalDate.now(HOTEL_ZONE).toString());
+            req.setAttribute("danhMucLocOptions", repository.layDanhMuc());
             req.setAttribute("danhMucThuChi", repository.layDanhMucChiPhiNhapTay());
             loadTransactionList(req, ledgerPeriod);
             req.getRequestDispatcher("/quan-ly-tai-chinh/so-thu-chi.jsp").forward(req, resp);
@@ -71,7 +72,7 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
                 salaryPeriod = monthPeriod(currentMonth, "MONTH", "Tháng " + currentMonth.format(DateTimeFormatter.ofPattern("MM/yyyy")));
             }
             loadSalaryReport(req, salaryPeriod);
-            req.setAttribute("danhSachNhanVien", new NhanVienRepository().getAll());
+            req.setAttribute("danhSachNhanVien", new NhanVienRepository().getAllForPayroll());
             req.setAttribute("tieuDe", "Bảng lương");
             req.setAttribute("menu", "tai-chinh");
             req.setAttribute("useBootstrap", true);
@@ -97,6 +98,7 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
         String action = RequestUtil.chuoi(req, "action");
         String redirectPath = switch (action) {
             case "ghiNhanBangLuong" -> "/quan-ly-tai-chinh/bang-luong";
+            case "xacNhanTongKetLuong" -> "/quan-ly-tai-chinh/bang-luong";
             case "taoThuChi", "taoDanhMuc" -> "/quan-ly-tai-chinh/so-thu-chi";
             default -> "/quan-ly-tai-chinh";
         };
@@ -111,22 +113,29 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
                         parsePayrollAmount(RequestUtil.chuoi(req, "khauTru"), false),
                         RequestUtil.chuoi(req, "trangThaiLuong"));
                 FlashMessage.thanhCong(req, created ? "Đã nhập bảng lương cho nhân viên." : "Đã cập nhật bảng lương tháng cho nhân viên.");
+            } else if ("xacNhanTongKetLuong".equals(action)) {
+                YearMonth month = YearMonth.parse(RequestUtil.chuoi(req, "thangLuong"));
+                redirectPath = "/quan-ly-tai-chinh/bang-luong?ky=MONTH&thang=" + month;
+                boolean created = repository.tongKetLuongThang(month);
+                FlashMessage.thanhCong(req, created
+                        ? "Đã tổng kết lương đã chi trả vào sổ thu chi."
+                        : "Đã cập nhật tổng kết lương tháng trong sổ thu chi.");
             } else if ("taoThuChi".equals(action)) {
                 Long categoryId = RequestUtil.soLong(req, "idDanhMuc");
                 String type = RequestUtil.chuoi(req, "loaiGiaoDich");
                 // Use the hotel's actual local time, not a browser-supplied date or the server's UTC zone.
                 LocalDateTime time = LocalDateTime.now(HOTEL_ZONE).withSecond(0).withNano(0);
                 BigDecimal amount = parseAmount(RequestUtil.chuoi(req, "soTien"));
-                repository.taoGiaoDichThuChi(categoryId, type, time, amount, "");
+                repository.taoGiaoDichThuChi(categoryId, type, time, amount, RequestUtil.chuoi(req, "ghiChu"));
                 FlashMessage.thanhCong(req, "Đã tạo giao dịch thu chi.");
             } else if ("taoDanhMuc".equals(action)) {
-                repository.taoDanhMuc(RequestUtil.chuoi(req, "tenDanhMuc"), RequestUtil.chuoi(req, "loaiChiPhi"), "");
+                repository.taoDanhMuc(RequestUtil.chuoi(req, "tenDanhMuc"), RequestUtil.chuoi(req, "loaiChiPhi"));
                 FlashMessage.thanhCong(req, "Đã tạo danh mục thu chi.");
             } else if ("ghiNhanChiPhi".equals(action)) {
                 Long id = RequestUtil.soLong(req, "idDanhMuc");
                 BigDecimal amount = new BigDecimal(RequestUtil.chuoi(req, "soTien"));
                 YearMonth month = YearMonth.parse(RequestUtil.chuoi(req, "thang"));
-                boolean updated = repository.ghiNhanChiPhi(id, month, amount, RequestUtil.chuoi(req, "ghiChu"));
+                boolean updated = repository.ghiNhanChiPhi(id, month, amount);
                 FlashMessage.thanhCong(req, updated
                         ? "Đã cập nhật tổng chi phí tháng cho danh mục này."
                         : "Đã ghi nhận khoản chi phí theo tháng.");
@@ -213,14 +222,42 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
 
     private void loadSalaryReport(HttpServletRequest req, ReportPeriod period) {
         LocalDate today = LocalDate.now(HOTEL_ZONE);
+        YearMonth month = YearMonth.from(period.start());
+        List<entity.BangLuong> payrollRows = repository.layBangLuong(month.atDay(1), month.atEndOfMonth());
+        List<entity.BangLuong> paidRows = payrollRows.stream()
+                .filter(row -> isPaidPayroll(row.getTrangThai())).toList();
+        List<entity.BangLuong> pendingRows = payrollRows.stream()
+                .filter(row -> !isPaidPayroll(row.getTrangThai())).toList();
+        Map<Long, entity.BangLuong> payrollByEmployee = new LinkedHashMap<>();
+        for (entity.BangLuong row : payrollRows) {
+            if (row.getNhanVien() != null && row.getNhanVien().getIdNhanVien() != null) {
+                Long employeeId = row.getNhanVien().getIdNhanVien();
+                entity.BangLuong saved = payrollByEmployee.get(employeeId);
+                if (saved == null || isPaidPayroll(row.getTrangThai())) payrollByEmployee.put(employeeId, row);
+            }
+        }
         req.setAttribute("kyBaoCao", period.type());
         req.setAttribute("kyBaoCaoLabel", period.label());
-        req.setAttribute("bangLuongThang", repository.layBangLuong(period.start(), period.endExclusive().minusDays(1)));
-        req.setAttribute("thangBaoCao", ("MONTH".equals(period.type()) ? YearMonth.from(period.start()) : YearMonth.now(HOTEL_ZONE)).toString());
+        req.setAttribute("bangLuongThang", pendingRows);
+        req.setAttribute("bangLuongDaChiTra", paidRows);
+        req.setAttribute("bangLuongTheoNhanVien", payrollByEmployee);
+        req.setAttribute("tongLuongThang", paidRows.stream()
+                .map(entity.BangLuong::getLuongTong)
+                .filter(java.util.Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add));
+        req.setAttribute("daTongKetLuong", repository.daTongKetLuongThang(month));
+        req.setAttribute("thangBaoCao", month.toString());
         req.setAttribute("thangHienTai", YearMonth.now(HOTEL_ZONE).toString());
         req.setAttribute("ngayMacDinh", today.toString());
         req.setAttribute("namHienTai", today.getYear());
         req.setAttribute("quyHienTai", (today.getMonthValue() - 1) / 3 + 1);
+    }
+
+    private boolean isPaidPayroll(String status) {
+        if (status == null) return false;
+        String normalized = status.trim().replaceAll("[\\s_-]+", "");
+        return "Đãxácnhận".equalsIgnoreCase(normalized)
+                || "DAXACNHAN".equalsIgnoreCase(normalized);
     }
 
     private ReportPeriod monthPeriod(YearMonth month, String type, String label) {
@@ -291,8 +328,7 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
             Long categoryId = null;
             String rawCategory = req.getParameter("danhMucLoc");
             if (rawCategory != null && !rawCategory.isBlank()) categoryId = Long.valueOf(rawCategory);
-            int pageSize = parseIntOrDefault(req.getParameter("kichThuocThuChi"), 10);
-            if (!List.of(10, 20, 50).contains(pageSize)) pageSize = 10;
+            int pageSize = 10;
             LocalDateTime endExclusive = allLedgerDates
                     && (req.getParameter("denNgayThuChi") == null || req.getParameter("denNgayThuChi").isBlank())
                     ? null : end.plusDays(1).atStartOfDay();
@@ -303,20 +339,19 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
             req.setAttribute("tongGiaoDichThuChi", total);
             req.setAttribute("soTrangThuChi", pages);
             req.setAttribute("trangThuChi", page);
-            req.setAttribute("kichThuocThuChi", pageSize);
             req.setAttribute("tuNgayThuChi", req.getParameter("tuNgayThuChi") == null || req.getParameter("tuNgayThuChi").isBlank() ? "" : start.toString());
             req.setAttribute("denNgayThuChi", req.getParameter("denNgayThuChi") == null || req.getParameter("denNgayThuChi").isBlank() ? "" : end.toString());
             req.setAttribute("tuKhoaThuChi", keyword);
             req.setAttribute("loaiGiaoDichLoc", type);
             req.setAttribute("danhMucLoc", categoryId);
             req.setAttribute("thoiGianMacDinh", LocalDateTime.now(HOTEL_ZONE).withSecond(0).withNano(0).format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")));
-            req.setAttribute("trangThuChiTruoc", pageUrl(req, Math.max(1, page - 1), pageSize));
-            req.setAttribute("trangThuChiSau", pageUrl(req, Math.min(pages, page + 1), pageSize));
+            req.setAttribute("trangThuChiTruoc", pageUrl(req, Math.max(1, page - 1)));
+            req.setAttribute("trangThuChiSau", pageUrl(req, Math.min(pages, page + 1)));
             List<Map<String, Object>> pageLinks = new ArrayList<>();
             int first = Math.max(1, page - 2), last = Math.min(pages, page + 2);
             for (int p = first; p <= last; p++) {
                 Map<String, Object> link = new LinkedHashMap<>();
-                link.put("number", p); link.put("url", pageUrl(req, p, pageSize));
+                link.put("number", p); link.put("url", pageUrl(req, p));
                 pageLinks.add(link);
             }
             req.setAttribute("trangThuChiLinks", pageLinks);
@@ -330,26 +365,25 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
             req.setAttribute("tongGiaoDichThuChi", total);
             req.setAttribute("soTrangThuChi", pages);
             req.setAttribute("trangThuChi", 1);
-            req.setAttribute("kichThuocThuChi", pageSize);
             req.setAttribute("tuNgayThuChi", "");
             req.setAttribute("denNgayThuChi", "");
             req.setAttribute("tuKhoaThuChi", "");
             req.setAttribute("loaiGiaoDichLoc", "");
             req.setAttribute("danhMucLoc", "");
             req.setAttribute("thoiGianMacDinh", LocalDateTime.now(HOTEL_ZONE).withSecond(0).withNano(0).format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")));
-            req.setAttribute("trangThuChiTruoc", pageUrl(req, 1, pageSize));
-            req.setAttribute("trangThuChiSau", pageUrl(req, Math.min(pages, 2), pageSize));
+            req.setAttribute("trangThuChiTruoc", pageUrl(req, 1));
+            req.setAttribute("trangThuChiSau", pageUrl(req, Math.min(pages, 2)));
             List<Map<String, Object>> pageLinks = new ArrayList<>();
             for (int p = 1; p <= Math.min(5, pages); p++) {
                 Map<String, Object> link = new LinkedHashMap<>();
-                link.put("number", p); link.put("url", pageUrl(req, p, pageSize));
+                link.put("number", p); link.put("url", pageUrl(req, p));
                 pageLinks.add(link);
             }
             req.setAttribute("trangThuChiLinks", pageLinks);
         }
     }
 
-    private String pageUrl(HttpServletRequest req, int page, int pageSize) {
+    private String pageUrl(HttpServletRequest req, int page) {
         String[] names = {"ky", "ngay", "thang", "quy", "namQuy", "nam", "tuNgay", "denNgay",
                 "tuKhoaThuChi", "loaiGiaoDichLoc", "danhMucLoc", "tuNgayThuChi", "denNgayThuChi"};
         String path = "/quan-ly-tai-chinh/so-thu-chi".equals(req.getServletPath())
@@ -365,6 +399,6 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
             first = false;
         }
         if (!first) url.append('&');
-        return url.append("kichThuocThuChi=").append(pageSize).append("&trangThuChi=").append(page).toString();
+        return url.append("trangThuChi=").append(page).toString();
     }
 }

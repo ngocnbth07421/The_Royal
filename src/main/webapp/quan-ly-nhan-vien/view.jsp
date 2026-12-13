@@ -175,6 +175,9 @@
                         <h1 style="font-size: 24px; font-weight: 800; color: #222831; margin: 4px 0;">Quản Lý Nhân Viên &amp; Chức Vụ</h1>
                         <p style="color: #6b7a70; font-size: 13px; margin: 0;">Theo dõi hồ sơ nhân sự, phân quyền vai trò (Lễ tân, Buồng phòng, Kế toán, Quản lý, Bảo trì) và chế độ đãi ngộ lương thưởng.</p>
                     </div>
+                    <div class="heading-actions">
+                        <a href="${pageContext.request.contextPath}/quan-ly-nhan-vien/add" class="btn btn-primary"><i class='bx bx-user-plus'></i> Thêm nhân viên</a>
+                    </div>
                 </div>
 
                 <!-- Thông báo -->
@@ -199,121 +202,38 @@
                     <div class="alert-msg alert-danger"><i class='bx bx-error-circle'></i> Lương, phụ cấp và khấu trừ phải là số nguyên không âm, chia hết cho 1.000.</div>
                 </c:if>
 
-                <!-- 3 Thẻ thống kê -->
-                <div class="stats-banner">
-                    <div class="stat-card">
-                        <div class="stat-icon total"><i class='bx bx-user-pin'></i></div>
-                        <div class="stat-info">
-                            <b>${totalStaff}</b>
-                            <span>Tổng số nhân sự</span>
+                <!-- DANH SÁCH NHÂN VIÊN -->
+                <div class="card" style="padding: 0; overflow: hidden;">
+                    <form method="get" action="${pageContext.request.contextPath}/quan-ly-nhan-vien/view"
+                          style="padding:16px 20px;display:grid;grid-template-columns:minmax(240px,2fr) minmax(180px,1fr) minmax(160px,1fr) auto;gap:12px;align-items:end;border-bottom:1px solid #eef2ef;">
+                        <div class="form-group" style="margin:0;">
+                            <label for="staffSearch">Tìm mã nhân viên, tên nhân viên hoặc số điện thoại</label>
+                            <input class="form-control" id="staffSearch" name="q" type="search" value="<c:out value='${keyword}'/>"
+                                   placeholder="Nhập mã, tên hoặc số điện thoại">
                         </div>
-                    </div>
-                    <div class="stat-card">
-                        <div class="stat-icon active"><i class='bx bx-user-check'></i></div>
-                        <div class="stat-info">
-                            <b>${countHoatDong}</b>
-                            <span>Đang hoạt động</span>
+                        <div class="form-group" style="margin:0;">
+                            <label for="staffRole">Vai trò</label>
+                            <select class="form-control" id="staffRole" name="roleId">
+                                <option value="">Tất cả vai trò</option>
+                                <c:forEach items="${listVaiTroFilter}" var="role">
+                                    <option value="${role.idVaiTro}" ${selectedRoleId == role.idVaiTro ? 'selected' : ''}><c:out value="${role.tenVaiTro}"/></option>
+                                </c:forEach>
+                            </select>
                         </div>
-                    </div>
-                    <div class="stat-card">
-                        <div class="stat-icon locked"><i class='bx bx-user-x'></i></div>
-                        <div class="stat-info">
-                            <b>${countBiKhoa}</b>
-                            <span>Tạm khóa / Tạm dừng</span>
+                        <div class="form-group" style="margin:0;">
+                            <label for="staffStatus">Trạng thái</label>
+                            <select class="form-control" id="staffStatus" name="status">
+                                <option value="" ${empty selectedStatus ? 'selected' : ''}>Tất cả trạng thái</option>
+                                <option value="active" ${selectedStatus == 'active' ? 'selected' : ''}>Hoạt động</option>
+                                <option value="locked" ${selectedStatus == 'locked' ? 'selected' : ''}>Bị khóa</option>
+                            </select>
                         </div>
-                    </div>
-                </div>
-
-                <!-- CARD 1: FORM THÊM NHÂN VIÊN MỚI -->
-                <div class="card" style="margin-bottom: 24px;">
-                    <div class="card-header" style="border-bottom: 1px solid #eef2ef; padding-bottom: 14px; margin-bottom: 18px;">
-                        <h3 style="font-size: 16px; font-weight: 700; color: #222831; display: flex; align-items: center; gap: 8px;">
-                            <i class='bx bx-user-plus' style="color: #557c56; font-size: 20px;"></i> Thêm Mới Hồ Sơ Nhân Viên
-                        </h3>
-                    </div>
-
-                    <form action="${pageContext.request.contextPath}/quan-ly-nhan-vien/add" method="post">
-                        <div class="form-grid">
-                            <div class="form-group">
-                                <label>Mã nhân viên <span style="color:red">*</span></label>
-                                <input type="text" name="maNhanVien" class="form-control" placeholder="VD: NV011, NV012..." required>
-                            </div>
-
-                            <div class="form-group">
-                                <label>Họ và tên <span style="color:red">*</span></label>
-                                <input type="text" name="hoTen" class="form-control" placeholder="Họ và tên nhân viên" required>
-                            </div>
-
-                            <div class="form-group">
-                                <label>Số điện thoại</label>
-                                <input type="text" name="soDienThoai" class="form-control" placeholder="090xxxxxxx">
-                            </div>
-
-                            <div class="form-group">
-                                <label>Vai trò / Chức danh <span style="color:red">*</span></label>
-                                <select name="idVaiTro" class="form-control" required>
-                                    <c:forEach items="${listVaiTro}" var="vt">
-                                        <option value="${vt.idVaiTro}">
-                                            ${vt.tenVaiTro} (${vt.maVaiTro})
-                                        </option>
-                                    </c:forEach>
-                                </select>
-                            </div>
-
-                            <div class="form-group">
-                                <label>Ngày vào làm</label>
-                                <input type="date" name="ngayVaoLam" class="form-control">
-                            </div>
-
-                            <div class="form-group">
-                                <label>Lương cơ bản (VNĐ) <span style="color:red">*</span></label>
-                                <input type="number" name="luongCoBan" class="form-control salary-value" placeholder="Nhập lương cơ bản (VNĐ)" min="0" step="1000" required>
-                            </div>
-
-                            <div class="form-group">
-                                <label>Phụ cấp (VNĐ)</label>
-                                <input type="number" name="phuCap" class="form-control" placeholder="1500000" min="0" step="1000" value="0">
-                            </div>
-
-                            <div class="form-group">
-                                <label>Khấu trừ (VNĐ)</label>
-                                <input type="number" name="khauTru" class="form-control" placeholder="200000" min="0" step="1000" value="0">
-                            </div>
-
-                            <div class="form-group">
-                                <label>Trạng thái</label>
-                                <select name="trangThai" class="form-control">
-                                    <option value="Hoạt động">Đang hoạt động</option>
-                                    <option value="Bị khóa">Tạm khóa</option>
-                                </select>
-                            </div>
-
-                            <div class="form-group">
-                                <label>Email tài khoản đăng nhập</label>
-                                <input type="email" name="email" class="form-control" placeholder="Tự sinh nếu để trống (vd: nv011@theroyal.com)">
-                            </div>
-
-                            <div class="form-group">
-                                <label>Mật khẩu khởi tạo</label>
-                                <input type="password" name="matKhau" class="form-control" placeholder="Mặc định: 123456" value="123456">
-                            </div>
-                        </div>
-
-                        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px;">
-                            <button type="reset" class="btn btn-ghost"><i class='bx bx-reset'></i> Nhập lại</button>
-                            <button type="submit" class="btn btn-primary"><i class='bx bx-check'></i> Lưu Hồ Sơ Nhân Viên</button>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <input type="hidden" name="pageSize" value="${pageSize}">
+                            <button type="submit" class="btn btn-primary"><i class='bx bx-search'></i> Tìm kiếm</button>
+                            <a class="page-link-btn" href="${pageContext.request.contextPath}/quan-ly-nhan-vien/view">Xóa lọc</a>
                         </div>
                     </form>
-                </div>
-
-                <!-- CARD 2: BẢNG DANH SÁCH NHÂN VIÊN -->
-                <div class="card" style="padding: 0; overflow: hidden;">
-                    <div style="padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; gap: 14px; border-bottom: 1px solid #eef2ef; flex-wrap: wrap;">
-                        <div>
-                            <h3 style="font-size: 16px; font-weight: 700; color: #222831; margin-bottom: 4px;">Danh Sách Nhân Sự</h3>
-                            <small style="color: #6b7a70;">Tổng cộng ${totalStaff} nhân viên</small>
-                        </div>
-                    </div>
 
                     <div style="overflow-x: auto;">
                         <table class="table" style="width: 100%; border-collapse: collapse;">
@@ -324,9 +244,6 @@
                                 <th style="padding: 12px 16px; font-size: 12px; font-weight: 700; color: #49584e;">HỌ VÀ TÊN</th>
                                 <th style="padding: 12px 16px; font-size: 12px; font-weight: 700; color: #49584e;">ĐIỆN THOẠI</th>
                                 <th style="padding: 12px 16px; font-size: 12px; font-weight: 700; color: #49584e;">VAI TRÒ / CHỨC DANH</th>
-                                <th style="padding: 12px 16px; font-size: 12px; font-weight: 700; color: #49584e;">NGÀY VÀO LÀM</th>
-                                <th style="padding: 12px 16px; font-size: 12px; font-weight: 700; color: #49584e;">LƯƠNG CƠ BẢN</th>
-                                <th style="padding: 12px 16px; font-size: 12px; font-weight: 700; color: #49584e;">THỰC NHẬN</th>
                                 <th style="padding: 12px 16px; font-size: 12px; font-weight: 700; color: #49584e;">TRẠNG THÁI</th>
                                 <th style="padding: 12px 16px; font-size: 12px; font-weight: 700; color: #49584e; text-align: center;">THAO TÁC</th>
                             </tr>
@@ -334,7 +251,6 @@
                             <tbody>
                             <c:forEach items="${listNhanVien}" var="nv" varStatus="loop">
                                 <c:set var="vt" value="${mapVaiTro[nv.idVaiTro]}" />
-                                <c:set var="thucNhan" value="${nv.luongCoBan + nv.phuCap - nv.khauTru}" />
                                 <tr style="border-bottom: 1px solid #f0f4f2; transition: background 0.15s;">
                                     <td style="padding: 12px 16px; font-size: 13px; color: #6b7a70;">
                                         ${(currentPage - 1) * pageSize + loop.index + 1}
@@ -356,15 +272,6 @@
                                             <i class='bx bx-badge-check' style="color: #557c56;"></i>
                                             ${vt != null ? vt.tenVaiTro : 'Chưa phân quyền'}
                                         </span>
-                                    </td>
-                                    <td style="padding: 12px 16px; font-size: 13px; color: #6b7a70;">
-                                        <fmt:formatDate value="${nv.ngayVaoLam}" pattern="dd/MM/yy"/>
-                                    </td>
-                                    <td style="padding: 12px 16px; font-size: 13px; color: #3d4a41;">
-                                        <fmt:formatNumber value="${nv.luongCoBan}" type="currency" currencySymbol="₫" maxFractionDigits="0"/>
-                                    </td>
-                                    <td style="padding: 12px 16px; font-size: 13px; font-weight: 700; color: #b78103;">
-                                        <fmt:formatNumber value="${thucNhan}" type="currency" currencySymbol="₫" maxFractionDigits="0"/>
                                     </td>
                                     <td style="padding: 12px 16px; font-size: 12px;">
                                         <c:choose>
@@ -411,26 +318,29 @@
                         </span>
                         <div style="display: flex; gap: 6px;">
                             <label for="staffPageSize" style="font-size:12px;color:#6b7a70;align-self:center">Xem</label>
-                            <select id="staffPageSize" aria-label="Số nhân viên mỗi trang" onchange="location.href='${pageContext.request.contextPath}/quan-ly-nhan-vien/view?pageSize='+this.value">
+                            <select id="staffPageSize" aria-label="Số nhân viên mỗi trang" onchange="const u=new URL(location.href);u.searchParams.set('pageSize',this.value);u.searchParams.set('page','1');location.href=u.toString()">
                                 <option value="10" ${pageSize == 10 ? 'selected' : ''}>10</option>
                                 <option value="50" ${pageSize == 50 ? 'selected' : ''}>50</option>
                                 <option value="100" ${pageSize == 100 ? 'selected' : ''}>100</option>
                             </select>
                             <span style="font-size:12px;color:#6b7a70;align-self:center">mục</span>
                             <c:if test="${currentPage > 1}">
-                                <a href="${pageContext.request.contextPath}/quan-ly-nhan-vien/view?page=${currentPage - 1}&amp;pageSize=${pageSize}" class="page-link-btn">
+                                <c:url var="previousPageUrl" value="/quan-ly-nhan-vien/view"><c:param name="page" value="${currentPage - 1}"/><c:param name="pageSize" value="${pageSize}"/><c:if test="${not empty keyword}"><c:param name="q" value="${keyword}"/></c:if><c:if test="${not empty selectedRoleId}"><c:param name="roleId" value="${selectedRoleId}"/></c:if><c:if test="${not empty selectedStatus}"><c:param name="status" value="${selectedStatus}"/></c:if></c:url>
+                                <a href="${previousPageUrl}" class="page-link-btn">
                                     <i class='bx bx-chevron-left'></i> Trước
                                 </a>
                             </c:if>
 
                             <c:forEach begin="1" end="${totalPages}" var="i">
-                                <a href="${pageContext.request.contextPath}/quan-ly-nhan-vien/view?page=${i}&amp;pageSize=${pageSize}" class="page-link-btn ${i == currentPage ? 'active' : ''}">
+                                <c:url var="numberPageUrl" value="/quan-ly-nhan-vien/view"><c:param name="page" value="${i}"/><c:param name="pageSize" value="${pageSize}"/><c:if test="${not empty keyword}"><c:param name="q" value="${keyword}"/></c:if><c:if test="${not empty selectedRoleId}"><c:param name="roleId" value="${selectedRoleId}"/></c:if><c:if test="${not empty selectedStatus}"><c:param name="status" value="${selectedStatus}"/></c:if></c:url>
+                                <a href="${numberPageUrl}" class="page-link-btn ${i == currentPage ? 'active' : ''}">
                                     ${i}
                                 </a>
                             </c:forEach>
 
                             <c:if test="${currentPage < totalPages}">
-                                <a href="${pageContext.request.contextPath}/quan-ly-nhan-vien/view?page=${currentPage + 1}&amp;pageSize=${pageSize}" class="page-link-btn">
+                                <c:url var="nextPageUrl" value="/quan-ly-nhan-vien/view"><c:param name="page" value="${currentPage + 1}"/><c:param name="pageSize" value="${pageSize}"/><c:if test="${not empty keyword}"><c:param name="q" value="${keyword}"/></c:if><c:if test="${not empty selectedRoleId}"><c:param name="roleId" value="${selectedRoleId}"/></c:if><c:if test="${not empty selectedStatus}"><c:param name="status" value="${selectedStatus}"/></c:if></c:url>
+                                <a href="${nextPageUrl}" class="page-link-btn">
                                     Sau <i class='bx bx-chevron-right'></i>
                                 </a>
                             </c:if>

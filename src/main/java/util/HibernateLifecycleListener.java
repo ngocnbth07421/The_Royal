@@ -8,6 +8,7 @@ import java.sql.Driver;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Enumeration;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -20,6 +21,7 @@ import repository.QuanLyTaiChinhRepository;
 /** Closes application-owned Hibernate resources when Tomcat stops or redeploys the webapp. */
 @WebListener
 public class HibernateLifecycleListener implements ServletContextListener {
+    private static final ZoneId HOTEL_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static volatile boolean hibernateInitialized;
     private ScheduledExecutorService bookingLifecycle;
     private volatile LocalDate lastRevenueSummaryCheck;
@@ -49,7 +51,7 @@ public class HibernateLifecycleListener implements ServletContextListener {
             runLifecycleStep(event, "Could not mark overdue bookings as no-show", repository::capNhatDonKhongDen);
             runLifecycleStep(event, "Could not expire pending VNPay transactions",
                     () -> new repository.ThanhToanRepository().hetHanGiaoDichVnPay());
-            LocalDate today = LocalDate.now();
+            LocalDate today = LocalDate.now(HOTEL_ZONE);
             int currentYear = today.getYear();
             if (lastMembershipTierReviewYear == null || lastMembershipTierReviewYear != currentYear) {
                 try {

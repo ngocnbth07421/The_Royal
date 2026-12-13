@@ -36,14 +36,14 @@ public class BangThuChi {
     @Column(name = "thoi_gian", nullable = false)
     private LocalDateTime thoiGian = LocalDateTime.now();
 
-    @Column(name = "doanh_thu", nullable = false, precision = 14, scale = 0)
-    private BigDecimal doanhThu = BigDecimal.ZERO;
+    @Column(name = "so_tien", nullable = false, precision = 14, scale = 0)
+    private BigDecimal soTien = BigDecimal.ZERO;
 
     @Column(name = "loai_giao_dich", nullable = false, length = 10)
     private String loaiGiaoDich = "CHI";
 
     @Column(name = "ghi_chu", length = 255, nullable = false)
-    private String ghiChu;
+    private String ghiChu = "";
 
     @Transient
     public String getThoiGianHienThi() {

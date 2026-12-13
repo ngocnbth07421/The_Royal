@@ -11,37 +11,22 @@
   <component name="ChangeListManager">
     <list default="true" id="219e690d-f5b9-434e-90a3-d8112b6539cd" name="Default Changelist" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.smarttomcat/The_Royal/conf/server.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.smarttomcat/The_Royal/conf/server.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/HoaDonServlet.class" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/HoaDonServlet.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/NhanVienServlet.class" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/NhanVienServlet.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/QuanLyTaiChinhServlet.class" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/controller/QuanLyTaiChinhServlet.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/DashboardRepository.class" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/DashboardRepository.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/NhanVienRepository.class" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/NhanVienRepository.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/QuanLyTaiChinhRepository.class" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/QuanLyTaiChinhRepository.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/ThanhToanRepository.class" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/repository/ThanhToanRepository.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/util/SupabaseDataSource.class" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/util/SupabaseDataSource.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/util/SupabaseSyncService.class" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/WEB-INF/classes/util/SupabaseSyncService.class" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/css/legacy-admin.css" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/css/legacy-admin.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-nhan-vien/view.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-nhan-vien/view.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-tai-chinh/view.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-tai-chinh/view.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-thanh-toan/hoa-don.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/quan-ly-thanh-toan/hoa-don.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/trang-chu/dashboard.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/out/artifacts/The_Royal_war_exploded/trang-chu/dashboard.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/controller/HoaDonServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/HoaDonServlet.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/controller/DanhGiaServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/DanhGiaServlet.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/controller/NhanVienServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/NhanVienServlet.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/controller/QuanLyTaiChinhServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/QuanLyTaiChinhServlet.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/repository/DashboardRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/DashboardRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/entity/BangThuChi.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/entity/BangThuChi.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/entity/DanhMucChi.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/entity/DanhMucChi.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/repository/NhanVienRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/NhanVienRepository.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/repository/QuanLyTaiChinhRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/QuanLyTaiChinhRepository.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/repository/ThanhToanRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/ThanhToanRepository.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/util/SupabaseDataSource.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/util/SupabaseDataSource.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/util/SupabaseSyncService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/util/SupabaseSyncService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/util/HibernateLifecycleListener.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/util/HibernateLifecycleListener.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/util/VnPayConfig.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/util/VnPayConfig.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/resources/the_royal_sqlserver.sql" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/the_royal_sqlserver.sql" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/vnpay.properties.example" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/vnpay.properties.example" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/css/legacy-admin.css" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/css/legacy-admin.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/WEB-INF/web.xml" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/WEB-INF/web.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-nhan-vien/detail.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-nhan-vien/detail.jsp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-nhan-vien/view-update.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-nhan-vien/view-update.jsp" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-nhan-vien/view.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-nhan-vien/view.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-tai-chinh/view.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-tai-chinh/view.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-thanh-toan/hoa-don.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-thanh-toan/hoa-don.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/trang-chu/dashboard.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/trang-chu/dashboard.jsp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-tai-chinh/bang-luong.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-tai-chinh/bang-luong.jsp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-tai-chinh/so-thu-chi.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-tai-chinh/so-thu-chi.jsp" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -107,23 +92,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0000042621121905" />
-      <entry key="MS500" value="1.0846534915681594" />
-      <entry key="S2" value="1.748671726578517" />
-      <entry key="S5" value="2.586233598041077" />
-      <entry key="S10" value="3.1511462011329296" />
-      <entry key="S30" value="3.677020167750131" />
-      <entry key="S60" value="3.8328558042632745" />
-      <entry key="M2" value="3.914960134172085" />
-      <entry key="M5" value="3.965624604680572" />
-      <entry key="M10" value="3.982751784832554" />
-      <entry key="M15" value="3.988487696032382" />
-      <entry key="M30" value="3.9942370896812043" />
-      <entry key="H1" value="3.997143547440935" />
-      <entry key="H2" value="4.044192362119313" />
-      <entry key="H4" value="5.913712775174918" />
-      <entry key="D1" value="47.36799663649005" />
-      <entry key="W1" value="78.08325141796686" />
+      <entry key="MS100" value="1.000004324920258" />
+      <entry key="MS500" value="1.1057484441814673" />
+      <entry key="S2" value="2.0963094511054328" />
+      <entry key="S5" value="2.961853230518449" />
+      <entry key="S10" value="3.416381363114245" />
+      <entry key="S30" value="3.7887429386509597" />
+      <entry key="S60" value="3.892111517751635" />
+      <entry key="M2" value="3.94547729597832" />
+      <entry key="M5" value="3.980283010608114" />
+      <entry key="M10" value="4.062281922814792" />
+      <entry key="M15" value="4.329462172400002" />
+      <entry key="M30" value="6.112185421030241" />
+      <entry key="H1" value="10.623452433081823" />
+      <entry key="H2" value="17.276024247236442" />
+      <entry key="H4" value="24.606097917544826" />
+      <entry key="D1" value="70.7183077162613" />
+      <entry key="W1" value="106.61026843804365" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -132,36 +117,36 @@
       <entry key="S5" value="0.0" />
       <entry key="S10" value="0.0" />
       <entry key="S30" value="0.0" />
-      <entry key="S60" value="1.1223256468176605E-253" />
-      <entry key="M2" value="3.3501129037954237E-127" />
-      <entry key="M5" value="2.5705365148369523E-51" />
-      <entry key="M10" value="5.070045872413625E-26" />
-      <entry key="M15" value="1.3698549832282813E-17" />
-      <entry key="M30" value="3.701420265346838E-9" />
-      <entry key="H1" value="6.153516899615308E-5" />
-      <entry key="H2" value="0.008968013415029345" />
-      <entry key="H4" value="0.13651276240623572" />
-      <entry key="D1" value="1.741775104323314" />
-      <entry key="W1" value="2.7739623287821646" />
+      <entry key="S60" value="1.04E-322" />
+      <entry key="M2" value="9.974086432900511E-162" />
+      <entry key="M5" value="3.976941942333458E-65" />
+      <entry key="M10" value="6.306299978858316E-33" />
+      <entry key="M15" value="3.413367783036898E-22" />
+      <entry key="M30" value="1.8476624978345475E-11" />
+      <entry key="H1" value="4.34760941370754E-6" />
+      <entry key="H2" value="0.0023837450852308636" />
+      <entry key="H4" value="0.07038093557420107" />
+      <entry key="D1" value="1.5596927098229465" />
+      <entry key="W1" value="2.7305499477209416" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.7791646622194577" />
-      <entry key="MS500" value="0.9897588832429142" />
-      <entry key="S2" value="1.5919634834817864" />
-      <entry key="S5" value="2.4413340917277497" />
-      <entry key="S10" value="3.048895378593325" />
-      <entry key="S30" value="3.633378002458004" />
-      <entry key="S60" value="3.809595330880316" />
-      <entry key="M2" value="3.90294882068776" />
-      <entry key="M5" value="3.9607257673392273" />
-      <entry key="M10" value="3.9802864038060184" />
-      <entry key="M15" value="3.986840543224704" />
-      <entry key="M30" value="3.9934117296580345" />
-      <entry key="H1" value="3.996791910134357" />
-      <entry key="H2" value="4.052949136643235" />
-      <entry key="H4" value="6.050065912528769" />
-      <entry key="D1" value="49.1095777791775" />
-      <entry key="W1" value="80.85716887873511" />
+      <entry key="MS100" value="0.7320432094564221" />
+      <entry key="MS500" value="1.0016779010948855" />
+      <entry key="S2" value="1.9289512649655305" />
+      <entry key="S5" value="2.8379896759654573" />
+      <entry key="S10" value="3.3387885735966756" />
+      <entry key="S30" value="3.758511859652031" />
+      <entry key="S60" value="3.8763835725632525" />
+      <entry key="M2" value="3.937454743307458" />
+      <entry key="M5" value="3.977034726125859" />
+      <entry key="M10" value="4.06063579931515" />
+      <entry key="M15" value="4.328308198120912" />
+      <entry key="M30" value="6.1113953057058055" />
+      <entry key="H1" value="10.62279204997153" />
+      <entry key="H2" value="17.277878875538967" />
+      <entry key="H4" value="24.67609263409139" />
+      <entry key="D1" value="72.27776239549252" />
+      <entry key="W1" value="109.34076461499554" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
