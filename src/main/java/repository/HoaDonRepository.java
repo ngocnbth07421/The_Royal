@@ -21,6 +21,7 @@ import java.util.Locale;
 public class HoaDonRepository {
     private static final List<String> ACTIVE_CARD_STATUSES = List.of("Hoạt động", "HOAT_DONG");
     private static final List<String> PAID_STATUSES = List.of("Thành công", "THANH_CONG");
+    private static final List<String> REFUND_STATUSES = List.of("Đã hoàn", "DA_HOAN");
 
     public boolean guiHoaDonQuaEmail(Long idDatPhong) {
         if (idDatPhong == null || !util.EmailUtil.isConfigured()) return false;
@@ -188,11 +189,19 @@ public class HoaDonRepository {
                     .setParameter("id", idDatPhong)
                     .setParameter("paidStatuses", PAID_STATUSES)
                     .getSingleResult();
+            BigDecimal refunded = s.createQuery("""
+                            select coalesce(sum(t.tienThanhToan), 0) from ThanhToan t
+                            where t.datPhong.id=:id and t.trangThai in :refundStatuses
+                            """, BigDecimal.class)
+                    .setParameter("id", idDatPhong)
+                    .setParameter("refundStatuses", REFUND_STATUSES)
+                    .getSingleResult();
 
             BigDecimal grossServices = serviceGross == null ? BigDecimal.ZERO : serviceGross;
             BigDecimal serviceDiscounts = serviceDiscount == null ? BigDecimal.ZERO : serviceDiscount;
             BigDecimal serviceAmount = grossServices.subtract(serviceDiscounts).max(BigDecimal.ZERO);
-            BigDecimal collected = paid == null ? BigDecimal.ZERO : paid;
+            BigDecimal collected = (paid == null ? BigDecimal.ZERO : paid)
+                    .subtract(refunded == null ? BigDecimal.ZERO : refunded).max(BigDecimal.ZERO);
             BigDecimal total = booking.getTienPhong().subtract(booking.getGiamGia())
                     .add(booking.getPhiDichVu()).add(serviceAmount).max(BigDecimal.ZERO).max(collected);
             HoaDon invoice = new HoaDon();

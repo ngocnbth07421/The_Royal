@@ -773,8 +773,49 @@ public class DatPhongRepository {
             throw new NghiepVuException("'Đến ngày' phải sau hoặc bằng 'Từ ngày'.");
         giaiPhongDatChoHetHan();
         capNhatDonKhongDen();
+        suaSoLieuDonDaTraPhongTheoThoiGianThucTe();
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             return timKiem(s, maDatPhong, tuKhoaKhach, trangThai, tuNgay, denNgay);
+        }
+    }
+
+    /** One-time, idempotent repair for completed stays recorded before actual-night billing was enabled. */
+    private void suaSoLieuDonDaTraPhongTheoThoiGianThucTe() {
+        Transaction tx = null;
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            tx = session.beginTransaction();
+            List<Long> bookingIds = session.createQuery("""
+                            select distinct d.id from DatPhong d join d.chiTiet c
+                            where trim(c.trangThai) in :closedRoomStatuses
+                              and c.thoiGianCheckIn is not null and c.thoiGianCheckOut is not null
+                            """, Long.class)
+                    .setParameter("closedRoomStatuses", TRANG_THAI_DA_TRA_PHONG)
+                    .getResultList();
+            for (Long bookingId : bookingIds) {
+                DatPhong booking = session.find(DatPhong.class, bookingId, LockModeType.PESSIMISTIC_WRITE);
+                if (booking == null) continue;
+                List<DatPhongChiTiet> details = session.createQuery("""
+                                select c from DatPhongChiTiet c
+                                join fetch c.phong p left join fetch p.loaiPhong
+                                where c.datPhong.id = :id
+                                """, DatPhongChiTiet.class)
+                        .setParameter("id", bookingId).getResultList();
+                boolean changed = false;
+                for (DatPhongChiTiet detail : details) {
+                    if (TRANG_THAI_DA_TRA_PHONG.contains(detail.getTrangThai()))
+                        changed |= capTienPhongTheoThoiGianLuuTruThucTe(booking, detail, detail.getThoiGianCheckOut());
+                }
+                if (!changed) continue;
+                booking.setSoDem(details.stream().map(DatPhongChiTiet::getThoiGianLuuTru)
+                        .filter(Objects::nonNull).max(Integer::compareTo).orElse(booking.getSoDem()));
+                TaiChinhDatPhong.dongBo(session, bookingId);
+                hoanPhanThuDuNeuCo(session, booking);
+                TaiChinhDatPhong.dongBo(session, bookingId);
+            }
+            tx.commit();
+        } catch (RuntimeException e) {
+            if (tx != null && tx.isActive()) tx.rollback();
+            throw new RuntimeException("Không thể hiệu chỉnh tiền các đơn đã trả phòng theo thời gian thực tế.", e);
         }
     }
 
@@ -1181,6 +1222,9 @@ public class DatPhongRepository {
                                 + ". Đơn còn phải thanh toán " + dinhDangTien(remaining) + " trước khi check-out.");
                     }
                 }
+                capTienPhongTheoThoiGianLuuTruThucTe(dp, ct, now);
+                TaiChinhDatPhong.dongBo(s, dp.getId());
+                hoanPhanThuDuNeuCo(s, dp);
                 TaiChinhDatPhong.dongBo(s, dp.getId());
                 if (dp.getTienThanhToan().signum() > 0)
                     throw new NghiepVuException("Chưa thể check-out: đơn còn phải thanh toán "
@@ -1215,6 +1259,8 @@ public class DatPhongRepository {
                     .setParameter("id", dp.getId()).getResultList();
             boolean allOut = !details.isEmpty() && details.stream()
                     .allMatch(d -> DatPhongChiTiet.DA_TRA_PHONG.equals(d.getTrangThai()));
+            if (allOut) dp.setSoDem(details.stream().map(DatPhongChiTiet::getThoiGianLuuTru)
+                    .filter(Objects::nonNull).max(Integer::compareTo).orElse(dp.getSoDem()));
             boolean anyStaying = details.stream().anyMatch(d -> DatPhongChiTiet.KHACH_DANG_O.equals(d.getTrangThai()));
             boolean anyConfirmed = details.stream().anyMatch(d -> DatPhongChiTiet.DA_XAC_NHAN.equals(d.getTrangThai()));
             boolean anyHeld = details.stream().anyMatch(d -> DatPhongChiTiet.TAM_GIU.equals(d.getTrangThai()));
@@ -1318,6 +1364,55 @@ public class DatPhongRepository {
                 ? Math.max(1, ChronoUnit.DAYS.between(actual.toLocalDate(), standard.toLocalDate()) + 1)
                 : Math.max(1, ChronoUnit.DAYS.between(standard.toLocalDate(), actual.toLocalDate()) + 1);
         return nightly.multiply(BigDecimal.valueOf(nights));
+    }
+
+    /** Reduces only the room nights no longer used, based on this room's actual check-in and checkout dates. */
+    private boolean capTienPhongTheoThoiGianLuuTruThucTe(DatPhong booking, DatPhongChiTiet detail, LocalDateTime actualCheckout) {
+        if (detail.getThoiGianCheckIn() == null || actualCheckout == null) return false;
+        int bookedNights = detail.getThoiGianLuuTru() == null
+                ? (booking.getSoDem() == null ? 1 : booking.getSoDem()) : detail.getThoiGianLuuTru();
+        int actualNights = (int) Math.max(1, ChronoUnit.DAYS.between(
+                detail.getThoiGianCheckIn().toLocalDate(), actualCheckout.toLocalDate()));
+        actualNights = Math.min(bookedNights, actualNights);
+        int reducedNights = bookedNights - actualNights;
+        if (reducedNights <= 0) return false;
+
+        BigDecimal nightlyRate = detail.getPhong() == null || detail.getPhong().getLoaiPhong() == null
+                || detail.getPhong().getLoaiPhong().getGiaMoiDem() == null
+                ? BigDecimal.ZERO : detail.getPhong().getLoaiPhong().getGiaMoiDem();
+        BigDecimal oldRoomTotal = booking.getTienPhong() == null ? BigDecimal.ZERO : booking.getTienPhong();
+        BigDecimal roomReduction = nightlyRate.multiply(BigDecimal.valueOf(reducedNights)).min(oldRoomTotal);
+        BigDecimal newRoomTotal = oldRoomTotal.subtract(roomReduction).max(BigDecimal.ZERO);
+        BigDecimal oldDiscount = booking.getGiamGia() == null ? BigDecimal.ZERO : booking.getGiamGia();
+        BigDecimal newDiscount = oldRoomTotal.signum() > 0
+                ? oldDiscount.multiply(newRoomTotal).divide(oldRoomTotal, 0, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+        booking.setTienPhong(newRoomTotal);
+        booking.setGiamGia(newDiscount);
+
+        BigDecimal childSurchargeReduction = BigDecimal.valueOf(150_000L)
+                .multiply(BigDecimal.valueOf(detail.getSoTreEmTu6Tuoi() == null ? 0 : detail.getSoTreEmTu6Tuoi()))
+                .multiply(BigDecimal.valueOf(reducedNights));
+        BigDecimal currentFees = booking.getPhiDichVu() == null ? BigDecimal.ZERO : booking.getPhiDichVu();
+        booking.setPhiDichVu(currentFees.subtract(childSurchargeReduction).max(BigDecimal.ZERO));
+        detail.setThoiGianLuuTru(actualNights);
+        return true;
+    }
+
+    /** Credits any overpayment to the guest's member card, following the existing cancellation refund flow. */
+    private void hoanPhanThuDuNeuCo(Session session, DatPhong booking) {
+        BigDecimal services = session.createQuery("""
+                        select coalesce(sum(sd.thanh_tien - coalesce(sd.tien_giam_gia, 0)), 0)
+                        from SuDungDichVu sd where sd.datPhong.id = :id
+                        """, BigDecimal.class).setParameter("id", booking.getId()).getSingleResult();
+        BigDecimal room = booking.getTienPhong() == null ? BigDecimal.ZERO : booking.getTienPhong();
+        BigDecimal discount = booking.getGiamGia() == null ? BigDecimal.ZERO : booking.getGiamGia();
+        BigDecimal fees = booking.getPhiDichVu() == null ? BigDecimal.ZERO : booking.getPhiDichVu();
+        BigDecimal charges = room.subtract(discount).add(fees)
+                .add(services == null ? BigDecimal.ZERO : services).max(BigDecimal.ZERO);
+        BigDecimal netCollected = booking.getTienCoc() == null ? BigDecimal.ZERO : booking.getTienCoc();
+        BigDecimal refund = netCollected.subtract(charges).max(BigDecimal.ZERO);
+        if (refund.signum() > 0) hoanTienVaoTheThanhVien(session, booking, refund);
     }
 
     private String dinhDangTien(BigDecimal amount) {

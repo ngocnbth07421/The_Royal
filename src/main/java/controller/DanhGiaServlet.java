@@ -15,6 +15,7 @@ import java.io.IOException;
         "/quan-ly-danh-gia/view",
         "/quan-ly-danh-gia/add",
         "/quan-ly-danh-gia/hide",
+        "/quan-ly-danh-gia/reply",
         "/quan-ly-danh-gia/detail"
 })
 public class DanhGiaServlet extends HttpServlet {
@@ -50,9 +51,20 @@ public class DanhGiaServlet extends HttpServlet {
         if (diemStr != null) {
             try { diem = Integer.valueOf(diemStr); } catch (NumberFormatException ignored) {}
         }
+        int pageSize = 10;
+        int page = 1;
+        try { page = Math.max(1, Integer.parseInt(req.getParameter("page"))); }
+        catch (RuntimeException ignored) { }
+        long totalReviews = DanhGiaRepository.countSearch(tuKhoa, diem);
+        int totalPages = Math.max(1, (int) ((totalReviews + pageSize - 1) / pageSize));
+        page = Math.min(page, totalPages);
         req.setAttribute("tuKhoa", tuKhoa);
         req.setAttribute("diem", diem);
-        req.setAttribute("listdanh_gia", DanhGiaRepository.search(tuKhoa, diem));
+        req.setAttribute("listdanh_gia", DanhGiaRepository.search(tuKhoa, diem, page, pageSize));
+        req.setAttribute("reviewPage", page);
+        req.setAttribute("reviewTotalPages", totalPages);
+        req.setAttribute("reviewTotal", totalReviews);
+        req.setAttribute("checkedOutReviewBookings", DanhGiaRepository.getCheckedOutBookingsForReview());
         req.setAttribute("listPhong", DanhGiaRepository.getAllPhong());
         req.setAttribute("listkhach_hang", DanhGiaRepository.getAllKhachHang());
         req.getRequestDispatcher("/quan-ly-danh-gia/view.jsp").forward(req,resp);
@@ -99,27 +111,38 @@ public class DanhGiaServlet extends HttpServlet {
 
     private void add(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         Long idPhong = Long.parseLong(req.getParameter("idPhong"));
-        KhachHang khachHang = (KhachHang) req.getSession().getAttribute("currentKhachHang");
-        if (khachHang == null || khachHang.getId() == null) {
-            resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Chỉ khách hàng đã đăng nhập mới được gửi đánh giá.");
+        Long idDatPhong = util.RequestUtil.soLong(req, "idDatPhong");
+        KhachHang sessionCustomer = (KhachHang) req.getSession().getAttribute("currentKhachHang");
+        boolean staff = laNhanVienQuanTri(req.getSession(false));
+        Long customerId = staff && util.RequestUtil.soLong(req, "idKhachHang") != null
+                ? util.RequestUtil.soLong(req, "idKhachHang")
+                : (sessionCustomer != null ? sessionCustomer.getId() : null);
+        if (customerId == null) {
+            resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Chỉ khách hàng đã đăng nhập hoặc nhân viên mới được tạo đánh giá.");
             return;
         }
-        Integer idKhachHang = Math.toIntExact(khachHang.getId());
+        Integer idKhachHang = Math.toIntExact(customerId);
         Integer diemDanhGia = Integer.parseInt(req.getParameter("diemDanhGia"));
         String binhLuan = req.getParameter("binhLuan");
-        Boolean biAn = false;
-        String lyDoAn = null;
+        boolean anDanh = req.getParameter("anDanh") != null;
 
         DanhGia dg = new DanhGia();
+        dg.setIdDatPhong(idDatPhong);
         dg.setIdPhong(idPhong);
         dg.setIdKhachHang(idKhachHang);
         dg.setDiemDanhGia(diemDanhGia);
         dg.setBinhLuan(binhLuan);
-        dg.setBiAn(biAn);
-        dg.setLyDoAn(lyDoAn);
+        dg.setAnDanh(anDanh);
+        dg.setBiAn(false);
+        dg.setLyDoAn(null);
 
         DanhGiaRepository.add(dg);
-        resp.sendRedirect(req.getContextPath() + "/quan-ly-phong/detail?id=" + idPhong + "&review=success");
+        util.FlashMessage.thanhCong(req, "Đã lưu đánh giá thành công.");
+        if ("management".equals(req.getParameter("source"))) {
+            resp.sendRedirect(req.getContextPath() + "/quan-ly-danh-gia/view");
+        } else {
+            resp.sendRedirect(req.getContextPath() + "/quan-ly-phong/detail?id=" + idPhong + "&review=success");
+        }
     }
 
     private void showAddForm(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -152,6 +175,12 @@ public class DanhGiaServlet extends HttpServlet {
                 boolean hidden = "true".equals(req.getParameter("hidden"));
                 DanhGiaRepository.setVisibility(id, hidden, req.getParameter("lyDoAn"));
                 resp.sendRedirect(req.getContextPath() + "/quan-ly-danh-gia/view");
+            } else if (dg.contains("reply")) {
+                if (!coQuyenQuanTri(req, resp)) return;
+                Integer id = Integer.valueOf(req.getParameter("id"));
+                DanhGiaRepository.reply(id, req.getParameter("phanHoi"));
+                util.FlashMessage.thanhCong(req, "Đã gửi phản hồi đánh giá.");
+                resp.sendRedirect(req.getContextPath() + "/quan-ly-danh-gia/view");
             }
         } catch (Exception e) {
             String message = e.getMessage();
@@ -178,10 +207,17 @@ public class DanhGiaServlet extends HttpServlet {
             resp.sendRedirect(req.getContextPath() + "/");
             return false;
         }
-        String code = role == null ? "" : role.getMaVaiTro();
-        if ("ADMIN".equalsIgnoreCase(code) || "QUAN_LY".equalsIgnoreCase(code)) return true;
+        if (laNhanVienQuanTri(req.getSession(false))) return true;
         resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Bạn không có quyền quản lý đánh giá.");
         return false;
+    }
+
+    private boolean laNhanVienQuanTri(jakarta.servlet.http.HttpSession session) {
+        if (session == null) return false;
+        Object roleValue = session.getAttribute("currentRole");
+        if (!(roleValue instanceof entity.VaiTro role)) return false;
+        String code = role.getMaVaiTro() == null ? "" : role.getMaVaiTro();
+        return "ADMIN".equalsIgnoreCase(code) || "QUAN_LY".equalsIgnoreCase(code) || "LE_TAN".equalsIgnoreCase(code);
     }
 }
 

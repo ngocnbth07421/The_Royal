@@ -4,10 +4,12 @@ import jakarta.persistence.*;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 @Entity
 @Table(name = "dat_phong_chi_tiet")
 public class DatPhongChiTiet {
+    private static final DateTimeFormatter ROOM_BOOKING_TIME_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     // 7 trạng thái chi tiết đặt phòng mới
     public static final String TAM_GIU          = "Tạm giữ";
     public static final String CHUA_XAC_NHAN    = "Chưa xác nhận";
@@ -84,6 +86,18 @@ public class DatPhongChiTiet {
     public void setThoiGianCheckIn(LocalDateTime value) { this.thoiGianCheckIn = value; }
     public LocalDateTime getThoiGianCheckOut() { return thoiGianCheckOut; }
     public void setThoiGianCheckOut(LocalDateTime value) { this.thoiGianCheckOut = value; }
+    @Transient
+    public String getNhanPhongLichHienThi() {
+        LocalDateTime value = thoiGianCheckIn != null ? thoiGianCheckIn
+                : datPhong == null ? null : datPhong.getThoiGianNhanPhong();
+        return value == null ? "—" : value.format(ROOM_BOOKING_TIME_FORMAT);
+    }
+    @Transient
+    public String getTraPhongLichHienThi() {
+        LocalDateTime value = thoiGianCheckOut != null ? thoiGianCheckOut
+                : datPhong == null ? null : datPhong.getThoiGianTraPhong();
+        return value == null ? "—" : value.format(ROOM_BOOKING_TIME_FORMAT);
+    }
     public java.math.BigDecimal getPhuThuNhanPhong() { return phuThuNhanPhong; }
     public void setPhuThuNhanPhong(java.math.BigDecimal value) { this.phuThuNhanPhong = value == null ? java.math.BigDecimal.ZERO : value; }
     public java.math.BigDecimal getPhuThuTraPhong() { return phuThuTraPhong; }

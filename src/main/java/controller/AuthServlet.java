@@ -41,7 +41,10 @@ public class AuthServlet extends HttpServlet {
             if (session != null) {
                 session.invalidate();
             }
-            resp.sendRedirect(req.getContextPath() + "/khach-hang?msg=logged_out");
+            resp.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+            resp.setHeader("Pragma", "no-cache");
+            resp.setDateHeader("Expires", 0);
+            resp.sendRedirect(req.getContextPath() + "/");
             return;
         }
         req.setCharacterEncoding("UTF-8");

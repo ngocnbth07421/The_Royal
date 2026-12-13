@@ -23,11 +23,23 @@
     <!-- TÌM KIẾM -->
     <form class="card shadow-sm mb-4" method="get" action="${pageContext.request.contextPath}/quan-ly-khach-hang/view">
         <div class="card-body row g-2 align-items-end">
-            <div class="col-md-5">
+            <div class="col-md-4">
                 <label class="form-label fw-bold">Tìm kiếm (Tên / SĐT / Email)</label>
                 <input type="text" class="form-control" name="tuKhoa" value="<c:out value='${tuKhoa}'/>" placeholder="Nhập từ khóa...">
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
+                <label class="form-label fw-bold">Hạng thành viên</label>
+                <select class="form-select" name="hangThanhVien">
+                    <option value="">Tất cả hạng</option>
+                    <option value="NONE" ${hangThanhVien == 'NONE' ? 'selected' : ''}>Chưa có hạng</option>
+                    <c:forEach var="hang" items="${dsHangThanhVien}">
+                        <option value="${hang.idHangThanhVien}" ${hangThanhVien == hang.idHangThanhVien.toString() ? 'selected' : ''}>
+                            <c:out value="${hang.tenHangThanhVien}"/>
+                        </option>
+                    </c:forEach>
+                </select>
+            </div>
+            <div class="col-md-3">
                 <label class="form-label fw-bold">Trạng thái</label>
                 <select class="form-select" name="trangThai">
                     <option value="">Tất cả</option>
@@ -35,7 +47,7 @@
                     <option value="BI_KHOA" ${trangThai == 'BI_KHOA' ? 'selected' : ''}>Khóa</option>
                 </select>
             </div>
-            <div class="col-md-3 text-end">
+            <div class="col-md-2 text-end">
                 <button type="submit" class="btn btn-primary"><i class="fa-solid fa-search"></i> Tìm</button>
                 <a href="${pageContext.request.contextPath}/quan-ly-khach-hang/view" class="btn btn-secondary">Xóa lọc</a>
             </div>
@@ -66,6 +78,7 @@
                         <th>Họ Tên</th>
                         <th>Số Điện Thoại</th>
                         <th>Email</th>
+                        <th>Hạng Thành Viên</th>
                         <th>Trạng Thái</th>
                         <th>Thao Tác</th>
                     </tr>
@@ -85,6 +98,18 @@
                             <td>${item.so_dien_thoai}</td>
 
                             <td>${item.email}</td>
+
+                            <td>
+                                <c:set var="tierName" value="${tierNamesByCustomer[item.id_khach_hang]}"/>
+                                <c:choose>
+                                    <c:when test="${not empty tierName}">
+                                        <span class="badge bg-info text-dark"><c:out value="${tierName}"/></span>
+                                    </c:when>
+                                    <c:otherwise>
+                                        <span class="text-muted small">Chưa có hạng</span>
+                                    </c:otherwise>
+                                </c:choose>
+                            </td>
 
                             <td>
                                 <span class="badge ${item.trang_thai == 'HOAT_DONG' ? 'bg-success' : 'bg-danger'}">
@@ -115,7 +140,7 @@
 
                     <c:if test="${empty listKhachHang}">
                         <tr>
-                            <td colspan="7" class="text-muted">
+                            <td colspan="8" class="text-muted">
                                 Không có dữ liệu khách hàng nào.
                             </td>
                         </tr>

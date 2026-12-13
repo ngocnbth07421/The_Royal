@@ -164,6 +164,10 @@ public class DatPhongServlet extends HttpServlet {
                     && dp.getTienCoc() != null && dp.getTienCoc().compareTo(dp.getTienCocYeuCau()) >= 0);
             java.util.List<entity.SuDungDichVu> lichSuDichVu = new repository.SuDungDichVuRepository().getBookingServiceHistory(id);
             req.setAttribute("lichSuDichVu", lichSuDichVu);
+            BigDecimal tienDichVuDaSuDung = lichSuDichVu.stream()
+                    .map(sd -> sd.getThanh_tien() == null ? BigDecimal.ZERO : sd.getThanh_tien())
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            req.setAttribute("tienDichVuDaSuDung", tienDichVuDaSuDung);
             BigDecimal giamGiaDichVu = lichSuDichVu.stream()
                     .map(sd -> sd.getTien_giam_gia() == null ? BigDecimal.ZERO : sd.getTien_giam_gia())
                     .reduce(BigDecimal.ZERO, BigDecimal::add);

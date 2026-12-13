@@ -23,6 +23,7 @@
                         <tr><th>Họ tên:</th><td class="fw-bold">${kh.ho_ten}</td></tr>
                         <tr><th>Số điện thoại:</th><td>${kh.so_dien_thoai}</td></tr>
                         <tr><th>Email:</th><td>${kh.email}</td></tr>
+                        <tr><th>Hạng thành viên:</th><td><c:choose><c:when test="${not empty theThanhVien and not empty theThanhVien.hangThanhVien}"><span class="badge bg-info text-dark"><c:out value="${theThanhVien.hangThanhVien.tenHangThanhVien}"/></span> <small class="text-muted">(Phòng ${theThanhVien.hangThanhVien.phanTramGiamGiaPhong}% · Dịch vụ ${theThanhVien.hangThanhVien.phanTramGiamGiaDichVu}%)</small></c:when><c:otherwise><span class="text-muted">Chưa có hạng</span></c:otherwise></c:choose></td></tr>
                         <tr><th>Trạng thái:</th><td><span class="badge ${kh.trang_thai == 'HOAT_DONG' ? 'bg-success' : 'bg-danger'}">${kh.trang_thai == 'HOAT_DONG' ? 'Đang hoạt động' : 'Khóa'}</span></td></tr>
                     </table>
                 </div>
@@ -39,7 +40,8 @@
                                 <div class="flex-grow-1">
                                     <div class="text-muted small">MÃ THẺ THÀNH VIÊN</div>
                                     <div class="fw-bold fs-5 text-break"><c:out value="${theThanhVien.maQr}"/></div>
-                                    <div class="mt-3">Số dư: <strong class="text-danger"><fmt:formatNumber value="${theThanhVien.soDu}" type="number"/> đ</strong></div>
+                                    <div class="mt-2">Hạng thành viên: <strong class="text-primary"><c:out value="${not empty theThanhVien.hangThanhVien ? theThanhVien.hangThanhVien.tenHangThanhVien : 'Chưa có hạng'}"/></strong></div>
+                                    <div class="mt-2">Số dư: <strong class="text-danger"><fmt:formatNumber value="${theThanhVien.soDu}" type="number"/> đ</strong></div>
                                     <div class="mt-2">Trạng thái:
                                         <c:choose>
                                             <c:when test="${theThanhVien.trangThai == 'Hoạt động' or theThanhVien.trangThai == 'HOAT_DONG'}"><span class="badge bg-success">Đang hoạt động</span></c:when>

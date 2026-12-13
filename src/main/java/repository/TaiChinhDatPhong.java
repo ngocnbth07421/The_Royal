@@ -9,6 +9,7 @@ import java.util.List;
 /** Keeps the booking's financial snapshot aligned with successful payments and used services. */
 public final class TaiChinhDatPhong {
     private static final List<String> PAID_STATUSES = List.of("Thành công", "THANH_CONG");
+    private static final List<String> REFUND_STATUSES = List.of("Đã hoàn", "DA_HOAN");
 
     private TaiChinhDatPhong() { }
 
@@ -23,6 +24,13 @@ public final class TaiChinhDatPhong {
                 .setParameter("id", idDatPhong)
                 .setParameter("paidStatuses", PAID_STATUSES)
                 .getSingleResult();
+        BigDecimal refunded = session.createQuery("""
+                        select coalesce(sum(t.tienThanhToan), 0) from ThanhToan t
+                        where t.datPhong.id = :id and t.trangThai in :refundStatuses
+                        """, BigDecimal.class)
+                .setParameter("id", idDatPhong)
+                .setParameter("refundStatuses", REFUND_STATUSES)
+                .getSingleResult();
         BigDecimal services = session.createQuery("""
                         select coalesce(sum(sd.thanh_tien - coalesce(sd.tien_giam_gia, 0)), 0)
                         from SuDungDichVu sd where sd.datPhong.id = :id
@@ -32,7 +40,7 @@ public final class TaiChinhDatPhong {
         BigDecimal discount = zero(booking.getGiamGia());
         BigDecimal fees = zero(booking.getPhiDichVu());
         BigDecimal charges = room.subtract(discount).add(fees).add(zero(services)).max(BigDecimal.ZERO);
-        BigDecimal collected = zero(paid).max(BigDecimal.ZERO);
+        BigDecimal collected = zero(paid).subtract(zero(refunded)).max(BigDecimal.ZERO);
         BigDecimal total = charges.max(collected);
 
         booking.setTongTien(total);

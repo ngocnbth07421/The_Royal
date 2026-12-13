@@ -50,47 +50,66 @@
         }
         .detail-layout {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 24px;
+            grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+            align-items: start;
+            gap: 20px;
+            margin-top: 22px;
         }
         @media (max-width: 900px) {
             .detail-layout { grid-template-columns: 1fr; }
         }
+        .detail-card {
+            padding: 24px 26px;
+            border: 1px solid #e4eae6;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 4px 14px rgba(24, 39, 31, .045);
+        }
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0 0 12px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid #edf1ee;
+            color: #173b32;
+            font-family: Georgia, serif;
+            font-size: 18px;
+        }
+        .section-title i {
+            display: grid;
+            place-items: center;
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: #eaf2ee;
+            color: #588773;
+            font-size: 19px;
+        }
         .info-row {
             display: flex;
             justify-content: space-between;
-            padding: 12px 0;
+            align-items: baseline;
+            gap: 16px;
+            padding: 14px 0;
             border-bottom: 1px solid #f0f4f2;
-            font-size: 14px;
+            font-size: 13px;
         }
         .info-label {
             color: #6b7a70;
             font-weight: 500;
+            line-height: 1.5;
         }
         .info-val {
             font-weight: 700;
             color: #222831;
             text-align: right;
+            overflow-wrap: anywhere;
         }
-        .profile-card-top {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            margin-bottom: 20px;
-            padding-bottom: 16px;
-            border-bottom: 1px solid #eef2ef;
-        }
-        .profile-big-avatar {
-            width: 64px;
-            height: 64px;
-            border-radius: 50%;
-            background: #eaf1ed;
-            color: #557c56;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 32px;
-            border: 2px solid #557c56;
+        @media (max-width: 560px) {
+            .detail-card { padding: 18px; }
+            .info-row { align-items: flex-start; flex-direction: column; gap: 5px; }
+            .info-val { text-align: left; }
         }
     </style>
 </head>
@@ -120,26 +139,13 @@
                         <a href="${pageContext.request.contextPath}/quan-ly-nhan-vien/view" class="btn btn-ghost">
                             <i class='bx bx-arrow-back'></i> Quay lại
                         </a>
-                        <a href="${pageContext.request.contextPath}/quan-ly-nhan-vien/view-update?id=${nhanVien.idNhanVien}" class="btn btn-primary">
-                            <i class='bx bx-edit-alt'></i> Sửa hồ sơ
-                        </a>
                     </div>
                 </div>
 
                 <div class="detail-layout">
                     <!-- Cột 1: Thông tin nhân sự -->
-                    <div class="card">
-                        <div class="profile-card-top">
-                            <div class="profile-big-avatar">
-                                <i class='bx bxs-user'></i>
-                            </div>
-                            <div>
-                                <h2 style="font-size: 18px; font-weight: 700; color: #222831; margin-bottom: 4px;">${nhanVien.hoTen}</h2>
-                                <span style="font-size: 13px; color: #557c56; font-weight: 600;">
-                                    ${vaiTro != null ? vaiTro.tenVaiTro : 'Chưa gán vai trò'} (${nhanVien.maNhanVien})
-                                </span>
-                            </div>
-                        </div>
+                    <div class="detail-card">
+                        <h2 class="section-title"><i class='bx bx-id-card'></i> Thông tin nhân viên</h2>
 
                         <div class="info-row">
                             <span class="info-label">Mã số nhân viên:</span>
@@ -175,10 +181,8 @@
                     </div>
 
                     <!-- Cột 2: Đãi ngộ và Bảng lương -->
-                    <div class="card">
-                        <h3 style="font-size: 16px; font-weight: 700; color: #222831; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
-                            <i class='bx bx-wallet-alt' style="color: #557c56;"></i> Cơ Cấu Lương &amp; Đãi Ngộ Hàng Tháng
-                        </h3>
+                    <div class="detail-card">
+                        <h2 class="section-title"><i class='bx bx-wallet-alt'></i> Lương và đãi ngộ hàng tháng</h2>
 
                         <div class="info-row">
                             <span class="info-label">Lương cơ bản thỏa thuận:</span>

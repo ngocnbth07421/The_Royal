@@ -73,8 +73,8 @@
                             <td><a href="${ctx}/dat-phong?action=chiTiet&id=${d.id}"><b><c:out value="${d.maDatPhong}"/></b></a></td>
                             <td><c:out value="${d.khachHang.hoTen}"/></td>
                             <td><c:out value="${d.khachHang.soDienThoai}"/></td>
-                            <td>${d.thoiGianNhanPhong.toLocalDate()}</td>
-                            <td>${d.thoiGianTraPhong.toLocalDate()}</td>
+                            <td><c:out value="${d.nhanPhongHienThi}"/></td>
+                            <td><c:out value="${d.traPhongHienThi}"/></td>
                             <td class="num">${d.soDem}</td>
                             <td class="num"><b><fmt:formatNumber value="${d.tongTien}" groupingUsed="true"/> ₫</b></td>
                             <td><c:set var="tt" value="${d.trangThaiHienThi}"/><%@ include file="/layout/badge.jspf" %></td>

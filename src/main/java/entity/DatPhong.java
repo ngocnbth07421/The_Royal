@@ -13,7 +13,7 @@ import java.util.Locale;
 @Entity
 @Table(name = "dat_phong")
 public class DatPhong {
-    private static final DateTimeFormatter ACTUAL_TIME_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yy HH:mm");
+    private static final DateTimeFormatter ACTUAL_TIME_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     // 7 trạng thái chi tiết đặt phòng (theo nghiệp vụ khách sạn mới)
     public static final String TAM_GIU           = "Tạm giữ";
     public static final String CHUA_XAC_NHAN     = "Chưa xác nhận";
@@ -217,5 +217,21 @@ public class DatPhong {
     public String getTraPhongThucTeHienThi() {
         LocalDateTime value = getThoiGianTraPhongThucTe();
         return value == null ? "Chưa trả phòng" : value.format(ACTUAL_TIME_FORMAT);
+    }
+
+    @Transient
+    public String getNhanPhongHienThi() {
+        LocalDateTime actual = getThoiGianNhanPhongThucTe();
+        String status = getTrangThai();
+        boolean occupiedOrClosed = KHACH_DANG_O.equals(status) || DA_TRA_PHONG.equals(status);
+        LocalDateTime value = occupiedOrClosed && actual != null ? actual : thoiGianNhanPhong;
+        return value == null ? "—" : value.format(ACTUAL_TIME_FORMAT);
+    }
+
+    @Transient
+    public String getTraPhongHienThi() {
+        LocalDateTime actual = getThoiGianTraPhongThucTe();
+        LocalDateTime value = DA_TRA_PHONG.equals(getTrangThai()) && actual != null ? actual : thoiGianTraPhong;
+        return value == null ? "—" : value.format(ACTUAL_TIME_FORMAT);
     }
 }

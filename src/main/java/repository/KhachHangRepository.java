@@ -23,6 +23,10 @@ public class KhachHangRepository {
     }
 
     public List<KhachHang> search(String tuKhoa, String trangThai) {
+        return search(tuKhoa, trangThai, null);
+    }
+
+    public List<KhachHang> search(String tuKhoa, String trangThai, String hangFilter) {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             StringBuilder hql = new StringBuilder(
                     "SELECT k FROM KhachHang k LEFT JOIN FETCH k.nguoiDung nd WHERE 1 = 1");
@@ -36,6 +40,17 @@ public class KhachHangRepository {
                     hql.append(" AND k.trangThai NOT IN (:lockedCode, :lockedLabel) AND (nd IS NULL OR nd.trangThai IN (:activeCode, :activeLabel))");
                 }
             }
+            Long idHang = null;
+            if (hangFilter != null && !hangFilter.isBlank()) {
+                if ("NONE".equals(hangFilter)) {
+                    hql.append(" AND NOT EXISTS (SELECT tv.id FROM TheThanhVien tv WHERE tv.khachHang.id = k.id AND tv.trangThai IN :activeCardStatuses AND tv.hangThanhVien IS NOT NULL)");
+                } else {
+                    try {
+                        idHang = Long.valueOf(hangFilter.trim());
+                        hql.append(" AND EXISTS (SELECT tv.id FROM TheThanhVien tv WHERE tv.khachHang.id = k.id AND tv.trangThai IN :activeCardStatuses AND tv.hangThanhVien.idHangThanhVien = :idHang)");
+                    } catch (NumberFormatException ignored) { }
+                }
+            }
             hql.append(" ORDER BY k.thoiGianTao DESC, k.id DESC");
 
             var q = session.createQuery(hql.toString(), KhachHang.class);
@@ -47,6 +62,12 @@ public class KhachHangRepository {
             } else if ("HOAT_DONG".equals(trangThai) || "Hoạt động".equals(trangThai)) {
                 q.setParameter("lockedCode", "BI_KHOA").setParameter("lockedLabel", "Bị khóa")
                         .setParameter("activeCode", "HOAT_DONG").setParameter("activeLabel", "Hoạt động");
+            }
+            if ("NONE".equals(hangFilter) || idHang != null) {
+                q.setParameter("activeCardStatuses", List.of("Hoạt động", "HOAT_DONG"));
+            }
+            if (idHang != null) {
+                q.setParameter("idHang", idHang);
             }
             return q.list();
         }
@@ -99,7 +120,24 @@ public class KhachHangRepository {
         }
     }
 
-    /** Returns the tier id for each customer who currently has an active membership card. */
+    public Map<Long, String> layTenHangHienTaiTheoKhachHang() {
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            List<Object[]> rows = session.createQuery("""
+                    select t.khachHang.id, h.tenHangThanhVien
+                    from TheThanhVien t left join t.hangThanhVien h
+                    where t.trangThai in :activeStatuses
+                    """, Object[].class)
+                    .setParameter("activeStatuses", List.of("Hoạt động", "HOAT_DONG"))
+                    .getResultList();
+            Map<Long, String> tiers = new HashMap<>();
+            for (Object[] row : rows) {
+                if (row[0] instanceof Long customerId && row[1] instanceof String tierName) {
+                    tiers.put(customerId, tierName);
+                }
+            }
+            return tiers;
+        }
+    }
     public Map<Long, Long> layHangHienTaiTheoKhachHang() {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             List<Object[]> rows = session.createQuery("""

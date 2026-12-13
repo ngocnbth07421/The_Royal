@@ -28,6 +28,7 @@ public class KhachHangServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
+        if (!coQuyenQuanLyKhachHang(req, resp)) return;
         FlashMessage.nap(req);
         String url = req.getServletPath();
 
@@ -43,11 +44,16 @@ public class KhachHangServlet extends HttpServlet {
     }
 
     private void view(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        repository.HangThanhVienRepository.capNhatTatCaHangTheoNam();
         String tuKhoa = RequestUtil.chuoi(req, "tuKhoa");
         String trangThai = RequestUtil.chuoi(req, "trangThai");
+        String hangThanhVien = RequestUtil.chuoi(req, "hangThanhVien");
         req.setAttribute("tuKhoa", tuKhoa);
         req.setAttribute("trangThai", trangThai);
-        req.setAttribute("listKhachHang", khachHangRepository.search(tuKhoa, trangThai));
+        req.setAttribute("hangThanhVien", hangThanhVien);
+        req.setAttribute("dsHangThanhVien", new repository.HangThanhVienRepository().getAll());
+        req.setAttribute("tierNamesByCustomer", khachHangRepository.layTenHangHienTaiTheoKhachHang());
+        req.setAttribute("listKhachHang", khachHangRepository.search(tuKhoa, trangThai, hangThanhVien));
         Object draft = req.getSession().getAttribute("khachHangMoiDraft");
         if (draft != null) {
             req.setAttribute("khachHangMoiDraft", draft);
@@ -61,6 +67,7 @@ public class KhachHangServlet extends HttpServlet {
         if (id == null) throw new NghiepVuException("Thiếu ID khách hàng.");
         KhachHang kh = khachHangRepository.getOne(id);
         if (kh == null) throw new NghiepVuException("Không tìm thấy khách hàng.");
+        repository.HangThanhVienRepository.capNhatTatCaHangTheoNam();
         req.setAttribute("kh", kh);
         req.setAttribute("dsDatPhong", khachHangRepository.layLichSuDatPhong(id));
         req.setAttribute("theThanhVien", khachHangRepository.layTheThanhVien(id));
@@ -70,6 +77,7 @@ public class KhachHangServlet extends HttpServlet {
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
+        if (!coQuyenQuanLyKhachHang(req, resp)) return;
         String url = req.getServletPath();
 
         try {
@@ -149,6 +157,16 @@ public class KhachHangServlet extends HttpServlet {
         entity.VaiTro role = (entity.VaiTro) req.getSession().getAttribute("currentRole");
         String code = role == null ? "" : role.getMaVaiTro();
         return "ADMIN".equalsIgnoreCase(code) || "QUAN_LY".equalsIgnoreCase(code);
+    }
+
+    private boolean coQuyenQuanLyKhachHang(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        jakarta.servlet.http.HttpSession session = req.getSession(false);
+        Object roleValue = session == null ? null : session.getAttribute("currentRole");
+        String roleCode = roleValue instanceof entity.VaiTro role ? role.getMaVaiTro() : "";
+        if ("ADMIN".equalsIgnoreCase(roleCode) || "QUAN_LY".equalsIgnoreCase(roleCode)) return true;
+        // Customer accounts and expired sessions must never open the internal CRM pages.
+        resp.sendRedirect(req.getContextPath() + "/");
+        return false;
     }
 
     private void redirectSauThaoTacThe(HttpServletRequest req, HttpServletResponse resp, String url) throws IOException {

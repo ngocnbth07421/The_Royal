@@ -137,7 +137,7 @@ public class HangThanhVienRepository {
         BigDecimal topups = session.createQuery("""
                 select coalesce(sum(p.tienThanhToan), 0) from ThanhToan p
                 where p.theThanhVien.id=:card and p.datPhong is null
-                  and p.phuongThucThanhToan in ('VNPay','VNPAY') and p.trangThai in :paidStatuses
+                  and p.tienThanhToan > 0 and p.trangThai in :paidStatuses
                   and year(p.thoiGianThanhToan)=:year
                 """, BigDecimal.class)
                 .setParameter("card", idThe)
@@ -163,20 +163,22 @@ public class HangThanhVienRepository {
                 .setParameter("completedStatuses", COMPLETED_SERVICE_STATUSES)
                 .setParameter("year", year).getSingleResult();
         List<HangThanhVien> tiers = session.createQuery("from HangThanhVien h order by h.soDemToiThieu desc", HangThanhVien.class).list();
-        // Thẻ chưa từng được xếp hạng tiếp tục NULL nếu chưa đạt điều kiện;
-        // thẻ đã có hạng sẽ hạ về Hội viên khi không còn đạt tiêu chí hạng cao.
-        HangThanhVien chosen = card.getHangThanhVien() == null || tiers.isEmpty()
-                ? null : tiers.get(tiers.size()-1);
+        // Chỉ xét hạng khi khách có đêm đã trả phòng thành công, giao dịch thành công hoặc mức nạp đạt ngưỡng.
+        HangThanhVien chosen = null;
         for (HangThanhVien tier : tiers) {
             boolean byNights = nights != null && nights >= tier.getSoDemToiThieu();
             boolean byTopups = topups != null && topups.compareTo(tier.getMucNapToiThieu()) >= 0;
             boolean baseTierActivity = "HOI_VIEN".equalsIgnoreCase(tier.getMaHangThanhVien())
-                    && ((paidBookings != null && paidBookings > 0)
+                    && ((nights != null && nights > 0)
+                    || (paidBookings != null && paidBookings > 0)
                     || (completedServiceCharges != null && completedServiceCharges > 0));
             if (byNights || byTopups || baseTierActivity) { chosen = tier; break; }
         }
-        if (chosen != null && !chosen.getIdHangThanhVien().equals(card.getIdHangThanhVien()))
+        Long currentTierId = card.getHangThanhVien() == null ? null : card.getHangThanhVien().getIdHangThanhVien();
+        Long chosenTierId = chosen == null ? null : chosen.getIdHangThanhVien();
+        if (!java.util.Objects.equals(currentTierId, chosenTierId)) {
             card.setHangThanhVien(chosen);
+        }
     }
 
     /** Xét lại toàn bộ thẻ đang hoạt động theo số đêm/nạp tiền của năm hiện tại. */

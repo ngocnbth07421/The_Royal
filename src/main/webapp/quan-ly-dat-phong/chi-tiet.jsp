@@ -86,6 +86,7 @@
         <h3 class="section-title" style="margin-top:0">Chi phí</h3>
         <div class="pricing-calc-box">
             <div class="calc-row"><span>Tiền phòng</span><span><fmt:formatNumber value="${datPhong.tienPhong}" groupingUsed="true"/> ₫</span></div>
+            <div class="calc-row"><span>Tiền dịch vụ đã sử dụng</span><span><fmt:formatNumber value="${tienDichVuDaSuDung}" groupingUsed="true"/> ₫</span></div>
             <div class="calc-row"><span>Giảm giá</span><span>- <fmt:formatNumber value="${datPhong.giamGia}" groupingUsed="true"/> ₫</span></div>
             <div class="calc-row"><span>Phí dịch vụ</span><span><fmt:formatNumber value="${datPhong.phiDichVu}" groupingUsed="true"/> ₫</span></div>
             <div class="calc-row"><span>Đã thanh toán (gồm tiền cọc)</span><span><fmt:formatNumber value="${datPhong.tienCoc}" groupingUsed="true"/> ₫</span></div>

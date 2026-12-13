@@ -18,7 +18,9 @@ public class DanhGia {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_danh_gia")
     private Integer idDanhGia;
-    // ERD: mỗi đánh giá thuộc trực tiếp về một phòng, không gắn với đơn đặt phòng.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_dat_phong", referencedColumnName = "id_dat_phong")
+    private DatPhong datPhong;
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "id_phong", referencedColumnName = "id_phong", nullable = false)
     private Phong phong;
@@ -33,14 +35,37 @@ public class DanhGia {
     private String binhLuan;
     @Column(name = "bi_an")
     private Boolean biAn;
+    @Column(name = "an_danh", nullable = false)
+    private Boolean anDanh = false;
     @Column(name = "ly_do_an")
     private String lyDoAn;
+    @Column(name = "phan_hoi", length = 1000)
+    private String phanHoi;
+    @Column(name = "thoi_gian_phan_hoi")
+    private LocalDateTime thoiGianPhanHoi;
     @Column(name = "thoi_gian_danh_gia", nullable = false)
     private LocalDateTime thoiGianDanhGia;
 
     @Transient
     public String getNgayDanhGiaHienThi() {
-        return thoiGianDanhGia == null ? "" : thoiGianDanhGia.format(DateTimeFormatter.ofPattern("dd/MM/yy"));
+        return thoiGianDanhGia == null ? "" : thoiGianDanhGia.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+    }
+
+    @Transient
+    public String getNgayPhanHoiHienThi() {
+        return thoiGianPhanHoi == null ? "" : thoiGianPhanHoi.format(DateTimeFormatter.ofPattern("dd/MM/yy HH:mm"));
+    }
+
+    public DatPhong getDatPhong() { return datPhong; }
+    public void setDatPhong(DatPhong datPhong) { this.datPhong = datPhong; }
+    public Long getIdDatPhong() { return datPhong != null ? datPhong.getId() : null; }
+    public void setIdDatPhong(Long idDatPhong) {
+        if (idDatPhong != null) {
+            if (this.datPhong == null) this.datPhong = new DatPhong();
+            this.datPhong.setId(idDatPhong);
+        } else {
+            this.datPhong = null;
+        }
     }
 
     public Phong getPhong() { return phong; }

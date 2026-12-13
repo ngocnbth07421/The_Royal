@@ -189,7 +189,11 @@
                         </div>
                         <div class="info-row">
                             <span class="info-label">Tòa nhà:</span>
-                            <span class="info-val">Tòa ${toaNha != null ? toaNha.ten : 'Chưa phân bổ'} (${toaNha != null ? toaNha.maToaNha : ''})</span>
+                            <c:set var="tenToaNhaHienThi" value="${toaNha != null ? toaNha.ten : 'Chưa phân bổ'}"/>
+                            <c:if test="${fn:startsWith(tenToaNhaHienThi, 'Tòa ')}">
+                                <c:set var="tenToaNhaHienThi" value="${fn:substring(tenToaNhaHienThi, 4, fn:length(tenToaNhaHienThi))}"/>
+                            </c:if>
+                            <span class="info-val">Tòa <c:out value="${tenToaNhaHienThi}"/> (<c:out value="${toaNha != null ? toaNha.maToaNha : ''}"/>)</span>
                         </div>
                         <div class="info-row">
                             <span class="info-label">Tầng:</span>
@@ -203,6 +207,19 @@
                             <span class="info-label">Giá niêm yết mỗi đêm:</span>
                             <span class="info-val" style="color: #b78103; font-size: 16px;">
                                 <c:choose><c:when test="${loaiPhong != null}"><fmt:formatNumber value="${loaiPhong.giaMoiDem}" type="currency" currencySymbol="₫" maxFractionDigits="0"/></c:when><c:otherwise>—</c:otherwise></c:choose>
+                            </span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Đánh giá trung bình:</span>
+                            <span class="info-val" style="color:#c8102e;">
+                                <c:choose>
+                                    <c:when test="${not empty listDanhGiaPhong}">
+                                        <strong><c:out value="${diemTrungBinhDanhGia}"/> / 5</strong>
+                                        <span aria-label="5 sao" style="letter-spacing:2px;">★★★★★</span>
+                                        <small class="text-muted">(${fn:length(listDanhGiaPhong)} đánh giá)</small>
+                                    </c:when>
+                                    <c:otherwise><span class="text-muted">Chưa có đánh giá</span></c:otherwise>
+                                </c:choose>
                             </span>
                         </div>
                         <div class="info-row">
@@ -285,9 +302,9 @@
                             <span class="room-calendar-source"
                                   data-code="${fn:escapeXml(ct.datPhong.maDatPhong)}"
                                   data-customer="${fn:escapeXml(ct.datPhong.khachHang.hoTen)}"
-                                  data-start="${ct.datPhong.thoiGianNhanPhong}"
-                                  data-end="${ct.datPhong.thoiGianTraPhong}"
-                                  data-status="${fn:escapeXml(ct.trangThai)}"
+                                  data-start="${ct.thoiGianCheckIn != null ? ct.thoiGianCheckIn : ct.datPhong.thoiGianNhanPhong}"
+                                  data-end="${ct.thoiGianCheckOut != null ? ct.thoiGianCheckOut : ct.datPhong.thoiGianTraPhong}"
+                                  data-status="${fn:escapeXml(ct.trangThaiHienThi)}"
                                   data-total="${ct.datPhong.tongTien}"></span>
                         </c:forEach>
                     </div>
@@ -300,8 +317,8 @@
                         <tbody><c:forEach items="${lichDatPhong}" var="ct"><tr>
                             <td><c:out value="${ct.datPhong.maDatPhong}"/></td>
                             <td><c:out value="${ct.datPhong.khachHang.hoTen}"/></td>
-                            <td>${ct.datPhong.thoiGianNhanPhong}</td><td>${ct.datPhong.thoiGianTraPhong}</td>
-                            <td><c:out value="${ct.trangThai}"/></td>
+                            <td><c:out value="${ct.nhanPhongLichHienThi}"/></td><td><c:out value="${ct.traPhongLichHienThi}"/></td>
+                            <td><c:out value="${ct.trangThaiHienThi}"/></td>
                             <td><a class="btn btn-ghost" href="${pageContext.request.contextPath}/dat-phong?action=chiTiet&id=${ct.datPhong.id}">Chi tiết đơn</a></td>
                         </tr></c:forEach><c:if test="${empty lichDatPhong}"><tr><td colspan="6">Chưa có lịch đặt phòng.</td></tr></c:if></tbody>
                     </table></div>
@@ -310,7 +327,7 @@
                 <div class="card" style="margin-top:24px; padding:20px;">
                     <h3 style="margin-bottom:14px; color:#222831;">Đánh giá của khách</h3>
                     <c:forEach items="${listDanhGiaPhong}" var="dg"><article style="padding:12px 0; border-bottom:1px solid #eee">
-                        <strong><c:choose><c:when test="${quanTriXemDanhTinh}"><c:out value="${dg.khachHang.hoTen}"/></c:when><c:otherwise>Khách hàng ẩn danh</c:otherwise></c:choose></strong>
+                        <strong><c:choose><c:when test="${not dg.anDanh or nhanVienXemDanhTinh}"><c:out value="${dg.khachHang.hoTen}"/></c:when><c:otherwise>Khách hàng ẩn danh</c:otherwise></c:choose></strong>
                         · ${dg.diemDanhGia}/5 <span class="text-muted">· ${dg.ngayDanhGiaHienThi}</span>
                         <p style="margin:6px 0"><c:out value="${dg.binhLuan}"/></p>
                     </article></c:forEach>
@@ -331,6 +348,6 @@
             <jsp:include page="/layout/footer.jsp" />
         </main>
     </div>
-    <script src="${pageContext.request.contextPath}/js/room-booking-calendar.js?v=20261130-2"></script>
+    <script src="${pageContext.request.contextPath}/js/room-booking-calendar.js?v=20261213-1"></script>
 </body>
 </html>

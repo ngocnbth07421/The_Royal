@@ -207,6 +207,7 @@
         <h3 class="section-title" style="margin-top:0">Chi phí</h3>
         <div class="pricing-calc-box">
             <div class="calc-row"><span>Tiền phòng</span><span><fmt:formatNumber value="${datPhong.tienPhong}" groupingUsed="true"/> ₫</span></div>
+            <div class="calc-row"><span>Tiền dịch vụ đã sử dụng</span><span><fmt:formatNumber value="${tienDichVuDaSuDung}" groupingUsed="true"/> ₫</span></div>
             <div class="calc-row"><span>Giảm giá</span><span>- <fmt:formatNumber value="${datPhong.giamGia + giamGiaDichVu}" groupingUsed="true"/> ₫</span></div>
             <div class="calc-row"><span>Phụ thu trẻ em / dịch vụ đặt trước</span><span><fmt:formatNumber value="${phiDichVuKhac}" groupingUsed="true"/> ₫</span></div>
             <c:if test="${phuThuThoiGian gt 0}"><div class="calc-row"><span>Phụ thu nhận/trả phòng sớm hoặc muộn</span><span><fmt:formatNumber value="${phuThuThoiGian}" groupingUsed="true"/> ₫</span></div></c:if>

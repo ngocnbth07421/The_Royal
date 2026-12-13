@@ -140,11 +140,25 @@ public class PhongServlet extends HttpServlet {
         KhachHang currentCustomer = (KhachHang) req.getSession().getAttribute("currentKhachHang");
         req.setAttribute("coTheDanhGia", currentCustomer != null && danhGiaRepository.coLichSuTraPhong(currentCustomer.getId(), id));
         VaiTro currentRole = (VaiTro) req.getSession().getAttribute("currentRole");
+        Object employeeSession = req.getSession().getAttribute("currentUser");
+        if (currentRole == null && employeeSession instanceof NhanVien employee) {
+            currentRole = employee.getVaiTro();
+        }
         req.setAttribute("canQuickBook", coQuyenDatPhongNhanh(req.getSession(false)));
         String roleCode = currentRole == null ? "" : currentRole.getMaVaiTro();
-        boolean quanTriXemDanhTinh = "ADMIN".equalsIgnoreCase(roleCode) || "QUAN_LY".equalsIgnoreCase(roleCode);
-        req.setAttribute("quanTriXemDanhTinh", quanTriXemDanhTinh);
-        req.setAttribute("listDanhGiaPhong", danhGiaRepository.getVisibleByRoom(id, quanTriXemDanhTinh));
+        boolean nhanVienXemDanhTinh = java.util.Set.of("ADMIN", "QUAN_LY", "LE_TAN", "BUONG_PHONG", "KE_TOAN")
+                .contains(roleCode.toUpperCase(java.util.Locale.ROOT));
+        req.setAttribute("nhanVienXemDanhTinh", nhanVienXemDanhTinh);
+        // Load identities for rendering; the public view masks only reviews explicitly marked anonymous.
+        List<entity.DanhGia> listDanhGiaPhong = danhGiaRepository.getVisibleByRoom(id, true);
+        req.setAttribute("listDanhGiaPhong", listDanhGiaPhong);
+        double diemTrungBinhDanhGia = listDanhGiaPhong.stream()
+                .map(entity.DanhGia::getDiemDanhGia)
+                .filter(java.util.Objects::nonNull)
+                .mapToInt(Integer::intValue)
+                .average()
+                .orElse(0.0);
+        req.setAttribute("diemTrungBinhDanhGia", String.format(java.util.Locale.ROOT, "%.1f", diemTrungBinhDanhGia));
 
         req.getRequestDispatcher("/quan-ly-phong/detail.jsp").forward(req, resp);
     }
