@@ -21,7 +21,7 @@
     </c:if>
 
     <div class="alert alert-info d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-        <span><strong>Tra cứu giao dịch và lịch sử nạp thẻ.</strong> Có thể quét QR thẻ để lọc lịch sử giao dịch.</span>
+        <span><strong>Tra cứu giao dịch thanh toán.</strong> Có thể quét mã QR thẻ để lọc lịch sử giao dịch cũ.</span>
     </div>
 
     <!-- TÌM KIẾM -->

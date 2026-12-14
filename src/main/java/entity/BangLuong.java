@@ -8,6 +8,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.math.RoundingMode;
 
 @Getter
 @Setter
@@ -33,7 +34,7 @@ public class BangLuong {
     private LocalDate thoiGianNhan;
 
     @Column(name = "so_cong", nullable = false)
-    private Integer soCong = 0;
+    private Integer soCong = 28;
 
     @Column(name = "luong_co_ban", nullable = false, precision = 14, scale = 0)
     private BigDecimal luongCoBan;
@@ -50,12 +51,19 @@ public class BangLuong {
     @Column(name = "trang_thai", length = 25, nullable = false)
     private String trangThai = CHO_CAP_NHAT;
 
+    @Transient
+    public BigDecimal getLuongCoBanTheoCong() {
+        BigDecimal base = luongCoBan == null ? BigDecimal.ZERO : luongCoBan;
+        int days = soCong == null ? 28 : soCong;
+        return base.multiply(BigDecimal.valueOf(days))
+                .divide(BigDecimal.valueOf(28), 0, RoundingMode.HALF_UP);
+    }
+
     @PrePersist
     @PreUpdate
     private void tinhLuongTong() {
-        BigDecimal base = luongCoBan == null ? BigDecimal.ZERO : luongCoBan;
         BigDecimal allowance = phuCap == null ? BigDecimal.ZERO : phuCap;
         BigDecimal deduction = khauTru == null ? BigDecimal.ZERO : khauTru;
-        luongTong = base.add(allowance).subtract(deduction);
+        luongTong = getLuongCoBanTheoCong().add(allowance).subtract(deduction);
     }
 }

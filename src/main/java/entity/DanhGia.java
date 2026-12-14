@@ -18,12 +18,9 @@ public class DanhGia {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_danh_gia")
     private Integer idDanhGia;
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_dat_phong", referencedColumnName = "id_dat_phong")
-    private DatPhong datPhong;
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "id_phong", referencedColumnName = "id_phong", nullable = false)
-    private Phong phong;
+    @JoinColumn(name = "id_dat_phong_chi_tiet", referencedColumnName = "id_dat_phong_chi_tiet", nullable = false)
+    private DatPhongChiTiet datPhongChiTiet;
 
     // Quan hệ: Nhiều đánh giá - 1 khách hàng
     @ManyToOne(fetch = FetchType.LAZY)
@@ -56,31 +53,34 @@ public class DanhGia {
         return thoiGianPhanHoi == null ? "" : thoiGianPhanHoi.format(DateTimeFormatter.ofPattern("dd/MM/yy HH:mm"));
     }
 
-    public DatPhong getDatPhong() { return datPhong; }
-    public void setDatPhong(DatPhong datPhong) { this.datPhong = datPhong; }
-    public Long getIdDatPhong() { return datPhong != null ? datPhong.getId() : null; }
-    public void setIdDatPhong(Long idDatPhong) {
-        if (idDatPhong != null) {
-            if (this.datPhong == null) this.datPhong = new DatPhong();
-            this.datPhong.setId(idDatPhong);
-        } else {
-            this.datPhong = null;
-        }
+    @Transient
+    public DatPhong getDatPhong() { return datPhongChiTiet == null ? null : datPhongChiTiet.getDatPhong(); }
+    public void setDatPhong(DatPhong datPhong) {
+        if (datPhong == null) { datPhongChiTiet = null; return; }
+        if (datPhongChiTiet == null) datPhongChiTiet = new DatPhongChiTiet();
+        datPhongChiTiet.setDatPhong(datPhong);
     }
-
-    public Phong getPhong() { return phong; }
-    public void setPhong(Phong phong) { this.phong = phong; }
-    public Long getIdPhong() {
-        return phong != null ? phong.getId() : null;
-    }
+    @Transient
+    public Long getIdDatPhong() { return getDatPhong() == null ? null : getDatPhong().getId(); }
+    @Transient
+    public Phong getPhong() { return datPhongChiTiet == null ? null : datPhongChiTiet.getPhong(); }
+    @Transient
+    public Long getIdPhong() { return getPhong() == null ? null : getPhong().getId(); }
     public void setIdPhong(Long idPhong) {
-        if (idPhong != null) {
-            if (this.phong == null) this.phong = new Phong();
-            this.phong.setId(idPhong);
-        } else {
-            this.phong = null;
-        }
+        if (idPhong == null) return;
+        if (datPhongChiTiet == null) datPhongChiTiet = new DatPhongChiTiet();
+        datPhongChiTiet.setPhong(new Phong());
+        datPhongChiTiet.getPhong().setId(idPhong);
     }
+    @Transient
+    public Long getIdDatPhongChiTiet() { return datPhongChiTiet == null ? null : datPhongChiTiet.getId(); }
+    public void setIdDatPhongChiTiet(Long id) {
+        if (id == null) { datPhongChiTiet = null; return; }
+        if (datPhongChiTiet == null) datPhongChiTiet = new DatPhongChiTiet();
+        datPhongChiTiet.setId(id);
+    }
+    public DatPhongChiTiet getDatPhongChiTiet() { return datPhongChiTiet; }
+    public void setDatPhongChiTiet(DatPhongChiTiet datPhongChiTiet) { this.datPhongChiTiet = datPhongChiTiet; }
 
     public KhachHang getKhachHang() { return khachHang; }
     public void setKhachHang(KhachHang khachHang) { this.khachHang = khachHang; }

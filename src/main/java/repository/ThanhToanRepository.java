@@ -380,6 +380,8 @@ public class ThanhToanRepository {
         if (idDatPhong == null) {
             throw new NghiepVuException("Vui lòng chọn đơn đặt phòng cần thanh toán.");
         }
+        if (!"Tiền mặt".equals(phuongThuc) && !"VNPay".equalsIgnoreCase(phuongThuc))
+            throw new NghiepVuException("Phương thức thanh toán không hợp lệ.");
         if (soTien == null || soTien.compareTo(BigDecimal.ZERO) <= 0) {
             throw new NghiepVuException("Số tiền thanh toán phải lớn hơn 0.");
         }

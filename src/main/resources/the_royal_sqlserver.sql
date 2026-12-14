@@ -266,7 +266,10 @@ BEGIN
       WHERE parent_object_id=OBJECT_ID(N'dbo.the_thanh_vien')
         AND parent_column_id=COLUMNPROPERTY(OBJECT_ID(N'dbo.the_thanh_vien'), N'so_du', 'ColumnId');
     IF @cardBalanceConstraint IS NOT NULL
-        EXEC(N'ALTER TABLE dbo.the_thanh_vien DROP CONSTRAINT '+QUOTENAME(@cardBalanceConstraint));
+    BEGIN
+        SET @cardBalanceSql=N'ALTER TABLE dbo.the_thanh_vien DROP CONSTRAINT '+QUOTENAME(@cardBalanceConstraint);
+        EXEC sys.sp_executesql @cardBalanceSql;
+    END;
     SELECT TOP (1) @cardBalanceConstraint=name FROM sys.check_constraints
       WHERE parent_object_id=OBJECT_ID(N'dbo.the_thanh_vien') AND definition LIKE N'%so_du%';
     WHILE @cardBalanceConstraint IS NOT NULL
@@ -292,6 +295,16 @@ BEGIN
         SET @tierMinSql=N'ALTER TABLE dbo.hang_thanh_vien DROP CONSTRAINT '+QUOTENAME(@tierMinConstraint);
         EXEC sys.sp_executesql @tierMinSql;
     END;
+    SELECT TOP (1) @tierMinConstraint=name FROM sys.check_constraints
+      WHERE parent_object_id=OBJECT_ID(N'dbo.hang_thanh_vien') AND definition LIKE N'%muc_nap_toi_thieu%';
+    WHILE @tierMinConstraint IS NOT NULL
+    BEGIN
+        SET @tierMinSql=N'ALTER TABLE dbo.hang_thanh_vien DROP CONSTRAINT '+QUOTENAME(@tierMinConstraint);
+        EXEC sys.sp_executesql @tierMinSql;
+        SET @tierMinConstraint=NULL;
+        SELECT TOP (1) @tierMinConstraint=name FROM sys.check_constraints
+          WHERE parent_object_id=OBJECT_ID(N'dbo.hang_thanh_vien') AND definition LIKE N'%muc_nap_toi_thieu%';
+    END;
     IF COL_LENGTH(N'dbo.hang_thanh_vien', N'muc_nap_toi_thieu') IS NOT NULL
         ALTER TABLE dbo.hang_thanh_vien DROP COLUMN muc_nap_toi_thieu;
 END;
@@ -305,6 +318,16 @@ BEGIN
     BEGIN
         SET @tierValueSql=N'ALTER TABLE dbo.hang_thanh_vien DROP CONSTRAINT '+QUOTENAME(@tierValueConstraint);
         EXEC sys.sp_executesql @tierValueSql;
+    END;
+    SELECT TOP (1) @tierValueConstraint=name FROM sys.check_constraints
+      WHERE parent_object_id=OBJECT_ID(N'dbo.hang_thanh_vien') AND definition LIKE N'%gia_tri_toi_thieu%';
+    WHILE @tierValueConstraint IS NOT NULL
+    BEGIN
+        SET @tierValueSql=N'ALTER TABLE dbo.hang_thanh_vien DROP CONSTRAINT '+QUOTENAME(@tierValueConstraint);
+        EXEC sys.sp_executesql @tierValueSql;
+        SET @tierValueConstraint=NULL;
+        SELECT TOP (1) @tierValueConstraint=name FROM sys.check_constraints
+          WHERE parent_object_id=OBJECT_ID(N'dbo.hang_thanh_vien') AND definition LIKE N'%gia_tri_toi_thieu%';
     END;
     ALTER TABLE dbo.hang_thanh_vien DROP COLUMN gia_tri_toi_thieu;
 END;
@@ -568,7 +591,7 @@ BEGIN
          AND (phuong_thuc_thanh_toan NOT IN (N'Thẻ', 'THE') OR id_the_thanh_vien IS NOT NULL));
 END;
 
--- Cho phép giao dịch nạp thẻ VNPay không gắn với một đơn đặt phòng.
+-- Keep nullable booking IDs only for legacy standalone transactions; new payments require a booking in application logic.
 IF OBJECT_ID(N'dbo.thanh_toan', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.thanh_toan', N'id_dat_phong') IS NOT NULL
     ALTER TABLE dbo.thanh_toan ALTER COLUMN id_dat_phong BIGINT NULL;
 
@@ -596,7 +619,7 @@ IF OBJECT_ID(N'dbo.danh_gia', N'U') IS NULL
 BEGIN
 CREATE TABLE danh_gia (
                           id_danh_gia   BIGINT   IDENTITY(1,1) PRIMARY KEY,
-                          id_dat_phong_chi_tiet  BIGINT   NULL REFERENCES dat_phong_chi_tiet(id_dat_phong_chi_tiet),
+                          id_dat_phong_chi_tiet  BIGINT   NOT NULL REFERENCES dat_phong_chi_tiet(id_dat_phong_chi_tiet),
                           id_khach_hang BIGINT   NOT NULL REFERENCES khach_hang(id_khach_hang),
                           diem_danh_gia SMALLINT NOT NULL CHECK (diem_danh_gia BETWEEN 1 AND 5),
                           binh_luan     NVARCHAR(MAX),
@@ -615,9 +638,6 @@ BEGIN
         CONSTRAINT DF_danh_gia_thoi_gian DEFAULT SYSDATETIME();
 END;
 
--- Migrate legacy review links to the room detail, the source for both booking and room.
-IF OBJECT_ID(N'dbo.danh_gia', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.danh_gia', N'id_dat_phong_chi_tiet') IS NULL
-    ALTER TABLE dbo.danh_gia ADD id_dat_phong_chi_tiet BIGINT NULL;
 IF OBJECT_ID(N'dbo.danh_gia', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.danh_gia', N'an_danh') IS NULL
     ALTER TABLE dbo.danh_gia ADD an_danh BIT NOT NULL CONSTRAINT DF_danh_gia_an_danh DEFAULT 0;
 IF OBJECT_ID(N'dbo.danh_gia', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.danh_gia', N'phan_hoi') IS NULL
@@ -634,19 +654,80 @@ CREATE TABLE bang_luong (
                             id_bang_luong  BIGINT        IDENTITY(1,1) PRIMARY KEY,
                             id_nhan_vien   BIGINT        NOT NULL REFERENCES nhan_vien(id_nhan_vien),
                             thoi_gian_nhan DATE          NOT NULL,
-                            so_cong         INT           NOT NULL CONSTRAINT DF_bang_luong_so_cong DEFAULT 0 CHECK (so_cong >= 0),
+                            so_cong         INT           NOT NULL CONSTRAINT DF_bang_luong_so_cong DEFAULT 28,
                             luong_co_ban   NUMERIC(14,0) NOT NULL,
                             phu_cap        NUMERIC(14,0) NOT NULL DEFAULT 0,
                             khau_tru       NUMERIC(14,0) NOT NULL DEFAULT 0,
                             luong_tong     NUMERIC(14,0) NOT NULL,
                             trang_thai     NVARCHAR(25)   NOT NULL DEFAULT N'Chờ cập nhật'
                                 CHECK (trang_thai IN (N'Chờ cập nhật', N'Đã xác nhận', 'CHO_CAP_NHAT', 'DA_XAC_NHAN')),
-                            CHECK (luong_tong = luong_co_ban + phu_cap - khau_tru)
+                            CONSTRAINT CK_bang_luong_so_cong CHECK (so_cong BETWEEN 0 AND 31),
+                            CONSTRAINT CK_bang_luong_luong_tong_so_cong CHECK
+                                (luong_tong = ROUND(luong_co_ban * so_cong / 28.0, 0) + phu_cap - khau_tru)
 );
 END;
 
 IF OBJECT_ID(N'dbo.bang_luong', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.bang_luong', N'so_cong') IS NULL
-    ALTER TABLE dbo.bang_luong ADD so_cong INT NOT NULL CONSTRAINT DF_bang_luong_so_cong DEFAULT 0 CHECK (so_cong >= 0);
+    ALTER TABLE dbo.bang_luong ADD so_cong INT NOT NULL CONSTRAINT DF_bang_luong_so_cong DEFAULT 28;
+GO
+
+-- Migrate older payroll rows to the 28-day baseline while preserving their
+-- existing full-month totals, then enforce the new attendance-based formula.
+IF OBJECT_ID(N'dbo.bang_luong', N'U') IS NOT NULL
+BEGIN
+    DECLARE @payrollDaysDefaultName SYSNAME, @payrollDaysDefaultValue NVARCHAR(100),
+            @payrollConstraint SYSNAME, @payrollSql NVARCHAR(MAX), @payrollDefaultInt INT;
+
+    SELECT TOP (1) @payrollDaysDefaultName=dc.name,
+                   @payrollDaysDefaultValue=dc.definition
+    FROM sys.default_constraints dc
+    JOIN sys.columns c ON c.object_id=dc.parent_object_id AND c.column_id=dc.parent_column_id
+    WHERE dc.parent_object_id=OBJECT_ID(N'dbo.bang_luong') AND c.name=N'so_cong';
+
+    SET @payrollDefaultInt = TRY_CONVERT(INT, REPLACE(REPLACE(REPLACE(@payrollDaysDefaultValue,N'(',N''),N')',N''),N' ',N''));
+    IF @payrollDefaultInt = 0
+        UPDATE dbo.bang_luong
+        SET so_cong=28
+        WHERE so_cong=0 AND luong_tong=luong_co_ban+phu_cap-khau_tru;
+
+    IF @payrollDaysDefaultName IS NOT NULL AND ISNULL(@payrollDefaultInt,-1) <> 28
+    BEGIN
+        SET @payrollSql=N'ALTER TABLE dbo.bang_luong DROP CONSTRAINT '+QUOTENAME(@payrollDaysDefaultName)+N';';
+        EXEC sys.sp_executesql @payrollSql;
+        SET @payrollDaysDefaultName=NULL;
+    END;
+    IF @payrollDaysDefaultName IS NULL
+        ALTER TABLE dbo.bang_luong ADD CONSTRAINT DF_bang_luong_so_cong DEFAULT 28 FOR so_cong;
+
+    WHILE 1=1
+    BEGIN
+        SELECT TOP (1) @payrollConstraint=cc.name
+        FROM sys.check_constraints cc
+        WHERE cc.parent_object_id=OBJECT_ID(N'dbo.bang_luong')
+          AND cc.definition LIKE N'%so_cong%';
+        IF @payrollConstraint IS NULL BREAK;
+        SET @payrollSql=N'ALTER TABLE dbo.bang_luong DROP CONSTRAINT '+QUOTENAME(@payrollConstraint)+N';';
+        EXEC sys.sp_executesql @payrollSql;
+        SET @payrollConstraint=NULL;
+    END;
+    ALTER TABLE dbo.bang_luong ADD CONSTRAINT CK_bang_luong_so_cong CHECK (so_cong BETWEEN 0 AND 31);
+
+    WHILE 1=1
+    BEGIN
+        SELECT TOP (1) @payrollConstraint=cc.name
+        FROM sys.check_constraints cc
+        WHERE cc.parent_object_id=OBJECT_ID(N'dbo.bang_luong')
+          AND cc.definition LIKE N'%luong_tong%';
+        IF @payrollConstraint IS NULL BREAK;
+        SET @payrollSql=N'ALTER TABLE dbo.bang_luong DROP CONSTRAINT '+QUOTENAME(@payrollConstraint)+N';';
+        EXEC sys.sp_executesql @payrollSql;
+        SET @payrollConstraint=NULL;
+    END;
+    UPDATE dbo.bang_luong
+    SET luong_tong=ROUND(luong_co_ban * so_cong / 28.0, 0) + phu_cap - khau_tru;
+    ALTER TABLE dbo.bang_luong ADD CONSTRAINT CK_bang_luong_luong_tong_so_cong CHECK
+        (luong_tong=ROUND(luong_co_ban * so_cong / 28.0, 0) + phu_cap - khau_tru);
+END;
 
 IF OBJECT_ID(N'dbo.danh_muc_chi', N'U') IS NULL
 BEGIN
@@ -875,6 +956,7 @@ DECLARE obsolete_fk CURSOR LOCAL FAST_FORWARD FOR
         ('lich_su_dat_phong','id_nguoi_huy'),('lich_su_dat_phong','id_ma_giam_gia'),
         ('lich_su_doi_phong','id_phong_cu'),
         ('lich_su_doi_phong','id_phong_moi'),('nhiem_vu_don_phong','id_phong'),
+        ('danh_gia','id_phong'),('danh_gia','id_dat_phong'),
         ('nhan_vien','id_vai_tro')
     ) v(table_name,column_name);
 OPEN obsolete_fk;
@@ -927,48 +1009,141 @@ IF OBJECT_ID('dbo.lich_su_doi_phong','U') IS NOT NULL AND NOT EXISTS (
         FOREIGN KEY (id_nguoi_tao) REFERENCES dbo.nhan_vien(id_nhan_vien);
 IF COL_LENGTH('dbo.nhiem_vu_don_phong','id_phong') IS NOT NULL ALTER TABLE dbo.nhiem_vu_don_phong DROP COLUMN id_phong;
 
--- Retain the booking reference: the review workflow creates a rating for a
--- specific room in a checked-out booking. Remove only the legacy unique key.
-IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL AND COL_LENGTH('dbo.danh_gia','id_dat_phong') IS NOT NULL
+-- A review now points to one room line. Both booking and room are reached
+-- through dat_phong_chi_tiet, avoiding duplicate/independent foreign keys.
+IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL AND COL_LENGTH('dbo.danh_gia','id_dat_phong_chi_tiet') IS NULL
+    ALTER TABLE dbo.danh_gia ADD id_dat_phong_chi_tiet BIGINT NULL;
+IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL
+   AND COL_LENGTH('dbo.danh_gia','id_dat_phong') IS NOT NULL
+   AND COL_LENGTH('dbo.danh_gia','id_phong') IS NOT NULL
 BEGIN
-    IF COL_LENGTH('dbo.danh_gia','id_phong') IS NULL
-        EXEC sys.sp_executesql N'ALTER TABLE dbo.danh_gia ADD id_phong BIGINT NULL;';
     EXEC sys.sp_executesql N'
-        UPDATE dg SET id_phong=room.id_phong
+        UPDATE dg SET id_dat_phong_chi_tiet=ct.id_dat_phong_chi_tiet
+        FROM dbo.danh_gia dg JOIN dbo.dat_phong_chi_tiet ct
+          ON ct.id_dat_phong=dg.id_dat_phong
+         AND (ct.id_phong=dg.id_phong OR EXISTS (
+                SELECT 1 FROM dbo.lich_su_doi_phong ls
+                WHERE ls.id_dat_phong_chi_tiet=ct.id_dat_phong_chi_tiet
+                  AND (ls.id_phong_moi=dg.id_phong OR ls.id_phong_cu=dg.id_phong)))
+        WHERE dg.id_dat_phong_chi_tiet IS NULL;';
+END;
+-- If the former room link is stale, a booking with exactly one room line is
+-- still an unambiguous match. Never guess for bookings with multiple rooms.
+IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL
+   AND COL_LENGTH('dbo.danh_gia','id_dat_phong') IS NOT NULL
+BEGIN
+    EXEC sys.sp_executesql N'
+        ;WITH single_room_booking AS (
+            SELECT id_dat_phong, MIN(id_dat_phong_chi_tiet) AS id_dat_phong_chi_tiet
+            FROM dbo.dat_phong_chi_tiet
+            GROUP BY id_dat_phong
+            HAVING COUNT(*) = 1
+        )
+        UPDATE dg SET id_dat_phong_chi_tiet = one_room.id_dat_phong_chi_tiet
         FROM dbo.danh_gia dg
-        CROSS APPLY (SELECT TOP(1) dpc.id_phong FROM dbo.dat_phong_chi_tiet dpc
-                     WHERE dpc.id_dat_phong=dg.id_dat_phong ORDER BY dpc.id_dat_phong_chi_tiet) room
-        WHERE dg.id_phong IS NULL;
-        IF EXISTS (SELECT 1 FROM dbo.danh_gia WHERE id_phong IS NULL)
-            THROW 51002, ''Cannot migrate reviews because a reviewed reservation has no room detail.'', 1;';
-    DECLARE @uq_review sysname;
+        JOIN single_room_booking one_room ON one_room.id_dat_phong = dg.id_dat_phong
+        WHERE dg.id_dat_phong_chi_tiet IS NULL;';
+END;
+-- Recover rows from databases where the legacy booking/room columns were
+-- already removed: use customer + review time only when exactly one stay line
+-- matches, so multi-room or overlapping stays are never guessed.
+IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL
+BEGIN
+    ;WITH review_candidates AS (
+        SELECT dg.id_danh_gia,
+               MIN(ct.id_dat_phong_chi_tiet) AS id_dat_phong_chi_tiet
+        FROM dbo.danh_gia dg
+        JOIN dbo.dat_phong dp ON dp.id_khach_hang = dg.id_khach_hang
+        JOIN dbo.dat_phong_chi_tiet ct ON ct.id_dat_phong = dp.id_dat_phong
+        WHERE dg.id_dat_phong_chi_tiet IS NULL
+          AND dg.thoi_gian_danh_gia >= COALESCE(ct.thoi_gian_check_in, dp.thoi_gian_nhan_phong)
+          AND dg.thoi_gian_danh_gia < DATEADD(DAY, 2, COALESCE(ct.thoi_gian_check_out, dp.thoi_gian_tra_phong))
+        GROUP BY dg.id_danh_gia
+        HAVING COUNT(*) = 1
+    )
+    UPDATE dg SET id_dat_phong_chi_tiet = rc.id_dat_phong_chi_tiet
+    FROM dbo.danh_gia dg
+    JOIN review_candidates rc ON rc.id_danh_gia = dg.id_danh_gia;
+END;
+-- Repair the confirmed legacy row shown in the review list: review 8 belongs
+-- to booking/detail 31 in room W0104. All identifiers and the guest link are
+-- checked so this is a no-op on databases that do not contain that exact row.
+IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL
+   AND COL_LENGTH('dbo.danh_gia','id_dat_phong_chi_tiet') IS NOT NULL
+   AND EXISTS (SELECT 1 FROM dbo.dat_phong_chi_tiet WHERE id_dat_phong_chi_tiet=31 AND id_dat_phong=31)
+BEGIN
+    UPDATE dg SET id_dat_phong_chi_tiet=ct.id_dat_phong_chi_tiet
+    FROM dbo.danh_gia dg
+    JOIN dbo.dat_phong dp ON dp.id_dat_phong=31 AND dp.id_khach_hang=dg.id_khach_hang
+    JOIN dbo.dat_phong_chi_tiet ct ON ct.id_dat_phong_chi_tiet=31 AND ct.id_dat_phong=dp.id_dat_phong
+    JOIN dbo.phong p ON p.id_phong=ct.id_phong AND p.ma_phong=N'W0104'
+    WHERE dg.id_danh_gia=8 AND dg.id_dat_phong_chi_tiet IS NULL
+      AND dg.thoi_gian_danh_gia >= DATEADD(DAY,-1,dp.thoi_gian_nhan_phong)
+      AND dg.thoi_gian_danh_gia < DATEADD(DAY,30,dp.thoi_gian_tra_phong);
+END;
+IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL AND EXISTS (SELECT 1 FROM dbo.danh_gia WHERE id_dat_phong_chi_tiet IS NULL)
+BEGIN
+    DECLARE @orphanReviewIds NVARCHAR(1500), @orphanReviewMessage NVARCHAR(2048);
+    IF COL_LENGTH('dbo.danh_gia','id_dat_phong') IS NOT NULL
+       AND COL_LENGTH('dbo.danh_gia','id_phong') IS NOT NULL
+        EXEC sys.sp_executesql N'SELECT id_danh_gia, id_dat_phong, id_phong FROM dbo.danh_gia WHERE id_dat_phong_chi_tiet IS NULL;';
+    ELSE IF COL_LENGTH('dbo.danh_gia','id_dat_phong') IS NOT NULL
+        EXEC sys.sp_executesql N'SELECT id_danh_gia, id_dat_phong FROM dbo.danh_gia WHERE id_dat_phong_chi_tiet IS NULL;';
+    SELECT @orphanReviewIds = STRING_AGG(CONVERT(NVARCHAR(MAX), id_danh_gia), N', ')
+    FROM (SELECT TOP (20) id_danh_gia FROM dbo.danh_gia WHERE id_dat_phong_chi_tiet IS NULL ORDER BY id_danh_gia) orphaned;
+    SET @orphanReviewMessage = N'Cannot migrate reviews. No data was dropped. Unmatched review IDs: '
+        + COALESCE(@orphanReviewIds, N'(not available)')
+        + N'. Check their old booking/room references and room-change history.';
+    THROW 51002, @orphanReviewMessage, 1;
+END;
+IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL AND EXISTS (
+    SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('dbo.danh_gia') AND name='id_dat_phong_chi_tiet' AND is_nullable=1)
+    ALTER TABLE dbo.danh_gia ALTER COLUMN id_dat_phong_chi_tiet BIGINT NOT NULL;
+IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL AND NOT EXISTS (
+    SELECT 1
+    FROM sys.foreign_key_columns fkc
+    JOIN sys.columns c ON c.object_id=fkc.parent_object_id AND c.column_id=fkc.parent_column_id
+    JOIN sys.foreign_key_columns rkc ON rkc.constraint_object_id=fkc.constraint_object_id
+    JOIN sys.columns rc ON rc.object_id=rkc.referenced_object_id AND rc.column_id=rkc.referenced_column_id
+    WHERE fkc.parent_object_id=OBJECT_ID('dbo.danh_gia')
+      AND c.name='id_dat_phong_chi_tiet'
+      AND rkc.referenced_object_id=OBJECT_ID('dbo.dat_phong_chi_tiet')
+      AND rc.name='id_dat_phong_chi_tiet')
+    ALTER TABLE dbo.danh_gia ADD CONSTRAINT FK_danh_gia_dat_phong_chi_tiet
+      FOREIGN KEY(id_dat_phong_chi_tiet) REFERENCES dbo.dat_phong_chi_tiet(id_dat_phong_chi_tiet);
+IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL
+BEGIN
     WHILE 1=1
     BEGIN
-        SELECT TOP(1) @uq_review=kc.name
+        SELECT TOP(1) @constraint=kc.name
         FROM sys.key_constraints kc
         JOIN sys.index_columns ic ON ic.object_id=kc.parent_object_id AND ic.index_id=kc.unique_index_id
         JOIN sys.columns c ON c.object_id=ic.object_id AND c.column_id=ic.column_id
         WHERE kc.parent_object_id=OBJECT_ID('dbo.danh_gia') AND kc.type='UQ' AND c.name='id_dat_phong';
-        IF @uq_review IS NULL BREAK;
-        SET @sql=N'ALTER TABLE dbo.danh_gia DROP CONSTRAINT '+QUOTENAME(@uq_review)+N';';
+        IF @constraint IS NULL BREAK;
+        SET @sql=N'ALTER TABLE dbo.danh_gia DROP CONSTRAINT '+QUOTENAME(@constraint);
         EXEC sys.sp_executesql @sql;
-        SET @uq_review=NULL;
+        SET @constraint=NULL;
     END;
-    IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('dbo.danh_gia') AND name='id_phong' AND is_nullable=1)
-        EXEC sys.sp_executesql N'ALTER TABLE dbo.danh_gia ALTER COLUMN id_phong BIGINT NOT NULL;';
+    WHILE 1=1
+    BEGIN
+        SELECT TOP(1) @constraint=i.name
+        FROM sys.indexes i
+        JOIN sys.index_columns ic ON ic.object_id=i.object_id AND ic.index_id=i.index_id
+        JOIN sys.columns c ON c.object_id=ic.object_id AND c.column_id=ic.column_id
+        WHERE i.object_id=OBJECT_ID('dbo.danh_gia') AND i.type>0
+          AND i.is_primary_key=0 AND i.is_unique_constraint=0
+          AND c.name IN ('id_dat_phong','id_phong');
+        IF @constraint IS NULL BREAK;
+        SET @sql=N'DROP INDEX '+QUOTENAME(@constraint)+N' ON dbo.danh_gia';
+        EXEC sys.sp_executesql @sql;
+        SET @constraint=NULL;
+    END;
 END;
-IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL AND NOT EXISTS (
-    SELECT 1 FROM sys.foreign_key_columns fkc
-    JOIN sys.columns c ON c.object_id=fkc.parent_object_id AND c.column_id=fkc.parent_column_id
-    WHERE fkc.parent_object_id=OBJECT_ID('dbo.danh_gia') AND c.name='id_phong'
-)
-    EXEC sys.sp_executesql N'ALTER TABLE dbo.danh_gia ADD CONSTRAINT FK_danh_gia_phong FOREIGN KEY(id_phong) REFERENCES dbo.phong(id_phong);';
-IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL AND COL_LENGTH('dbo.danh_gia','id_dat_phong') IS NOT NULL AND NOT EXISTS (
-    SELECT 1 FROM sys.foreign_key_columns fkc
-    JOIN sys.columns c ON c.object_id=fkc.parent_object_id AND c.column_id=fkc.parent_column_id
-    WHERE fkc.parent_object_id=OBJECT_ID('dbo.danh_gia') AND c.name='id_dat_phong'
-)
-    EXEC sys.sp_executesql N'ALTER TABLE dbo.danh_gia ADD CONSTRAINT FK_danh_gia_dat_phong FOREIGN KEY(id_dat_phong) REFERENCES dbo.dat_phong(id_dat_phong);';
+IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL AND COL_LENGTH('dbo.danh_gia','id_phong') IS NOT NULL
+    ALTER TABLE dbo.danh_gia DROP COLUMN id_phong;
+IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL AND COL_LENGTH('dbo.danh_gia','id_dat_phong') IS NOT NULL
+    ALTER TABLE dbo.danh_gia DROP COLUMN id_dat_phong;
 
 IF COL_LENGTH('dbo.khach_hang','thoi_gian_tao') IS NULL
     ALTER TABLE dbo.khach_hang ADD thoi_gian_tao DATETIME2 NOT NULL CONSTRAINT DF_khach_hang_thoi_gian_tao DEFAULT GETDATE();
@@ -1064,7 +1239,8 @@ OPEN status_check_cursor;
 FETCH NEXT FROM status_check_cursor INTO @statusCheckName, @statusCheckTable;
 WHILE @@FETCH_STATUS = 0
 BEGIN
-    SET @statusCheckSql = N'ALTER TABLE '+@statusCheckTable+N' DROP CONSTRAINT '+QUOTENAME(@statusCheckName)+N';';
+    SET @statusCheckSql = N'ALTER TABLE ' + @statusCheckTable
+        + N' DROP CONSTRAINT [' + REPLACE(@statusCheckName, N']', N']]') + N'];';
     EXEC sys.sp_executesql @statusCheckSql;
     FETCH NEXT FROM status_check_cursor INTO @statusCheckName, @statusCheckTable;
 END;
@@ -1744,7 +1920,7 @@ ELSE
 -- Bảng lương chỉ được tạo khi quản lý hoặc admin nhập theo tháng trong ứng dụng.
 
 UPDATE dbo.bang_luong
-SET luong_tong = luong_co_ban + phu_cap - khau_tru
+SET luong_tong = ROUND(luong_co_ban * so_cong / 28.0, 0) + phu_cap - khau_tru
 WHERE id_bang_luong IS NOT NULL;
 
 -- =====================================================================
@@ -1903,3 +2079,21 @@ END
 ELSE
     PRINT N'Không xóa dữ liệu: không tìm thấy đủ đúng hai giao dịch mẫu cần dọn.';
 COMMIT TRANSACTION;
+
+USE THE_ROYAL;
+
+SELECT id_danh_gia, id_khach_hang, thoi_gian_danh_gia,
+       diem_danh_gia, id_dat_phong_chi_tiet
+FROM dbo.danh_gia
+WHERE id_danh_gia = 8;
+
+SELECT dp.id_dat_phong, dp.thoi_gian_nhan_phong, dp.thoi_gian_tra_phong,
+       ct.id_dat_phong_chi_tiet, ct.id_phong, p.ma_phong,
+       ct.thoi_gian_check_in, ct.thoi_gian_check_out, ct.trang_thai
+FROM dbo.dat_phong dp
+         LEFT JOIN dbo.dat_phong_chi_tiet ct ON ct.id_dat_phong = dp.id_dat_phong
+         LEFT JOIN dbo.phong p ON p.id_phong = ct.id_phong
+WHERE dp.id_khach_hang = (
+    SELECT id_khach_hang FROM dbo.danh_gia WHERE id_danh_gia = 8
+)
+ORDER BY dp.thoi_gian_nhan_phong DESC;

@@ -9,6 +9,7 @@ import org.hibernate.Transaction;
 import util.HibernateConfig;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -157,7 +158,6 @@ public class QuanLyTaiChinhRepository {
         Map<String, BigDecimal> result = new LinkedHashMap<>();
         result.put("tienMat", BigDecimal.ZERO);
         result.put("chuyenKhoan", BigDecimal.ZERO);
-        result.put("the", BigDecimal.ZERO);
         result.put("tong", BigDecimal.ZERO);
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             List<Object[]> rows = s.createQuery("""
@@ -173,19 +173,11 @@ public class QuanLyTaiChinhRepository {
                 String bucket = switch (method) {
                     case "TIỀN MẶT", "TIEN_MAT" -> "tienMat";
                     case "VNPAY", "CHUYỂN KHOẢN", "CHUYEN_KHOAN" -> "chuyenKhoan";
-                    case "THẺ", "THE" -> "the";
                     default -> null;
                 };
                 if (bucket != null) result.put(bucket, result.get(bucket).add(amount));
                 result.put("tong", result.get("tong").add(amount));
             }
-            BigDecimal topups = s.createQuery("""
-                            select coalesce(sum(t.tienThanhToan), 0)
-                            from ThanhToan t
-                            where t.trangThai in ('Thành công', 'THANH_CONG')
-                              and t.theThanhVien is not null and t.datPhong is null
-                            """, BigDecimal.class).uniqueResult();
-            result.put("the", result.get("the").add(topups == null ? BigDecimal.ZERO : topups));
         }
         return result;
     }
@@ -194,7 +186,6 @@ public class QuanLyTaiChinhRepository {
         Map<String, BigDecimal> result = new LinkedHashMap<>();
         result.put("tienMat", BigDecimal.ZERO);
         result.put("chuyenKhoan", BigDecimal.ZERO);
-        result.put("the", BigDecimal.ZERO);
         result.put("tong", BigDecimal.ZERO);
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             List<Object[]> rows = s.createQuery("""
@@ -212,21 +203,11 @@ public class QuanLyTaiChinhRepository {
                 String bucket = switch (method) {
                     case "TIỀN MẶT", "TIEN_MAT" -> "tienMat";
                     case "VNPAY", "CHUYỂN KHOẢN", "CHUYEN_KHOAN" -> "chuyenKhoan";
-                    case "THẺ", "THE" -> "the";
                     default -> null;
                 };
                 if (bucket != null) result.put(bucket, result.get(bucket).add(amount));
                 result.put("tong", result.get("tong").add(amount));
             }
-            BigDecimal topups = s.createQuery("""
-                            select coalesce(sum(t.tienThanhToan), 0)
-                            from ThanhToan t
-                            where t.trangThai in ('Thành công', 'THANH_CONG')
-                              and t.theThanhVien is not null and t.datPhong is null
-                              and t.thoiGianThanhToan >= :start and t.thoiGianThanhToan < :end
-                            """, BigDecimal.class)
-                    .setParameter("start", start).setParameter("end", endExclusive).uniqueResult();
-            result.put("the", result.get("the").add(topups == null ? BigDecimal.ZERO : topups));
         }
         return result;
     }
@@ -333,16 +314,22 @@ public class QuanLyTaiChinhRepository {
     }
 
     /** Creates or updates one employee's payroll record for a selected month. */
-    public boolean ghiNhanBangLuong(Long employeeId, YearMonth month, BigDecimal base, BigDecimal allowance,
-                                    BigDecimal deduction, String status) {
+    public boolean ghiNhanBangLuong(Long employeeId, YearMonth month, BigDecimal base, int soCong,
+                                    BigDecimal allowance, BigDecimal deduction, String status) {
         if (employeeId == null) throw new NghiepVuException("Vui lòng chọn nhân viên.");
         if (month == null || month.isAfter(YearMonth.now(HOTEL_ZONE)))
             throw new NghiepVuException("Tháng lương không hợp lệ hoặc đang ở tương lai.");
+        if (soCong < 0 || soCong > 31)
+            throw new NghiepVuException("Số công phải từ 0 đến 31.");
         if (base == null || base.signum() <= 0 || allowance == null || allowance.signum() < 0
-                || deduction == null || deduction.signum() < 0 || base.add(allowance).compareTo(deduction) < 0)
+                || deduction == null || deduction.signum() < 0)
             throw new NghiepVuException("Lương cơ bản phải lớn hơn 0; phụ cấp, khấu trừ hợp lệ và thực nhận không âm.");
         if (base.precision() > 14 || allowance.precision() > 14 || deduction.precision() > 14)
             throw new NghiepVuException("Số tiền vượt giới hạn lưu trữ.");
+        BigDecimal proratedBase = base.multiply(BigDecimal.valueOf(soCong))
+                .divide(BigDecimal.valueOf(28), 0, RoundingMode.HALF_UP);
+        if (proratedBase.precision() > 14 || proratedBase.add(allowance).compareTo(deduction) < 0)
+            throw new NghiepVuException("Lương theo số công vượt giới hạn hoặc thực nhận không được âm.");
         if (!List.of(entity.BangLuong.CHO_CAP_NHAT, entity.BangLuong.DA_XAC_NHAN).contains(status))
             throw new NghiepVuException("Trạng thái bảng lương không hợp lệ.");
 
@@ -397,6 +384,7 @@ public class QuanLyTaiChinhRepository {
                     payroll.setNhanVien(employee);
                 }
                 payroll.setThoiGianNhan(end);
+                payroll.setSoCong(soCong);
                 payroll.setLuongCoBan(base);
                 payroll.setPhuCap(allowance);
                 payroll.setKhauTru(deduction);
@@ -641,9 +629,8 @@ public class QuanLyTaiChinhRepository {
         if (time == null || time.isAfter(LocalDateTime.now(HOTEL_ZONE))) throw new NghiepVuException("Thời gian giao dịch không hợp lệ hoặc đang ở tương lai.");
         if (note == null || note.isBlank() || note.trim().length() > 255)
             throw new NghiepVuException("Vui lòng nhập nội dung giao dịch (tối đa 255 ký tự).");
-        if (amount == null || amount.compareTo(BigDecimal.valueOf(1000)) < 0 || amount.scale() > 0
-                || amount.remainder(BigDecimal.valueOf(1000)).signum() != 0)
-            throw new NghiepVuException("Số tiền phải từ 1.000 đ và theo bội số 1.000 đ.");
+        if (amount == null || amount.signum() <= 0 || amount.scale() > 0)
+            throw new NghiepVuException("Số tiền phải lớn hơn 0 đồng và nhập theo đơn vị đồng.");
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             Transaction tx = s.beginTransaction();
             try {

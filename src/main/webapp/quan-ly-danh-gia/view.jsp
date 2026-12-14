@@ -79,7 +79,7 @@
                                                 data-customer-id="${b.idKhachHang}"
                                                 data-customer-name="<c:out value='${b.tenKhachHang}'/>"
                                                 data-customer-email="<c:out value='${b.emailKhachHang}'/>"
-                                                data-rooms="<c:forEach var='p' items='${b.phongs}' varStatus='st'><c:if test='${!st.first}'>|</c:if>${p.id}::${p.maPhong}</c:forEach>">
+                                                data-rooms="<c:forEach var='ct' items='${b.chiTiet}' varStatus='st'><c:if test='${!st.first}'>|</c:if>${ct.id}::${ct.phong.id}::${ct.phong.maPhong}</c:forEach>">
                                             <c:out value="${b.maDatPhong}"/> · <c:out value="${b.tenKhachHang}"/>
                                         </option>
                                     </c:forEach>
@@ -92,7 +92,8 @@
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label fw-semibold" for="reviewRoomSelect">Phòng đánh giá</label>
-                                <select class="form-select" id="reviewRoomSelect" name="idPhong" required>
+                                <input type="hidden" id="reviewRoomId" name="idPhong">
+                                <select class="form-select" id="reviewRoomSelect" name="idDatPhongChiTiet" required>
                                     <option value="">-- Chọn phòng --</option>
                                 </select>
                             </div>
@@ -228,6 +229,7 @@
     const customerIdInput = document.getElementById('reviewCustomerId');
     const customerDisplay = document.getElementById('reviewCustomerDisplay');
     const roomSelect = document.getElementById('reviewRoomSelect');
+    const roomIdInput = document.getElementById('reviewRoomId');
     if (bookingSelect && customerIdInput && customerDisplay && roomSelect) {
         bookingSelect.addEventListener('change', () => {
             const opt = bookingSelect.selectedOptions[0];
@@ -235,19 +237,25 @@
             if (!opt || !opt.value) {
                 customerIdInput.value = '';
                 customerDisplay.value = '';
+                if (roomIdInput) roomIdInput.value = '';
                 return;
             }
             customerIdInput.value = opt.dataset.customerId || '';
             customerDisplay.value = (opt.dataset.customerName || '') + (opt.dataset.customerEmail ? ' (' + opt.dataset.customerEmail + ')' : '');
             const rooms = (opt.dataset.rooms || '').split('|').filter(Boolean);
             rooms.forEach(pair => {
-                const [id, code] = pair.split('::');
+                const [detailId, roomId, code] = pair.split('::');
                 const option = document.createElement('option');
-                option.value = id;
+                option.value = detailId;
+                option.dataset.roomId = roomId;
                 option.textContent = 'Phòng ' + code;
                 roomSelect.appendChild(option);
             });
             if (rooms.length === 1) roomSelect.selectedIndex = 1;
+            if (roomIdInput) roomIdInput.value = roomSelect.selectedOptions[0]?.dataset.roomId || '';
+        });
+        roomSelect.addEventListener('change', () => {
+            if (roomIdInput) roomIdInput.value = roomSelect.selectedOptions[0]?.dataset.roomId || '';
         });
     }
 

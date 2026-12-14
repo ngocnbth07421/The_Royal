@@ -18,10 +18,9 @@
     </div>
 
     <div class="row g-3 mb-4">
-        <div class="col-xl-3 col-md-6"><div class="card shadow-sm h-100"><div class="card-body"><div class="text-muted">Tiền mặt đã thu · <c:out value="${kyBaoCaoLabel}"/></div><div class="fs-4 fw-bold text-success"><fmt:formatNumber value="${thongKeThanhToan.tienMat}" groupingUsed="true"/> ₫</div></div></div></div>
-        <div class="col-xl-3 col-md-6"><div class="card shadow-sm h-100"><div class="card-body"><div class="text-muted">Chuyển khoản / VNPay · <c:out value="${kyBaoCaoLabel}"/></div><div class="fs-4 fw-bold text-primary"><fmt:formatNumber value="${thongKeThanhToan.chuyenKhoan}" groupingUsed="true"/> ₫</div></div></div></div>
-        <div class="col-xl-3 col-md-6"><div class="card shadow-sm h-100"><div class="card-body"><div class="text-muted">Nạp thẻ thành viên · <c:out value="${kyBaoCaoLabel}"/></div><div class="fs-4 fw-bold"><fmt:formatNumber value="${thongKeThanhToan.the}" groupingUsed="true"/> ₫</div></div></div></div>
-        <div class="col-xl-3 col-md-6"><div class="card shadow-sm h-100"><div class="card-body"><div class="text-muted">Tổng thanh toán thành công · <c:out value="${kyBaoCaoLabel}"/></div><div class="fs-4 fw-bold"><fmt:formatNumber value="${thongKeThanhToan.tong}" groupingUsed="true"/> ₫</div></div></div></div>
+        <div class="col-xl-4 col-md-6"><div class="card shadow-sm h-100"><div class="card-body"><div class="text-muted">Tiền mặt đã thu · <c:out value="${kyBaoCaoLabel}"/></div><div class="fs-4 fw-bold text-success"><fmt:formatNumber value="${thongKeThanhToan.tienMat}" groupingUsed="true"/> ₫</div></div></div></div>
+        <div class="col-xl-4 col-md-6"><div class="card shadow-sm h-100"><div class="card-body"><div class="text-muted">Chuyển khoản / VNPay · <c:out value="${kyBaoCaoLabel}"/></div><div class="fs-4 fw-bold text-primary"><fmt:formatNumber value="${thongKeThanhToan.chuyenKhoan}" groupingUsed="true"/> ₫</div></div></div></div>
+        <div class="col-xl-4 col-md-6"><div class="card shadow-sm h-100"><div class="card-body"><div class="text-muted">Tổng thanh toán thành công · <c:out value="${kyBaoCaoLabel}"/></div><div class="fs-4 fw-bold"><fmt:formatNumber value="${thongKeThanhToan.tong}" groupingUsed="true"/> ₫</div></div></div></div>
     </div>
 
     <div class="card shadow-sm mb-4">

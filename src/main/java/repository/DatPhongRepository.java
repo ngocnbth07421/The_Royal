@@ -658,7 +658,7 @@ public class DatPhongRepository {
                         + dp.getTrangThai() + ").");
 
             BigDecimal hoan = tinhTienHoan(s, dp, loaiHuyChuanHoa);
-            hoanTienVaoTheThanhVien(s, dp, hoan);
+            ghiNhanHoanTien(s, dp, hoan);
 
             dp.setTrangThai(DatPhong.DA_HUY);
             danhDauHuyChiTiet(s, dp.getId());
@@ -705,32 +705,11 @@ public class DatPhongRepository {
         return BigDecimal.ZERO;
     }
 
-    private void hoanTienVaoTheThanhVien(Session session, DatPhong booking, BigDecimal amount) {
+    private void ghiNhanHoanTien(Session session, DatPhong booking, BigDecimal amount) {
         if (amount == null || amount.signum() <= 0) return;
-        TheThanhVien card = session.createQuery("""
-                        select t from TheThanhVien t left join fetch t.hangThanhVien
-                        where t.khachHang.id=:customer and t.trangThai in :activeStatuses
-                        """, TheThanhVien.class)
-                .setParameter("customer", booking.getKhachHang().getId())
-                .setParameter("activeStatuses", TRANG_THAI_THE_HOAT_DONG)
-                .setMaxResults(1).uniqueResult();
-        if (card == null) {
-            card = new TheThanhVien();
-            card.setKhachHang(booking.getKhachHang());
-            card.setMaQr(UUID.randomUUID().toString().replace("-", "").toUpperCase(Locale.ROOT));
-            card.setTrangThai(TheThanhVien.HOAT_DONG);
-            card.setSoDu(BigDecimal.ZERO);
-            card.setKichHoatLuc(LocalDateTime.now());
-            session.persist(card);
-            session.flush();
-        } else {
-            card = session.find(TheThanhVien.class, card.getId(), LockModeType.PESSIMISTIC_WRITE);
-        }
-        card.setSoDu((card.getSoDu() == null ? BigDecimal.ZERO : card.getSoDu()).add(amount));
         ThanhToan refund = new ThanhToan();
         refund.setDatPhong(booking);
-        refund.setTheThanhVien(card);
-        refund.setPhuongThucThanhToan("Thẻ");
+        refund.setPhuongThucThanhToan("Tiền mặt");
         refund.setTienThanhToan(amount.setScale(0, RoundingMode.HALF_UP));
         refund.setTrangThai("Đã hoàn");
         refund.setThoiGianThanhToan(LocalDateTime.now());
@@ -1369,7 +1348,7 @@ public class DatPhongRepository {
         return true;
     }
 
-    /** Credits any overpayment to the guest's member card, following the existing cancellation refund flow. */
+    /** Records overpayment refunds against the booking; member cards no longer store wallet balances. */
     private void hoanPhanThuDuNeuCo(Session session, DatPhong booking) {
         BigDecimal services = session.createQuery("""
                         select coalesce(sum(sd.thanh_tien - coalesce(sd.tien_giam_gia, 0)), 0)
@@ -1382,7 +1361,7 @@ public class DatPhongRepository {
                 .add(services == null ? BigDecimal.ZERO : services).max(BigDecimal.ZERO);
         BigDecimal netCollected = booking.getTienCoc() == null ? BigDecimal.ZERO : booking.getTienCoc();
         BigDecimal refund = netCollected.subtract(charges).max(BigDecimal.ZERO);
-        if (refund.signum() > 0) hoanTienVaoTheThanhVien(session, booking, refund);
+        if (refund.signum() > 0) ghiNhanHoanTien(session, booking, refund);
     }
 
     private String dinhDangTien(BigDecimal amount) {

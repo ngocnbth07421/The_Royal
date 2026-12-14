@@ -109,6 +109,7 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
                 redirectPath = "/quan-ly-tai-chinh/bang-luong?ky=MONTH&thang=" + month;
                 boolean created = repository.ghiNhanBangLuong(employeeId, month,
                         parsePayrollAmount(RequestUtil.chuoi(req, "luongCoBan"), true),
+                        RequestUtil.soInt(req, "soCong", 28),
                         parsePayrollAmount(RequestUtil.chuoi(req, "phuCap"), false),
                         parsePayrollAmount(RequestUtil.chuoi(req, "khauTru"), false),
                         RequestUtil.chuoi(req, "trangThaiLuong"));
@@ -280,11 +281,11 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
 
     private BigDecimal parseAmount(String value) {
         if (value == null || value.isBlank() || !value.trim().matches("[0-9][0-9.,\\s\\u00A0\\u202F]*"))
-            throw new NghiepVuException("Số tiền phải từ 1.000 đ và theo bội số 1.000 đ.");
+            throw new NghiepVuException("Vui lòng nhập số tiền hợp lệ bằng đồng.");
         try {
             BigDecimal amount = new BigDecimal(value.replaceAll("[^0-9]", ""));
-            if (amount.compareTo(new BigDecimal("1000")) < 0 || amount.remainder(new BigDecimal("1000")).signum() != 0)
-                throw new NghiepVuException("Số tiền phải tối thiểu 1.000 ₫ và là bội số của 1.000 ₫.");
+            if (amount.signum() <= 0)
+                throw new NghiepVuException("Số tiền phải lớn hơn 0 đồng.");
             return amount;
         }
         catch (NghiepVuException e) { throw e; }

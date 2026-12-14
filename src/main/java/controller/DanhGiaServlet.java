@@ -79,8 +79,8 @@ public class DanhGiaServlet extends HttpServlet {
     }
 
     private void add(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        Long idPhong = Long.parseLong(req.getParameter("idPhong"));
-        Long idDatPhong = util.RequestUtil.soLong(req, "idDatPhong");
+        Long idPhong = util.RequestUtil.soLong(req, "idPhong");
+        Long idDatPhongChiTiet = util.RequestUtil.soLong(req, "idDatPhongChiTiet");
         KhachHang sessionCustomer = (KhachHang) req.getSession().getAttribute("currentKhachHang");
         boolean staff = laNhanVienQuanTri(req.getSession(false));
         Long customerId = staff && util.RequestUtil.soLong(req, "idKhachHang") != null
@@ -96,8 +96,8 @@ public class DanhGiaServlet extends HttpServlet {
         boolean anDanh = req.getParameter("anDanh") != null;
 
         DanhGia dg = new DanhGia();
-        dg.setIdDatPhong(idDatPhong);
-        dg.setIdPhong(idPhong);
+        dg.setIdDatPhongChiTiet(idDatPhongChiTiet);
+        if (idPhong != null) dg.setIdPhong(idPhong);
         dg.setIdKhachHang(idKhachHang);
         dg.setDiemDanhGia(diemDanhGia);
         dg.setBinhLuan(binhLuan);

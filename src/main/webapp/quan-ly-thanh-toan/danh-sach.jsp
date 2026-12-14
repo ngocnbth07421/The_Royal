@@ -58,7 +58,7 @@
 
                     <div class="col-md-4 mb-3">
                         <label class="form-label fw-bold">Phương thức <span class="text-danger">*</span></label>
-                        <select class="form-select" name="phuongThuc" id="phuongThuc" required onchange="toggleTheThanhVien()">
+                        <select class="form-select" name="phuongThuc" id="phuongThuc" required>
                             <option value="Tiền mặt">Tiền mặt</option>
                             <option value="VNPay">VNPay</option>
                         </select>
@@ -186,11 +186,5 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script>
-    function toggleTheThanhVien() {
-        var pt = document.getElementById('phuongThuc').value;
-        document.getElementById('theThanhVienDiv').style.display = (pt === 'Thẻ') ? 'block' : 'none';
-    }
-</script>
 </body>
 </html>

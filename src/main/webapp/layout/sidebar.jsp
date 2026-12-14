@@ -50,7 +50,7 @@
                 <a href="${pageContext.request.contextPath}/dat-phong" class="nav-item"><i class='bx bx-calendar-check'></i><span>Đặt phòng và lưu trú</span></a>
                 <a href="${pageContext.request.contextPath}/so-do-phong" class="nav-item"><i class='bx bx-map-alt'></i><span>Sơ đồ đặt phòng</span></a>
                 <a href="${pageContext.request.contextPath}/quan-ly-phong/view" class="nav-item"><i class='bx bx-hotel'></i><span>Danh sách phòng</span></a>
-                <a href="${pageContext.request.contextPath}/hoa-don" class="nav-item"><i class='bx bx-receipt'></i><span>Hóa đơn</span></a>
+                <a href="${pageContext.request.contextPath}/thanh-toan" class="nav-item"><i class='bx bx-receipt'></i><span>Hóa đơn</span></a>
                 <a href="${pageContext.request.contextPath}/ma-giam-gia" class="nav-item"><i class='bx bx-purchase-tag-alt'></i><span>Mã giảm giá</span></a>
                 <a href="${pageContext.request.contextPath}/quan-ly-dich-vu/view" class="nav-item"><i class='bx bx-dish'></i><span>Quản lý dịch vụ</span></a>
                 <a href="${pageContext.request.contextPath}/quan-ly-danh-gia/view" class="nav-item"><i class='bx bx-star'></i><span>Đánh giá khách hàng</span></a>
@@ -69,7 +69,7 @@
                 <a href="${pageContext.request.contextPath}/trang-chu" class="nav-item"><i class='bx bx-grid-alt'></i><span>Tổng quan</span></a>
                 <a href="${pageContext.request.contextPath}/quan-ly-khach-hang/view" class="nav-item"><i class='bx bx-user-pin'></i><span>Quản lý khách hàng</span></a>
                 <a href="${pageContext.request.contextPath}/dat-phong" class="nav-item"><i class='bx bx-calendar-check'></i><span>Đặt phòng &amp; Tra cứu</span></a>
-                <a href="${pageContext.request.contextPath}/hoa-don" class="nav-item"><i class='bx bx-receipt'></i><span>Hóa đơn &amp; Thanh toán</span></a>
+                <a href="${pageContext.request.contextPath}/thanh-toan" class="nav-item"><i class='bx bx-receipt'></i><span>Hóa đơn &amp; Thanh toán</span></a>
                 <a href="${pageContext.request.contextPath}/quan-ly-tai-chinh" class="nav-item"><i class='bx bx-wallet'></i><span>Quản lý thu chi</span></a>
                 <a href="${pageContext.request.contextPath}/ma-giam-gia" class="nav-item"><i class='bx bx-purchase-tag-alt'></i><span>Mã giảm giá</span></a>
             </c:when>
