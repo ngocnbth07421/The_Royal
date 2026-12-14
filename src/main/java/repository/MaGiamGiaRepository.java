@@ -302,14 +302,16 @@ public class MaGiamGiaRepository {
         mgg.setSoLuotConDung(mgg.getSoLuong());
         if (mgg.getBatDauLuc() == null || mgg.getKetThucLuc() == null
                 || !mgg.getKetThucLuc().isAfter(mgg.getBatDauLuc())) {
-            throw new NghiepVuException("Thời điểm kết thúc bắt buộc phải lớn hơn thời điểm bắt đầu.");
+            throw new NghiepVuException("Ngày kết thúc phải sau ngày bắt đầu.");
         }
+        java.time.LocalDate ngayBatDau = mgg.getBatDauLuc().toLocalDate();
+        java.time.LocalDate ngayKetThuc = mgg.getKetThucLuc().toLocalDate().minusDays(1);
+        if (ngayBatDau.isBefore(java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"))))
+            throw new NghiepVuException("Ngày bắt đầu phải là hôm nay hoặc một ngày trong tương lai.");
+        if (!ngayKetThuc.isAfter(ngayBatDau))
+            throw new NghiepVuException("Ngày kết thúc phải sau ngày bắt đầu.");
         mgg.setMaGiamGia(code);
         saveOrUpdate(mgg);
-    }
-
-    public void xoaMaGiamGia(Long id) {
-        delete(id);
     }
 
     public List<GoiYMaGiamGia> goiYMaChoHoaDon(Long idDatPhong) {

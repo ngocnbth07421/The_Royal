@@ -1,7 +1,6 @@
 package controller;
 
 import entity.MaGiamGia;
-import entity.NhanVien;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -22,7 +21,6 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
-import java.util.List;
 
 @WebServlet("/ma-giam-gia")
 public class MaGiamGiaServlet extends HttpServlet {
@@ -150,6 +148,7 @@ public class MaGiamGiaServlet extends HttpServlet {
 
     private void hienForm(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setAttribute("dsHangThanhVien", hangRepo.getAll());
+        req.setAttribute("ngayToiThieu", LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).toString());
         req.getRequestDispatcher(VIEW + "view-update.jsp").forward(req, resp);
     }
 
@@ -182,13 +181,28 @@ public class MaGiamGiaServlet extends HttpServlet {
             throw new NghiepVuException("Giá trị giảm không hợp lệ.");
         }
 
-        LocalDateTime batDau, ketThuc;
+        LocalDate ngayBatDau, ngayKetThuc;
         try {
-            batDau = batDauStr != null ? java.time.LocalDate.parse(batDauStr).atStartOfDay() : null;
-            // Dùng đầu ngày kế tiếp làm mốc hết hạn để ngày kết thúc có hiệu lực trọn đến 23:59:59.
-            ketThuc = ketThucStr != null ? java.time.LocalDate.parse(ketThucStr).plusDays(1).atStartOfDay() : null;
+            ngayBatDau = batDauStr != null && !batDauStr.isBlank() ? LocalDate.parse(batDauStr) : null;
+            ngayKetThuc = ketThucStr != null && !ketThucStr.isBlank() ? LocalDate.parse(ketThucStr) : null;
         } catch (DateTimeParseException e) {
-            throw new NghiepVuException("Thời gian không hợp lệ.");
+            throw new NghiepVuException("Ngày bắt đầu hoặc ngày kết thúc không hợp lệ.");
+        }
+        LocalDate homNay = LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+        if (ngayBatDau == null || ngayKetThuc == null)
+            throw new NghiepVuException("Vui lòng chọn ngày bắt đầu và ngày kết thúc.");
+        if (ngayBatDau.isBefore(homNay))
+            throw new NghiepVuException("Ngày bắt đầu phải là hôm nay hoặc một ngày trong tương lai.");
+        if (!ngayKetThuc.isAfter(ngayBatDau))
+            throw new NghiepVuException("Ngày kết thúc phải sau ngày bắt đầu.");
+
+        LocalDateTime batDau = ngayBatDau.atStartOfDay();
+        LocalDateTime ketThuc;
+        try {
+            // Dùng đầu ngày kế tiếp làm mốc hết hạn để ngày kết thúc có hiệu lực trọn đến 23:59:59.
+            ketThuc = ngayKetThuc.plusDays(1).atStartOfDay();
+        } catch (RuntimeException e) {
+            throw new NghiepVuException("Ngày kết thúc không hợp lệ.");
         }
 
         Integer soLuot = 0;
@@ -231,7 +245,7 @@ public class MaGiamGiaServlet extends HttpServlet {
     private boolean coQuyenQuanTri(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         var role = req.getSession().getAttribute("currentRole");
         String code = role instanceof entity.VaiTro vaiTro ? vaiTro.getMaVaiTro() : "";
-        if ("ADMIN".equalsIgnoreCase(code) || "QUAN_LY".equalsIgnoreCase(code)) return true;
+        if (java.util.Set.of("ADMIN", "QUAN_LY", "LE_TAN", "KE_TOAN").contains(code.toUpperCase(java.util.Locale.ROOT))) return true;
         resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Bạn không có quyền quản lý mã giảm giá.");
         return false;
     }

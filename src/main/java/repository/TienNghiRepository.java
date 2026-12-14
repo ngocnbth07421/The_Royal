@@ -142,23 +142,6 @@ public class TienNghiRepository {
         }
     }
 
-    public Map<Long, Long> thongKeSoLuongTheoPhong() {
-        try (Session s = HibernateConfig.getFACTORY().openSession()) {
-            Map<Long, Long> counts = new HashMap<>();
-            for (Object[] row : s.createQuery("select tnp.idPhong, sum(tnp.soLuong) from TienNghiPhong tnp group by tnp.idPhong", Object[].class).getResultList())
-                counts.put(((Number) row[0]).longValue(), ((Number) row[1]).longValue());
-            return counts;
-        } catch (RuntimeException e) {
-            if (!isMissingQuantityColumn(e)) throw e;
-            try (Session s = HibernateConfig.getFACTORY().openSession()) {
-                Map<Long, Long> counts = new HashMap<>();
-                for (Object[] row : s.createQuery("select p.id, count(t.id) from Phong p join p.tienNghis t group by p.id", Object[].class).getResultList())
-                    counts.put(((Number) row[0]).longValue(), ((Number) row[1]).longValue());
-                return counts;
-            }
-        }
-    }
-
     public Map<Long, Integer> soLuongTheoPhong(Long idTienNghi) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             Map<Long, Integer> result = new HashMap<>();
@@ -305,24 +288,6 @@ public class TienNghiRepository {
         return total == null ? 0 : total;
     }
 
-    public Phong layPhong(Long idPhong) {
-        try (Session s = HibernateConfig.getFACTORY().openSession()) {
-            Phong p = s.find(Phong.class, idPhong);
-            if (p == null) throw new NghiepVuException("Không tìm thấy phòng.");
-            return p;
-        }
-    }
-
-    public List<TienNghi> tienNghiCuaPhong(Long idPhong) {
-        try (Session s = HibernateConfig.getFACTORY().openSession()) {
-            Phong p = s.find(Phong.class, idPhong);
-            if (p == null) throw new NghiepVuException("Không tìm thấy phòng.");
-            return p.getTienNghis().stream()
-                    .sorted(Comparator.comparing(TienNghi::getTenTienNghi))
-                    .collect(Collectors.toList());
-        }
-    }
-
     /** Compatibility for legacy room amenity forms that do not submit quantities. */
     public void capNhatTienNghiChoPhong(Long idPhong, Collection<Long> idTienNghi) {
         Map<Long, Integer> quantities = new HashMap<>();
@@ -378,10 +343,4 @@ public class TienNghiRepository {
 
     public void xoa(Session s, TienNghi t) { s.remove(t); }
 
-    public List<TienNghi> timTheoDanhSachId(Session s, List<Long> ids) {
-        if (ids.isEmpty()) return List.of();
-        return s.createQuery("from TienNghi t where t.id in :ids", TienNghi.class)
-                .setParameter("ids", ids)
-                .getResultList();
-    }
 }

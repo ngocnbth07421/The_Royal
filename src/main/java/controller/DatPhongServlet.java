@@ -44,11 +44,14 @@ public class DatPhongServlet extends HttpServlet {
         String action = req.getParameter("action") == null ? "danhSach" : req.getParameter("action");
         var existingSession = req.getSession(false);
         boolean staff = coQuyenNhanVien(existingSession);
+        boolean staffReadOnly = coQuyenTraCuu(existingSession);
         boolean customer = existingSession != null && existingSession.getAttribute("currentKhachHang") instanceof entity.KhachHang;
         Long requestedId = RequestUtil.soLong(req, "id");
         Long customerId = customer ? ((entity.KhachHang) existingSession.getAttribute("currentKhachHang")).getId() : null;
         boolean ownBooking = "chiTiet".equals(action) && service.laDonCuaKhachHang(requestedId, customerId);
-        if (!"timPhong".equals(action) && !("formDat".equals(action) && (staff || customer)) && !staff && !ownBooking) {
+        boolean actionAllowed = "timPhong".equals(action)
+                || ("formDat".equals(action) ? (staff || customer) : (staffReadOnly || ownBooking));
+        if (!actionAllowed) {
             resp.sendRedirect(req.getContextPath() + "/index.jsp?msg=require_login");
             return;
         }
@@ -390,14 +393,6 @@ public class DatPhongServlet extends HttpServlet {
         }
     }
 
-    private Long idKhachHangDat(HttpServletRequest req) {
-        var session = req.getSession(false);
-        if (session != null && session.getAttribute("currentKhachHang") instanceof entity.KhachHang customer) {
-            return customer.getId();
-        }
-        return RequestUtil.soLong(req, "idKhachHang");
-    }
-
     /**
      * Tài khoản quản trị có thể không có hồ sơ trong bảng nhan_vien.
      * Các vai trò vận hành được xác định bằng vai trò đăng nhập; nhân viên khác
@@ -414,6 +409,18 @@ public class DatPhongServlet extends HttpServlet {
         if (!(roleValue instanceof entity.VaiTro role)) return false;
         String code = role.getMaVaiTro();
         return code != null && Set.of("ADMIN", "QUAN_LY", "LE_TAN").contains(code.trim().toUpperCase(java.util.Locale.ROOT));
+    }
+
+    private boolean coQuyenTraCuu(jakarta.servlet.http.HttpSession session) {
+        if (coQuyenNhanVien(session)) return true;
+        if (session == null) return false;
+        Object roleValue = session.getAttribute("currentRole");
+        if (!(roleValue instanceof entity.VaiTro)) {
+            Object userValue = session.getAttribute("currentNguoiDung");
+            if (userValue instanceof entity.NguoiDung user) roleValue = user.getVaiTro();
+        }
+        if (!(roleValue instanceof entity.VaiTro role) || role.getMaVaiTro() == null) return false;
+        return Set.of("BUONG_PHONG", "KE_TOAN").contains(role.getMaVaiTro().trim().toUpperCase(java.util.Locale.ROOT));
     }
 
     // ================================================================= HỦY PHÒNG

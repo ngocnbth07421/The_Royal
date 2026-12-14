@@ -22,7 +22,6 @@
 
     <div class="alert alert-info d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
         <span><strong>Tra cứu giao dịch và lịch sử nạp thẻ.</strong> Có thể quét QR thẻ để lọc lịch sử giao dịch.</span>
-        <a class="btn btn-primary btn-sm" href="${pageContext.request.contextPath}/thanh-toan/nap-the"><i class="fa-solid fa-wallet"></i> Nạp tiền thẻ thành viên</a>
     </div>
 
     <!-- TÌM KIẾM -->

@@ -10,7 +10,6 @@ import repository.HangThanhVienRepository;
 import util.FlashMessage;
 
 import java.io.IOException;
-import java.math.BigDecimal;
 
 @WebServlet("/quan-ly-hang-thanh-vien")
 public class HangThanhVienServlet extends HttpServlet {
@@ -54,7 +53,6 @@ public class HangThanhVienServlet extends HttpServlet {
                 hang.setMaHangThanhVien(required(req.getParameter("maHang"), "Vui lòng nhập mã hạng.").toUpperCase(java.util.Locale.ROOT));
                 hang.setTenHangThanhVien(required(req.getParameter("tenHang"), "Vui lòng nhập tên hạng."));
                 hang.setSoDemToiThieu(parseInteger(req.getParameter("soDem"), "Số đêm tối thiểu không hợp lệ."));
-                hang.setMucNapToiThieu(parseMoney(req.getParameter("mucNap")));
                 hang.setPhanTramGiamGiaPhong(parsePercent(req.getParameter("giamPhong"), "Phần trăm giảm giá phòng"));
                 hang.setPhanTramGiamGiaDichVu(parsePercent(req.getParameter("giamDichVu"), "Phần trăm giảm giá dịch vụ"));
                 if (!hang.getMaHangThanhVien().matches("[A-Z]+(?:_[A-Z]+)*") || hang.getMaHangThanhVien().length() > 20)
@@ -69,10 +67,6 @@ public class HangThanhVienServlet extends HttpServlet {
                 if (hang.getTenHangThanhVien().length() > 50) throw new NghiepVuException("Tên hạng tối đa 50 ký tự.");
                 if (hang.getSoDemToiThieu() < 0 || hang.getSoDemToiThieu() > 366)
                     throw new NghiepVuException("Số đêm tối thiểu phải từ 0 đến 366.");
-                if (hang.getMucNapToiThieu().compareTo(BigDecimal.valueOf(1_000)) < 0)
-                    throw new NghiepVuException("Mức nạp tối thiểu phải bắt đầu từ 1.000 đ.");
-                if (hang.getMucNapToiThieu().remainder(BigDecimal.valueOf(1_000)).signum() != 0)
-                    throw new NghiepVuException("Mức nạp tối thiểu phải theo bội số 1.000 đ.");
                 repository.luuHang(hang);
                 FlashMessage.thanhCong(req, hang.getIdHangThanhVien() == null ? "Đã thiết lập hạng thành viên." : "Đã cập nhật hạng thành viên.");
             } else if ("xoa".equals(action)) {
@@ -113,17 +107,6 @@ public class HangThanhVienServlet extends HttpServlet {
 
     private static Integer parseInteger(String value, String message) {
         try { return Integer.valueOf(value); } catch (RuntimeException e) { throw new NghiepVuException(message); }
-    }
-
-    private static BigDecimal parseMoney(String value) {
-        if (value == null || value.isBlank()) throw new NghiepVuException("Vui lòng nhập mức nạp tối thiểu.");
-        String raw = value.trim();
-        if (!raw.matches("[0-9][0-9.,\\s\\u00A0\\u202F]*"))
-            throw new NghiepVuException("Mức nạp tối thiểu phải là số nguyên hợp lệ.");
-        String digits = raw.replaceAll("[^0-9]", "");
-        if (digits.isEmpty()) throw new NghiepVuException("Mức nạp tối thiểu phải là số nguyên hợp lệ.");
-        try { return new BigDecimal(digits); }
-        catch (RuntimeException e) { throw new NghiepVuException("Mức nạp tối thiểu không hợp lệ."); }
     }
 
     private static Short parsePercent(String value, String label) {

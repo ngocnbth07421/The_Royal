@@ -36,8 +36,6 @@ public class DanhGiaServlet extends HttpServlet {
             view(req,resp);
         }else if(dg.contains("add")){
             showAddForm(req,resp);
-        }else if(dg.contains("update")){
-            resp.sendError(HttpServletResponse.SC_NOT_FOUND);
         }else if(dg.contains("hide")){
             resp.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
         }else if(dg.contains("detail")){
@@ -78,35 +76,6 @@ public class DanhGiaServlet extends HttpServlet {
         req.setAttribute("listPhong", DanhGiaRepository.getAllPhong());
         req.setAttribute("listkhach_hang", DanhGiaRepository.getAllKhachHang());
         req.getRequestDispatcher("/quan-ly-danh-gia/detail.jsp").forward(req,resp);
-    }
-
-    private void viewUpadate(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        Integer id = Integer.parseInt(req.getParameter("id"));
-        DanhGia dg = DanhGiaRepository.getOne(id);
-        req.setAttribute("dg",dg);
-        req.setAttribute("listPhong", DanhGiaRepository.getAllPhong());
-        req.setAttribute("listkhach_hang", DanhGiaRepository.getAllKhachHang());
-        req.getRequestDispatcher("/quan-ly-danh-gia/update.jsp").forward(req,resp);
-    }
-    private void update(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        Integer id = Integer.parseInt(req.getParameter("id"));
-        Long idPhong = Long.parseLong(req.getParameter("idPhong"));
-        Integer idKhachHang = Integer.parseInt(req.getParameter("idKhachHang"));
-        Integer diemDanhGia= Integer.parseInt(req.getParameter("diemDanhGia"));
-        String binhLuan= req.getParameter("binhLuan");
-        Boolean biAn = req.getParameter("biAn") !=null;
-        String lyDoAn = req.getParameter("lyDoAn");
-
-        DanhGia dg = new DanhGia();
-        dg.setIdDanhGia(id);
-        dg.setIdPhong(idPhong);
-        dg.setIdKhachHang(idKhachHang);
-        dg.setDiemDanhGia(diemDanhGia);
-        dg.setBinhLuan(binhLuan);
-        dg.setBiAn(biAn);
-        dg.setLyDoAn(lyDoAn);
-
-        resp.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED, "Đánh giá không được chỉnh sửa.");
     }
 
     private void add(HttpServletRequest req, HttpServletResponse resp) throws IOException {

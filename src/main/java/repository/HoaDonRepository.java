@@ -243,8 +243,4 @@ public class HoaDonRepository {
             throw new NghiepVuException("Giá trị giảm vượt quá tổng tiền dịch vụ có thể áp dụng.");
     }
 
-    /** Invoice rendering no longer requires creating a separate database record. */
-    public boolean daLapHoaDon(Long idDatPhong) {
-        return idDatPhong != null;
-    }
 }

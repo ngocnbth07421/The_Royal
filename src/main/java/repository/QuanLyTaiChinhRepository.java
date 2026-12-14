@@ -231,10 +231,6 @@ public class QuanLyTaiChinhRepository {
         return result;
     }
 
-    public BigDecimal layDoanhThuThang(YearMonth month) {
-        return tongThanhToan(month);
-    }
-
     public BigDecimal layDoanhThu(LocalDateTime start, LocalDateTime endExclusive) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             BigDecimal payments = s.createQuery("""
@@ -269,19 +265,6 @@ public class QuanLyTaiChinhRepository {
         }
     }
 
-    public BigDecimal layChiPhiThuCongThang(YearMonth month) {
-        LocalDateTime start = month.atDay(1).atStartOfDay();
-        LocalDateTime end = month.plusMonths(1).atDay(1).atStartOfDay();
-        try (Session s = HibernateConfig.getFACTORY().openSession()) {
-            return s.createQuery("""
-                            select coalesce(sum(b.soTien), 0) from BangThuChi b
-                            where b.loaiGiaoDich = 'CHI' and b.danhMucChi.tenDanhMuc <> :salary
-                              and b.thoiGian >= :start and b.thoiGian < :end
-                            """, BigDecimal.class).setParameter("salary", DANH_MUC_LUONG)
-                    .setParameter("start", start).setParameter("end", end).getSingleResult();
-        }
-    }
-
     public BigDecimal layChiPhiThuCong(LocalDateTime start, LocalDateTime endExclusive) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             return s.createQuery("""
@@ -293,18 +276,6 @@ public class QuanLyTaiChinhRepository {
         }
     }
 
-    public BigDecimal layLuongDaXacNhanThang(YearMonth month) {
-        LocalDate start = month.atDay(1);
-        LocalDate end = month.atEndOfMonth();
-        try (Session s = HibernateConfig.getFACTORY().openSession()) {
-            return s.createQuery("""
-                            select coalesce(sum(b.luongTong), 0) from BangLuong b
-                            where b.thoiGianNhan between :start and :end
-                              and b.trangThai in ('Đã xác nhận', 'DA_XAC_NHAN')
-                            """, BigDecimal.class).setParameter("start", start).setParameter("end", end).getSingleResult();
-        }
-    }
-
     public BigDecimal layLuongDaXacNhan(LocalDate start, LocalDate endInclusive) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             return s.createQuery("""
@@ -313,17 +284,6 @@ public class QuanLyTaiChinhRepository {
                               and b.trangThai in ('Đã xác nhận', 'DA_XAC_NHAN')
                             """, BigDecimal.class).setParameter("start", start)
                     .setParameter("end", endInclusive).getSingleResult();
-        }
-    }
-
-    public List<entity.BangLuong> layBangLuongThang(YearMonth month) {
-        try (Session s = HibernateConfig.getFACTORY().openSession()) {
-            return s.createQuery("""
-                            select b from BangLuong b join fetch b.nhanVien
-                            where b.thoiGianNhan between :start and :end
-                            order by b.nhanVien.hoTen, b.idBangLuong
-                            """, entity.BangLuong.class)
-                    .setParameter("start", month.atDay(1)).setParameter("end", month.atEndOfMonth()).list();
         }
     }
 
@@ -739,16 +699,4 @@ public class QuanLyTaiChinhRepository {
         }
     }
 
-    private BigDecimal tongThanhToan(YearMonth month) {
-        LocalDateTime start = month.atDay(1).atStartOfDay();
-        LocalDateTime end = month.plusMonths(1).atDay(1).atStartOfDay();
-        try (Session s = HibernateConfig.getFACTORY().openSession()) {
-            return s.createQuery("""
-                            select coalesce(sum(t.tienThanhToan), 0) from ThanhToan t
-                            where t.thoiGianThanhToan >= :start and t.thoiGianThanhToan < :end
-                              and t.trangThai in ('Thành công', 'THANH_CONG')
-                              and t.datPhong is not null
-                            """, BigDecimal.class).setParameter("start", start).setParameter("end", end).getSingleResult();
-        }
-    }
 }

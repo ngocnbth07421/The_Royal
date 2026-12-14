@@ -39,7 +39,6 @@
         <td>${empty dg.lyDoAn ? 'Không có' : dg.lyDoAn}</td>
     </tr>
 </table>
-<a class="btn btn-primary" href="${pageContext.request.contextPath}/quan-ly-danh-gia/update?id=${dg.idDanhGia}">Sửa đánh giá này</a>
 <a class="btn btn-secondary" href="${pageContext.request.contextPath}/quan-ly-danh-gia/view">Quay lại danh sách</a>
 </div></div></div>
 <%@ include file="/layout/footer.jspf" %>

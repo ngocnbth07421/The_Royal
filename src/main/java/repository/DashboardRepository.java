@@ -170,18 +170,15 @@ public class DashboardRepository {
             stats.put("revenueCollected", sum(session,
                     "select sum(tt.tienThanhToan) from ThanhToan tt where tt.datPhong is not null and tt.trangThai in ('Thành công', 'THANH_CONG')"));
             long activeCards = 0;
-            BigDecimal activeBalance = BigDecimal.ZERO;
             List<Object[]> cardStatuses = session.createQuery("""
-                    select t.trangThai, count(t.id), sum(t.soDu)
+                    select t.trangThai, count(t.id)
                     from TheThanhVien t group by t.trangThai
                     """, Object[].class).getResultList();
             for (Object[] row : cardStatuses) {
                 if (!isActiveCardStatus(row[0] == null ? null : row[0].toString())) continue;
                 activeCards += ((Number) row[1]).longValue();
-                if (row[2] != null) activeBalance = activeBalance.add((BigDecimal) row[2]);
             }
             stats.put("activeMemberCards", activeCards);
-            stats.put("memberBalance", activeBalance);
             stats.put("roomStatusCounts", groupedCounts(session,
                     "select p.trangThai, count(p.id) from Phong p group by p.trangThai"));
             stats.put("bookingStatusCounts", groupedCounts(session,

@@ -6,7 +6,6 @@ import entity.TheThanhVien;
 import entity.MaGiamGia;
 import util.HibernateConfig;
 
-import java.math.BigDecimal;
 import java.util.List;
 import controller.NghiepVuException;
 import org.hibernate.Transaction;
@@ -40,7 +39,6 @@ public class HangThanhVienRepository {
             target.setMaHangThanhVien(input.getMaHangThanhVien());
             target.setTenHangThanhVien(input.getTenHangThanhVien());
             target.setSoDemToiThieu(input.getSoDemToiThieu());
-            target.setMucNapToiThieu(input.getMucNapToiThieu());
             target.setPhanTramGiamGiaPhong(input.getPhanTramGiamGiaPhong());
             target.setPhanTramGiamGiaDichVu(input.getPhanTramGiamGiaDichVu());
             if (input.getIdHangThanhVien() == null) session.persist(target);
@@ -78,7 +76,7 @@ public class HangThanhVienRepository {
             session.flush();
 
             List<HangThanhVien> remainingTiers = session.createQuery(
-                    "from HangThanhVien h order by h.soDemToiThieu desc, h.mucNapToiThieu desc", HangThanhVien.class).list();
+                    "from HangThanhVien h order by h.soDemToiThieu desc", HangThanhVien.class).list();
             HangThanhVien nearestFallback = remainingTiers.isEmpty()
                     ? null : remainingTiers.get(remainingTiers.size() - 1);
             for (Long cardId : affectedIds) {
@@ -120,7 +118,7 @@ public class HangThanhVienRepository {
         }
     }
 
-    /** Tính hạng theo số đêm đã checkout hoặc tổng nạp trong năm hiện tại. */
+    /** Tính hạng theo số đêm đã checkout trong năm hiện tại. */
     public static void capNhatHangTheoNam(Session session, Long idThe) {
         if (session == null || idThe == null) return;
         TheThanhVien card = session.find(TheThanhVien.class, idThe);
@@ -133,15 +131,6 @@ public class HangThanhVienRepository {
                 """, Long.class)
                 .setParameter("customer", card.getKhachHang().getId())
                 .setParameter("checkedOutStatuses", CHECKED_OUT_STATUSES)
-                .setParameter("year", year).getSingleResult();
-        BigDecimal topups = session.createQuery("""
-                select coalesce(sum(p.tienThanhToan), 0) from ThanhToan p
-                where p.theThanhVien.id=:card and p.datPhong is null
-                  and p.tienThanhToan > 0 and p.trangThai in :paidStatuses
-                  and year(p.thoiGianThanhToan)=:year
-                """, BigDecimal.class)
-                .setParameter("card", idThe)
-                .setParameter("paidStatuses", PAID_STATUSES)
                 .setParameter("year", year).getSingleResult();
         Long paidBookings = session.createQuery("""
                         select count(p.id) from ThanhToan p
@@ -163,16 +152,15 @@ public class HangThanhVienRepository {
                 .setParameter("completedStatuses", COMPLETED_SERVICE_STATUSES)
                 .setParameter("year", year).getSingleResult();
         List<HangThanhVien> tiers = session.createQuery("from HangThanhVien h order by h.soDemToiThieu desc", HangThanhVien.class).list();
-        // Chỉ xét hạng khi khách có đêm đã trả phòng thành công, giao dịch thành công hoặc mức nạp đạt ngưỡng.
+        // Chỉ xét hạng dựa trên số đêm đã trả phòng; Hội viên là hạng mặc định khi có hoạt động.
         HangThanhVien chosen = null;
         for (HangThanhVien tier : tiers) {
             boolean byNights = nights != null && nights >= tier.getSoDemToiThieu();
-            boolean byTopups = topups != null && topups.compareTo(tier.getMucNapToiThieu()) >= 0;
             boolean baseTierActivity = "HOI_VIEN".equalsIgnoreCase(tier.getMaHangThanhVien())
                     && ((nights != null && nights > 0)
                     || (paidBookings != null && paidBookings > 0)
                     || (completedServiceCharges != null && completedServiceCharges > 0));
-            if (byNights || byTopups || baseTierActivity) { chosen = tier; break; }
+            if (byNights || baseTierActivity) { chosen = tier; break; }
         }
         Long currentTierId = card.getHangThanhVien() == null ? null : card.getHangThanhVien().getIdHangThanhVien();
         Long chosenTierId = chosen == null ? null : chosen.getIdHangThanhVien();
@@ -181,7 +169,7 @@ public class HangThanhVienRepository {
         }
     }
 
-    /** Xét lại toàn bộ thẻ đang hoạt động theo số đêm/nạp tiền của năm hiện tại. */
+    /** Xét lại toàn bộ thẻ đang hoạt động theo số đêm trong năm hiện tại. */
     public static int capNhatTatCaHangTheoNam() {
         try (Session session = util.HibernateConfig.getFACTORY().openSession()) {
             var tx = session.beginTransaction();

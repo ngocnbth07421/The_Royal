@@ -41,7 +41,6 @@
                                     <div class="text-muted small">MÃ THẺ THÀNH VIÊN</div>
                                     <div class="fw-bold fs-5 text-break"><c:out value="${theThanhVien.maQr}"/></div>
                                     <div class="mt-2">Hạng thành viên: <strong class="text-primary"><c:out value="${not empty theThanhVien.hangThanhVien ? theThanhVien.hangThanhVien.tenHangThanhVien : 'Chưa có hạng'}"/></strong></div>
-                                    <div class="mt-2">Số dư: <strong class="text-danger"><fmt:formatNumber value="${theThanhVien.soDu}" type="number"/> đ</strong></div>
                                     <div class="mt-2">Trạng thái:
                                         <c:choose>
                                             <c:when test="${theThanhVien.trangThai == 'Hoạt động' or theThanhVien.trangThai == 'HOAT_DONG'}"><span class="badge bg-success">Đang hoạt động</span></c:when>
@@ -56,7 +55,7 @@
                                     <c:choose>
                                         <c:when test="${theThanhVien.trangThai == 'Hoạt động' or theThanhVien.trangThai == 'HOAT_DONG'}">
                                             <form method="post" action="${pageContext.request.contextPath}/quan-ly-khach-hang/card-status" onsubmit="return confirm('Tạm khóa thẻ này?');"><input type="hidden" name="id" value="${kh.id}"><input type="hidden" name="action" value="LOCK"><button class="btn btn-outline-warning" type="submit"><i class="fa-solid fa-lock"></i> Khóa thẻ</button></form>
-                                            <form method="post" action="${pageContext.request.contextPath}/quan-ly-khach-hang/cancel-card" onsubmit="return confirm('Hủy thẻ và chi trả toàn bộ số dư bằng tiền mặt?');"><input type="hidden" name="id" value="${kh.id}"><input type="hidden" name="xacNhanQuanLy" value="true"><button class="btn btn-outline-danger" type="submit">Hủy thẻ &amp; chi trả số dư</button></form>
+                                            <form method="post" action="${pageContext.request.contextPath}/quan-ly-khach-hang/cancel-card" onsubmit="return confirm('Hủy thẻ thành viên này?');"><input type="hidden" name="id" value="${kh.id}"><button class="btn btn-outline-danger" type="submit">Hủy thẻ</button></form>
                                         </c:when>
                                         <c:when test="${empty theThanhVien.dongTheLuc}">
                                             <form method="post" action="${pageContext.request.contextPath}/quan-ly-khach-hang/card-status" onsubmit="return confirm('Kích hoạt lại thẻ này?');"><input type="hidden" name="id" value="${kh.id}"><input type="hidden" name="action" value="ACTIVATE"><button class="btn btn-outline-success" type="submit"><i class="fa-solid fa-unlock"></i> Kích hoạt thẻ</button></form>

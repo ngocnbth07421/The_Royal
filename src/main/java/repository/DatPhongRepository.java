@@ -304,36 +304,6 @@ public class DatPhongRepository {
         return rs.isEmpty() ? null : rs.get(0);
     }
 
-    // ------------------------------------------------------------------ LỊCH ĐẶT PHÒNG
-
-    /**
-     * Các lượt ở (đơn x phòng) giao với khoảng [tu, den). Dùng cho lịch kiểu Google Calendar.
-     * maPhong / trangThaiDon có thể null. goiHuy = false thì bỏ các lượt đã hủy.
-     */
-    public List<DatPhongChiTiet> timLichTheoKhoang(Session s, LocalDate tu, LocalDate den,
-                                                   String maPhong, String trangThaiDon, boolean goiHuy) {
-        StringBuilder hql = new StringBuilder("""
-                select c from DatPhongChiTiet c
-                  join fetch c.datPhong d
-                  join fetch d.khachHang k
-                  join fetch c.phong p
-                where c.datPhong.thoiGianNhanPhong < :den
-                  and c.datPhong.thoiGianTraPhong > :tu
-                """);
-        if (!goiHuy)            hql.append(" and c.trangThai <> :huy");
-        if (maPhong != null)    hql.append(" and lower(p.maPhong) like :ma");
-        if (trangThaiDon != null) hql.append(" and c.trangThai = :tt");
-        hql.append(" order by d.thoiGianNhanPhong, p.maPhong");
-
-        var q = s.createQuery(hql.toString(), DatPhongChiTiet.class)
-                .setParameter("tu", tu.atStartOfDay())
-                .setParameter("den", den.atStartOfDay());
-        if (!goiHuy)            q.setParameter("huy", DatPhongChiTiet.DA_HUY);
-        if (maPhong != null)    q.setParameter("ma", "%" + maPhong.toLowerCase() + "%");
-        if (trangThaiDon != null) q.setParameter("tt", trangThaiDon);
-        return q.getResultList();
-    }
-
     // ------------------------------------------------------------------ NGHIỆP VỤ ĐẶT PHÒNG
     static final BigDecimal TY_LE_COC = new BigDecimal("0.30");
     static final int THOI_GIAN_GIU_PHONG_PHUT = 30;

@@ -84,13 +84,13 @@
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-bold">Bắt đầu từ ngày <span class="text-danger">*</span></label>
-                                <input type="date" class="form-control" name="batDauLuc" required>
-                                <div class="form-text">Có hiệu lực từ 00:00 ngày đã chọn.</div>
+                                <input type="date" class="form-control" name="batDauLuc" id="batDauLuc" min="${ngayToiThieu}" required>
+                                <div class="form-text">Chọn từ hôm nay trở đi; có hiệu lực từ 00:00 ngày đã chọn.</div>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-bold">Đến hết ngày <span class="text-danger">*</span></label>
-                                <input type="date" class="form-control" name="ketThucLuc" required>
-                                <div class="form-text">Có hiệu lực đến 23:59:59 ngày đã chọn.</div>
+                                <input type="date" class="form-control" name="ketThucLuc" id="ketThucLuc" required>
+                                <div class="form-text">Ngày kết thúc phải sau ngày bắt đầu; có hiệu lực đến hết ngày đã chọn.</div>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-bold">Tổng đơn tối thiểu</label>
@@ -110,6 +110,29 @@
         </div>
     </section>
 </main>
+<script>
+    (() => {
+        const start = document.getElementById('batDauLuc');
+        const end = document.getElementById('ketThucLuc');
+        if (!start || !end) return;
+        const dayAfter = value => {
+            if (!value) return '';
+            const date = new Date(value + 'T00:00:00');
+            date.setDate(date.getDate() + 1);
+            return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+        };
+        const validateDates = () => {
+            end.min = dayAfter(start.value);
+            end.setCustomValidity(start.value && end.value && end.value <= start.value
+                ? 'Ngày kết thúc phải sau ngày bắt đầu.' : '');
+        };
+        start.addEventListener('input', validateDates);
+        start.addEventListener('change', validateDates);
+        end.addEventListener('input', validateDates);
+        end.addEventListener('change', validateDates);
+        validateDates();
+    })();
+</script>
 <script>
     (() => {
         const type = document.getElementById('loaiGiamGia');

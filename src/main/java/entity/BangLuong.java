@@ -32,6 +32,9 @@ public class BangLuong {
     @Column(name = "thoi_gian_nhan", nullable = false)
     private LocalDate thoiGianNhan;
 
+    @Column(name = "so_cong", nullable = false)
+    private Integer soCong = 0;
+
     @Column(name = "luong_co_ban", nullable = false, precision = 14, scale = 0)
     private BigDecimal luongCoBan;
 

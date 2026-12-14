@@ -3,7 +3,6 @@ package entity;
 import jakarta.persistence.*;
 import org.hibernate.annotations.Nationalized;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -33,9 +32,6 @@ public class TheThanhVien {
     @Column(name = "trang_thai", nullable = false, length = 20)
     private String trangThai = "Hoạt động";
 
-    @Column(name = "so_du", nullable = false, precision = 14, scale = 0)
-    private BigDecimal soDu = BigDecimal.ZERO;
-
     @Column(name = "kich_hoat_luc", nullable = false)
     private LocalDateTime kichHoatLuc;
 
@@ -61,8 +57,6 @@ public class TheThanhVien {
     public void setMaQr(String maQr) { this.maQr = maQr; }
     public String getTrangThai() { return trangThai; }
     public void setTrangThai(String trangThai) { this.trangThai = trangThai; }
-    public BigDecimal getSoDu() { return soDu; }
-    public void setSoDu(BigDecimal soDu) { this.soDu = soDu; }
     public LocalDateTime getKichHoatLuc() { return kichHoatLuc; }
     public void setKichHoatLuc(LocalDateTime kichHoatLuc) { this.kichHoatLuc = kichHoatLuc; }
     public LocalDateTime getDongTheLuc() { return dongTheLuc; }

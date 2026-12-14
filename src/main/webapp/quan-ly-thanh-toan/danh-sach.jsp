@@ -61,7 +61,6 @@
                         <select class="form-select" name="phuongThuc" id="phuongThuc" required onchange="toggleTheThanhVien()">
                             <option value="Tiền mặt">Tiền mặt</option>
                             <option value="VNPay">VNPay</option>
-                            <option value="Thẻ">Thẻ thành viên</option>
                         </select>
                     </div>
 
@@ -72,15 +71,6 @@
                 </div>
 
                 <div class="row">
-                    <div class="col-md-4 mb-3" id="theThanhVienDiv" style="display:none;">
-                        <label class="form-label fw-bold">Thẻ thành viên</label>
-                        <select class="form-select" name="idTheThanhVien">
-                            <option value="">-- Chọn thẻ --</option>
-                            <c:forEach var="ttv" items="${dsTheThanhVien}">
-                                <option value="${ttv.id}">QR: ${ttv.maQr} - Số dư: <fmt:formatNumber value="${ttv.soDu}" type="number"/> đ</option>
-                            </c:forEach>
-                        </select>
-                    </div>
 
                     <div class="col-md-4 mb-3">
                         <label class="form-label fw-bold">Trạng thái</label>

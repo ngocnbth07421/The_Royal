@@ -70,15 +70,6 @@ public class DichVuRepository {
         }
     }
 
-    public boolean hasUsage(Long id) {
-        if (id == null) return false;
-        try (Session session = HibernateConfig.getFACTORY().openSession()) {
-            Long count = session.createQuery("select count(s.id_su_dung_dich_vu) from SuDungDichVu s where s.dichVu.id_dich_vu=:id", Long.class)
-                    .setParameter("id", id).getSingleResult();
-            return count != null && count > 0;
-        }
-    }
-
     public void add(DichVu dv) {
         validatePrice(dv);
         Transaction transaction = null;

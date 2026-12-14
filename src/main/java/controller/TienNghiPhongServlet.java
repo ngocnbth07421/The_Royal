@@ -1,6 +1,5 @@
 package controller;
 
-import entity.TienNghiPhong;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;

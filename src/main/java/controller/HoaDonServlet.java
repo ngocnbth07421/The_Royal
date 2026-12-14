@@ -76,7 +76,7 @@ public class HoaDonServlet extends HttpServlet {
                 BigDecimal amount;
                 try { amount = new BigDecimal(rawAmount); }
                 catch (RuntimeException e) { throw new NghiepVuException("Số tiền thanh toán không hợp lệ."); }
-                BigDecimal received = payments.taoGiaoDichThanhToan(id, null, method, amount, "Thành công");
+                BigDecimal received = payments.taoGiaoDichThanhToan(id, method, amount, "Thành công");
                 String roundingNote = received.compareTo(amount) > 0 ? " (đã làm tròn lên 1.000 đ)" : "";
                 FlashMessage.thanhCong(req, "Đã ghi nhận thanh toán " + received.toPlainString() + " ₫ bằng " + method + roundingNote + ".");
             }
@@ -99,7 +99,7 @@ public class HoaDonServlet extends HttpServlet {
             if (userValue instanceof entity.NguoiDung user) roleValue = user.getVaiTro();
         }
         if (!(roleValue instanceof VaiTro role) || role.getMaVaiTro() == null) return false;
-        return java.util.Set.of("ADMIN", "QUAN_LY", "LE_TAN")
+        return java.util.Set.of("ADMIN", "QUAN_LY", "LE_TAN", "KE_TOAN")
                 .contains(role.getMaVaiTro().trim().toUpperCase(java.util.Locale.ROOT));
     }
 }

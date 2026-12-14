@@ -63,7 +63,7 @@ public class ThanhToanServlet extends HttpServlet {
             if (accountValue instanceof entity.NguoiDung account) roleValue = account.getVaiTro();
         }
         if (!(roleValue instanceof entity.VaiTro role) || role.getMaVaiTro() == null) return false;
-        return java.util.Set.of("ADMIN", "QUAN_LY", "LE_TAN")
+        return java.util.Set.of("ADMIN", "QUAN_LY", "LE_TAN", "KE_TOAN")
                 .contains(role.getMaVaiTro().trim().toUpperCase(java.util.Locale.ROOT));
     }
 

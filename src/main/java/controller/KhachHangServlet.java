@@ -124,12 +124,10 @@ public class KhachHangServlet extends HttpServlet {
                     resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Chỉ quản trị viên hoặc quản lý mới được xác nhận hủy thẻ.");
                     return;
                 }
-                if (!"true".equals(req.getParameter("xacNhanQuanLy")))
-                    throw new NghiepVuException("Quản lý phải xác nhận việc hủy thẻ trước khi chi trả số dư.");
                 Long id = RequestUtil.soLong(req, "id");
                 if (id == null) throw new NghiepVuException("Thiếu ID khách hàng.");
-                java.math.BigDecimal payout = khachHangRepository.huyTheVaHoanSoDuBangTienMat(id);
-                FlashMessage.thanhCong(req, "Đã đóng thẻ theo xác nhận của quản lý; số dư chi trả bằng tiền mặt: " + payout.toPlainString() + " ₫.");
+                khachHangRepository.huyThe(id);
+                FlashMessage.thanhCong(req, "Đã hủy thẻ thành viên.");
                 resp.sendRedirect(req.getContextPath() + "/quan-ly-khach-hang/detail?id=" + id);
             }
         } catch (NghiepVuException e) {
@@ -163,7 +161,7 @@ public class KhachHangServlet extends HttpServlet {
         jakarta.servlet.http.HttpSession session = req.getSession(false);
         Object roleValue = session == null ? null : session.getAttribute("currentRole");
         String roleCode = roleValue instanceof entity.VaiTro role ? role.getMaVaiTro() : "";
-        if ("ADMIN".equalsIgnoreCase(roleCode) || "QUAN_LY".equalsIgnoreCase(roleCode)) return true;
+        if (java.util.Set.of("ADMIN", "QUAN_LY", "LE_TAN", "KE_TOAN").contains(roleCode.toUpperCase(java.util.Locale.ROOT))) return true;
         // Customer accounts and expired sessions must never open the internal CRM pages.
         resp.sendRedirect(req.getContextPath() + "/");
         return false;

@@ -202,7 +202,6 @@ CREATE TABLE hang_thanh_vien (
                                  ma_hang_thanh_vien         VARCHAR(20)   NOT NULL UNIQUE,
                                  ten_hang_thanh_vien        NVARCHAR(50)  NOT NULL,
                                  so_dem_toi_thieu           INT           NOT NULL CHECK (so_dem_toi_thieu >= 0),
-                                 muc_nap_toi_thieu          NUMERIC(14,0) NOT NULL CHECK (muc_nap_toi_thieu >= 0),
                                  phan_tram_giam_gia_phong   SMALLINT      NOT NULL CHECK (phan_tram_giam_gia_phong BETWEEN 0 AND 100),
                                  phan_tram_giam_gia_dich_vu SMALLINT      NOT NULL CHECK (phan_tram_giam_gia_dich_vu BETWEEN 0 AND 100)
 );
@@ -254,10 +253,60 @@ CREATE TABLE the_thanh_vien (
                                 ma_qr              VARCHAR(64)   NOT NULL UNIQUE,
                                 trang_thai         NVARCHAR(20)  NOT NULL DEFAULT N'Hoạt động'
                                     CHECK (trang_thai IN (N'Hoạt động', N'Ngừng hoạt động', 'HOAT_DONG', 'NGUNG_HOAT_DONG')),
-                                so_du              NUMERIC(14,0) NOT NULL DEFAULT 0 CHECK (so_du >= 0),
                                 kich_hoat_luc      DATETIME2     NOT NULL DEFAULT GETDATE(),
                                 dong_the_luc       DATETIME2
 );
+END;
+
+-- The membership card is now an identification/reward card, not a wallet.
+IF OBJECT_ID(N'dbo.the_thanh_vien', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.the_thanh_vien', N'so_du') IS NOT NULL
+BEGIN
+    DECLARE @cardBalanceConstraint SYSNAME, @cardBalanceSql NVARCHAR(MAX);
+    SELECT TOP (1) @cardBalanceConstraint=name FROM sys.default_constraints
+      WHERE parent_object_id=OBJECT_ID(N'dbo.the_thanh_vien')
+        AND parent_column_id=COLUMNPROPERTY(OBJECT_ID(N'dbo.the_thanh_vien'), N'so_du', 'ColumnId');
+    IF @cardBalanceConstraint IS NOT NULL
+        EXEC(N'ALTER TABLE dbo.the_thanh_vien DROP CONSTRAINT '+QUOTENAME(@cardBalanceConstraint));
+    SELECT TOP (1) @cardBalanceConstraint=name FROM sys.check_constraints
+      WHERE parent_object_id=OBJECT_ID(N'dbo.the_thanh_vien') AND definition LIKE N'%so_du%';
+    WHILE @cardBalanceConstraint IS NOT NULL
+    BEGIN
+        SET @cardBalanceSql=N'ALTER TABLE dbo.the_thanh_vien DROP CONSTRAINT '+QUOTENAME(@cardBalanceConstraint);
+        EXEC sys.sp_executesql @cardBalanceSql;
+        SET @cardBalanceConstraint=NULL;
+        SELECT TOP (1) @cardBalanceConstraint=name FROM sys.check_constraints
+          WHERE parent_object_id=OBJECT_ID(N'dbo.the_thanh_vien') AND definition LIKE N'%so_du%';
+    END;
+    ALTER TABLE dbo.the_thanh_vien DROP COLUMN so_du;
+END;
+
+-- Hạng thành viên is determined by qualifying stays; remove the old spending threshold.
+IF OBJECT_ID(N'dbo.hang_thanh_vien', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.hang_thanh_vien', N'muc_nap_toi_thieu') IS NOT NULL
+BEGIN
+    DECLARE @tierMinConstraint SYSNAME, @tierMinSql NVARCHAR(MAX);
+    SELECT TOP (1) @tierMinConstraint=name FROM sys.default_constraints
+      WHERE parent_object_id=OBJECT_ID(N'dbo.hang_thanh_vien')
+        AND parent_column_id=COLUMNPROPERTY(OBJECT_ID(N'dbo.hang_thanh_vien'), N'muc_nap_toi_thieu', 'ColumnId');
+    IF @tierMinConstraint IS NOT NULL
+    BEGIN
+        SET @tierMinSql=N'ALTER TABLE dbo.hang_thanh_vien DROP CONSTRAINT '+QUOTENAME(@tierMinConstraint);
+        EXEC sys.sp_executesql @tierMinSql;
+    END;
+    IF COL_LENGTH(N'dbo.hang_thanh_vien', N'muc_nap_toi_thieu') IS NOT NULL
+        ALTER TABLE dbo.hang_thanh_vien DROP COLUMN muc_nap_toi_thieu;
+END;
+IF OBJECT_ID(N'dbo.hang_thanh_vien', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.hang_thanh_vien', N'gia_tri_toi_thieu') IS NOT NULL
+BEGIN
+    DECLARE @tierValueConstraint SYSNAME, @tierValueSql NVARCHAR(MAX);
+    SELECT TOP (1) @tierValueConstraint=name FROM sys.default_constraints
+      WHERE parent_object_id=OBJECT_ID(N'dbo.hang_thanh_vien')
+        AND parent_column_id=COLUMNPROPERTY(OBJECT_ID(N'dbo.hang_thanh_vien'), N'gia_tri_toi_thieu', 'ColumnId');
+    IF @tierValueConstraint IS NOT NULL
+    BEGIN
+        SET @tierValueSql=N'ALTER TABLE dbo.hang_thanh_vien DROP CONSTRAINT '+QUOTENAME(@tierValueConstraint);
+        EXEC sys.sp_executesql @tierValueSql;
+    END;
+    ALTER TABLE dbo.hang_thanh_vien DROP COLUMN gia_tri_toi_thieu;
 END;
 
 -- Thẻ có thể được tạo trước khi khách đủ điều kiện xếp hạng.
@@ -547,12 +596,15 @@ IF OBJECT_ID(N'dbo.danh_gia', N'U') IS NULL
 BEGIN
 CREATE TABLE danh_gia (
                           id_danh_gia   BIGINT   IDENTITY(1,1) PRIMARY KEY,
-                          id_phong      BIGINT   NOT NULL REFERENCES phong(id_phong),
+                          id_dat_phong_chi_tiet  BIGINT   NULL REFERENCES dat_phong_chi_tiet(id_dat_phong_chi_tiet),
                           id_khach_hang BIGINT   NOT NULL REFERENCES khach_hang(id_khach_hang),
                           diem_danh_gia SMALLINT NOT NULL CHECK (diem_danh_gia BETWEEN 1 AND 5),
                           binh_luan     NVARCHAR(MAX),
                           bi_an         BIT      NOT NULL DEFAULT 0,
+                          an_danh       BIT      NOT NULL DEFAULT 0,
                           ly_do_an      NVARCHAR(255),
+                          phan_hoi      NVARCHAR(1000),
+                          thoi_gian_phan_hoi DATETIME2(0),
                           thoi_gian_danh_gia DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
 );
 END;
@@ -563,6 +615,16 @@ BEGIN
         CONSTRAINT DF_danh_gia_thoi_gian DEFAULT SYSDATETIME();
 END;
 
+-- Migrate legacy review links to the room detail, the source for both booking and room.
+IF OBJECT_ID(N'dbo.danh_gia', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.danh_gia', N'id_dat_phong_chi_tiet') IS NULL
+    ALTER TABLE dbo.danh_gia ADD id_dat_phong_chi_tiet BIGINT NULL;
+IF OBJECT_ID(N'dbo.danh_gia', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.danh_gia', N'an_danh') IS NULL
+    ALTER TABLE dbo.danh_gia ADD an_danh BIT NOT NULL CONSTRAINT DF_danh_gia_an_danh DEFAULT 0;
+IF OBJECT_ID(N'dbo.danh_gia', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.danh_gia', N'phan_hoi') IS NULL
+    ALTER TABLE dbo.danh_gia ADD phan_hoi NVARCHAR(1000) NULL;
+IF OBJECT_ID(N'dbo.danh_gia', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.danh_gia', N'thoi_gian_phan_hoi') IS NULL
+    ALTER TABLE dbo.danh_gia ADD thoi_gian_phan_hoi DATETIME2(0) NULL;
+
 -- ---------------------------------------------------------------------
 -- NHOM NHAN SU VA THU CHI
 -- ---------------------------------------------------------------------
@@ -572,6 +634,7 @@ CREATE TABLE bang_luong (
                             id_bang_luong  BIGINT        IDENTITY(1,1) PRIMARY KEY,
                             id_nhan_vien   BIGINT        NOT NULL REFERENCES nhan_vien(id_nhan_vien),
                             thoi_gian_nhan DATE          NOT NULL,
+                            so_cong         INT           NOT NULL CONSTRAINT DF_bang_luong_so_cong DEFAULT 0 CHECK (so_cong >= 0),
                             luong_co_ban   NUMERIC(14,0) NOT NULL,
                             phu_cap        NUMERIC(14,0) NOT NULL DEFAULT 0,
                             khau_tru       NUMERIC(14,0) NOT NULL DEFAULT 0,
@@ -581,6 +644,9 @@ CREATE TABLE bang_luong (
                             CHECK (luong_tong = luong_co_ban + phu_cap - khau_tru)
 );
 END;
+
+IF OBJECT_ID(N'dbo.bang_luong', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.bang_luong', N'so_cong') IS NULL
+    ALTER TABLE dbo.bang_luong ADD so_cong INT NOT NULL CONSTRAINT DF_bang_luong_so_cong DEFAULT 0 CHECK (so_cong >= 0);
 
 IF OBJECT_ID(N'dbo.danh_muc_chi', N'U') IS NULL
 BEGIN
@@ -809,7 +875,7 @@ DECLARE obsolete_fk CURSOR LOCAL FAST_FORWARD FOR
         ('lich_su_dat_phong','id_nguoi_huy'),('lich_su_dat_phong','id_ma_giam_gia'),
         ('lich_su_doi_phong','id_phong_cu'),
         ('lich_su_doi_phong','id_phong_moi'),('nhiem_vu_don_phong','id_phong'),
-        ('nhan_vien','id_vai_tro'),('danh_gia','id_dat_phong')
+        ('nhan_vien','id_vai_tro')
     ) v(table_name,column_name);
 OPEN obsolete_fk;
 FETCH NEXT FROM obsolete_fk INTO @table,@column;
@@ -861,7 +927,8 @@ IF OBJECT_ID('dbo.lich_su_doi_phong','U') IS NOT NULL AND NOT EXISTS (
         FOREIGN KEY (id_nguoi_tao) REFERENCES dbo.nhan_vien(id_nhan_vien);
 IF COL_LENGTH('dbo.nhiem_vu_don_phong','id_phong') IS NOT NULL ALTER TABLE dbo.nhiem_vu_don_phong DROP COLUMN id_phong;
 
--- Chuyen danh gia tu don dat sang phong cu the truoc khi bo khoa cu.
+-- Retain the booking reference: the review workflow creates a rating for a
+-- specific room in a checked-out booking. Remove only the legacy unique key.
 IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL AND COL_LENGTH('dbo.danh_gia','id_dat_phong') IS NOT NULL
 BEGIN
     IF COL_LENGTH('dbo.danh_gia','id_phong') IS NULL
@@ -887,8 +954,8 @@ BEGIN
         EXEC sys.sp_executesql @sql;
         SET @uq_review=NULL;
     END;
-    EXEC sys.sp_executesql N'ALTER TABLE dbo.danh_gia DROP COLUMN id_dat_phong;';
-    EXEC sys.sp_executesql N'ALTER TABLE dbo.danh_gia ALTER COLUMN id_phong BIGINT NOT NULL;';
+    IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('dbo.danh_gia') AND name='id_phong' AND is_nullable=1)
+        EXEC sys.sp_executesql N'ALTER TABLE dbo.danh_gia ALTER COLUMN id_phong BIGINT NOT NULL;';
 END;
 IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL AND NOT EXISTS (
     SELECT 1 FROM sys.foreign_key_columns fkc
@@ -896,6 +963,12 @@ IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL AND NOT EXISTS (
     WHERE fkc.parent_object_id=OBJECT_ID('dbo.danh_gia') AND c.name='id_phong'
 )
     EXEC sys.sp_executesql N'ALTER TABLE dbo.danh_gia ADD CONSTRAINT FK_danh_gia_phong FOREIGN KEY(id_phong) REFERENCES dbo.phong(id_phong);';
+IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL AND COL_LENGTH('dbo.danh_gia','id_dat_phong') IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM sys.foreign_key_columns fkc
+    JOIN sys.columns c ON c.object_id=fkc.parent_object_id AND c.column_id=fkc.parent_column_id
+    WHERE fkc.parent_object_id=OBJECT_ID('dbo.danh_gia') AND c.name='id_dat_phong'
+)
+    EXEC sys.sp_executesql N'ALTER TABLE dbo.danh_gia ADD CONSTRAINT FK_danh_gia_dat_phong FOREIGN KEY(id_dat_phong) REFERENCES dbo.dat_phong(id_dat_phong);';
 
 IF COL_LENGTH('dbo.khach_hang','thoi_gian_tao') IS NULL
     ALTER TABLE dbo.khach_hang ADD thoi_gian_tao DATETIME2 NOT NULL CONSTRAINT DF_khach_hang_thoi_gian_tao DEFAULT GETDATE();
@@ -1366,13 +1439,13 @@ INSERT INTO vai_tro(ma_vai_tro, ten_vai_tro) VALUES
                                                  ('ADMIN',      N'Quản trị viên');
 
 INSERT INTO hang_thanh_vien(ma_hang_thanh_vien, ten_hang_thanh_vien,
-                            so_dem_toi_thieu, muc_nap_toi_thieu,
+                            so_dem_toi_thieu,
                             phan_tram_giam_gia_phong, phan_tram_giam_gia_dich_vu) VALUES
-                                                                                      ('NULL',  N'NULL',    0,  0,  0,  0),
-                                                                                      ('HOI_VIEN',  N'Hội viên',    1,  10000000,  0,  5),
-                                                                                      ('BAC',       N'Bạc',        10,  60000000,  5, 10),
-                                                                                      ('VANG',      N'Vàng',       25, 130000000, 20, 25),
-                                                                                      ('KIM_CUONG', N'Kim Cương',  50, 300000000, 45, 50);
+                                                                                      ('NULL',  N'NULL',    0,  0,  0),
+                                                                                      ('HOI_VIEN',  N'Hội viên',    1,  0,  5),
+                                                                                      ('BAC',       N'Bạc',        10,  5, 10),
+                                                                                      ('VANG',      N'Vàng',       25, 20, 25),
+                                                                                      ('KIM_CUONG', N'Kim Cương',  50, 45, 50);
 
 INSERT INTO hang_phong(ma_hang_phong, mo_ta) VALUES
                                                  ('STANDARD',    N'Phòng Tiêu chuẩn (Standard)'),
@@ -1720,16 +1793,16 @@ WHERE ma_phong IN ('C0301','C0302','C3001','C0204','C0103','C1301');
 END;
 -- Luôn đồng bộ quy tắc hạng (kể cả khi database đã có seed từ trước).
 UPDATE dbo.hang_thanh_vien SET ten_hang_thanh_vien=N'Hội viên', so_dem_toi_thieu=1,
-    muc_nap_toi_thieu=10000000, phan_tram_giam_gia_phong=0, phan_tram_giam_gia_dich_vu=5
+    phan_tram_giam_gia_phong=0, phan_tram_giam_gia_dich_vu=5
 WHERE ma_hang_thanh_vien='HOI_VIEN';
 UPDATE dbo.hang_thanh_vien SET ten_hang_thanh_vien=N'Bạc', so_dem_toi_thieu=10,
-    muc_nap_toi_thieu=60000000, phan_tram_giam_gia_phong=5, phan_tram_giam_gia_dich_vu=10
+    phan_tram_giam_gia_phong=5, phan_tram_giam_gia_dich_vu=10
 WHERE ma_hang_thanh_vien='BAC';
 UPDATE dbo.hang_thanh_vien SET ten_hang_thanh_vien=N'Vàng', so_dem_toi_thieu=25,
-    muc_nap_toi_thieu=130000000, phan_tram_giam_gia_phong=20, phan_tram_giam_gia_dich_vu=25
+    phan_tram_giam_gia_phong=20, phan_tram_giam_gia_dich_vu=25
 WHERE ma_hang_thanh_vien='VANG';
 UPDATE dbo.hang_thanh_vien SET ten_hang_thanh_vien=N'Kim Cương', so_dem_toi_thieu=50,
-    muc_nap_toi_thieu=300000000, phan_tram_giam_gia_phong=45, phan_tram_giam_gia_dich_vu=50
+    phan_tram_giam_gia_phong=45, phan_tram_giam_gia_dich_vu=50
 WHERE ma_hang_thanh_vien='KIM_CUONG';
 COMMIT TRANSACTION;
 

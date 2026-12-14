@@ -6,7 +6,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.math.BigDecimal;
 
 @Getter
 @Setter
@@ -28,9 +27,6 @@ public class HangThanhVien {
 
     @Column(name = "so_dem_toi_thieu", nullable = false)
     private Integer soDemToiThieu;
-
-    @Column(name = "muc_nap_toi_thieu", nullable = false, precision = 14, scale = 0)
-    private BigDecimal mucNapToiThieu;
 
     @Column(name = "phan_tram_giam_gia_phong", nullable = false)
     private Short phanTramGiamGiaPhong;

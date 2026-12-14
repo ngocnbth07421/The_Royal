@@ -4,7 +4,6 @@ import controller.NghiepVuException;
 import entity.DatPhong;
 import entity.KhachHang;
 import entity.TheThanhVien;
-import entity.HangThanhVien;
 import entity.NguoiDung;
 import entity.VaiTro;
 import entity.ThanhToan;
@@ -153,32 +152,6 @@ public class KhachHangRepository {
         }
     }
 
-    public TheThanhVien layHoacTaoTheThanhVien(Long idKhachHang) {
-        if (idKhachHang == null) return null;
-        try (Session session = HibernateConfig.getFACTORY().openSession()) {
-            Transaction tx = session.beginTransaction();
-            List<TheThanhVien> existing = session.createQuery("""
-                    select t from TheThanhVien t left join fetch t.hangThanhVien
-                    where t.khachHang.id=:customerId
-                    """, TheThanhVien.class).setParameter("customerId", idKhachHang).setMaxResults(1).list();
-            if (!existing.isEmpty()) {
-                HangThanhVienRepository.capNhatHangTheoNam(session, existing.get(0).getId());
-                tx.commit();
-                return existing.get(0);
-            }
-            TheThanhVien card = new TheThanhVien();
-            card.setKhachHang(session.getReference(KhachHang.class, idKhachHang));
-            card.setMaQr(java.util.UUID.randomUUID().toString().replace("-", "").toUpperCase(java.util.Locale.ROOT));
-            card.setTrangThai(TheThanhVien.HOAT_DONG);
-            card.setSoDu(java.math.BigDecimal.ZERO);
-            card.setKichHoatLuc(java.time.LocalDateTime.now());
-            session.persist(card);
-            HangThanhVienRepository.capNhatHangTheoNam(session, card.getId());
-            tx.commit();
-            return card;
-        }
-    }
-
     public TheThanhVien taoTheThanhVien(Long idKhachHang) {
         if (idKhachHang == null) throw new NghiepVuException("Thiếu ID khách hàng.");
         Transaction tx = null;
@@ -193,7 +166,6 @@ public class KhachHangRepository {
             card.setKhachHang(customer);
             card.setMaQr(java.util.UUID.randomUUID().toString().replace("-", "").toUpperCase(java.util.Locale.ROOT));
             card.setTrangThai(TheThanhVien.HOAT_DONG);
-            card.setSoDu(java.math.BigDecimal.ZERO);
             card.setKichHoatLuc(java.time.LocalDateTime.now());
             session.persist(card);
             tx.commit();
@@ -240,8 +212,8 @@ public class KhachHangRepository {
         }
     }
 
-    /** Hủy thẻ và chi trả số dư tại quầy; chỉ được gọi sau khi quản lý xác nhận. */
-    public java.math.BigDecimal huyTheVaHoanSoDuBangTienMat(Long idKhachHang) {
+    /** Hủy thẻ thành viên; thẻ không còn quản lý số dư. */
+    public void huyThe(Long idKhachHang) {
         Transaction tx = null;
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             tx = session.beginTransaction();
@@ -250,21 +222,9 @@ public class KhachHangRepository {
                     .setMaxResults(1).uniqueResult();
             if (card == null) throw new NghiepVuException("Khách hàng chưa có thẻ thành viên.");
             if (!TheThanhVien.HOAT_DONG.equals(card.getTrangThai())) throw new NghiepVuException("Thẻ này đã được đóng trước đó.");
-            java.math.BigDecimal payout = card.getSoDu() == null ? java.math.BigDecimal.ZERO : card.getSoDu();
-            if (payout.signum() > 0) {
-                ThanhToan transaction = new ThanhToan();
-                transaction.setTheThanhVien(card);
-                transaction.setPhuongThucThanhToan("Tiền mặt");
-                transaction.setTienThanhToan(payout);
-                transaction.setTrangThai("Đã hoàn");
-                transaction.setThoiGianThanhToan(java.time.LocalDateTime.now());
-                session.persist(transaction);
-                card.setSoDu(java.math.BigDecimal.ZERO);
-            }
             card.setTrangThai(TheThanhVien.NGUNG_HOAT_DONG);
             card.setDongTheLuc(java.time.LocalDateTime.now());
             tx.commit();
-            return payout;
         } catch (NghiepVuException e) {
             if (tx != null && tx.isActive()) tx.rollback();
             throw e;
@@ -306,7 +266,6 @@ public class KhachHangRepository {
             if (kh.getThoiGianTao() == null) kh.setThoiGianTao(java.time.LocalDateTime.now());
             session.persist(kh);
             session.flush();
-            taoTheHoiVienMacDinh(session, kh);
             transaction.commit();
         } catch (NghiepVuException e) {
             rollbackSafely(transaction, e);
@@ -352,7 +311,6 @@ public class KhachHangRepository {
             session.persist(account);
             session.persist(customer);
             session.flush();
-            taoTheHoiVienMacDinh(session, customer);
             tx.commit();
         } catch (NghiepVuException e) {
             rollbackSafely(tx, e);
@@ -431,17 +389,6 @@ public class KhachHangRepository {
                 .setParameter("email", email.trim().toLowerCase(java.util.Locale.ROOT))
                 .setMaxResults(2).list();
         return accounts.size() == 1 ? accounts.get(0) : null;
-    }
-
-    /** Mỗi hồ sơ khách mới có sẵn một thẻ chưa xếp hạng, số dư bằng 0. */
-    private void taoTheHoiVienMacDinh(Session session, KhachHang customer) {
-        TheThanhVien card = new TheThanhVien();
-        card.setKhachHang(customer);
-        card.setMaQr(java.util.UUID.randomUUID().toString().replace("-", "").toUpperCase(java.util.Locale.ROOT));
-        card.setTrangThai(TheThanhVien.HOAT_DONG);
-        card.setSoDu(java.math.BigDecimal.ZERO);
-        card.setKichHoatLuc(java.time.LocalDateTime.now());
-        session.persist(card);
     }
 
     private void chuanHoaVaKiemTraKhachMoi(KhachHang kh) {

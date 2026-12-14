@@ -570,6 +570,11 @@
             gap: 8px;
         }
 
+        /* Global heading styles set a dark color, which disappears on this dark header. */
+        .drawer-header .drawer-title {
+            color: #ffffff;
+        }
+
         .drawer-close {
             background: none;
             border: none;
@@ -679,6 +684,160 @@
             background: #557c56;
             border-color: #557c56;
             color: #ffffff;
+        }
+
+        /* Keep the room map and its detail drawer readable in dark mode. */
+        body.dark-mode .filter-card,
+        body.dark-mode .matrix-container {
+            background: var(--surface, #393e46) !important;
+            color: var(--text-main, #eeeeee);
+            border-color: var(--border-color, #6d9886) !important;
+        }
+
+        body.dark-mode .filter-group label,
+        body.dark-mode .matrix-container h2,
+        body.dark-mode .matrix-container h3,
+        body.dark-mode .matrix-legend,
+        body.dark-mode .price-range-values {
+            color: var(--text-main, #eeeeee) !important;
+        }
+
+        body.dark-mode .form-input-sm,
+        body.dark-mode .form-select,
+        body.dark-mode .right-drawer input:not([type="checkbox"]),
+        body.dark-mode .right-drawer select,
+        body.dark-mode .right-drawer textarea {
+            background-color: #222831 !important;
+            color: #eeeeee !important;
+            border-color: #6d9886 !important;
+        }
+
+        body.dark-mode .building-tabs {
+            background: #222831;
+        }
+
+        body.dark-mode .b-tab:not(.active),
+        body.dark-mode .floor-tab-btn:not(.active) {
+            background: #303740;
+            color: #eeeeee;
+            border-color: #56645e;
+        }
+
+        body.dark-mode .b-tab:not(.active):hover,
+        body.dark-mode .floor-tab-btn:not(.active):hover {
+            background: #414b54;
+            color: #ffffff;
+        }
+
+        body.dark-mode .matrix-legend,
+        body.dark-mode .floor-tabs-bar,
+        body.dark-mode .floor-row,
+        body.dark-mode .r-footer {
+            border-color: #4b5651;
+        }
+
+        body.dark-mode .floor-label {
+            background: #303740;
+            color: #eeeeee;
+            border-color: #56645e;
+        }
+
+        body.dark-mode .room-box,
+        body.dark-mode .room-box.st-ready {
+            background: #2d3932;
+            border-color: #53645a;
+            border-left-color: #2e7d32;
+        }
+
+        body.dark-mode .room-box.st-reserved {
+            background: #382e40;
+            border-left-color: #ab47bc;
+        }
+
+        body.dark-mode .room-box.st-occupied {
+            background: #29394b;
+            border-left-color: #42a5f5;
+        }
+
+        body.dark-mode .room-box.st-cleaning {
+            background: #433a2b;
+            border-left-color: #ffb74d;
+        }
+
+        body.dark-mode .room-box.st-maintain {
+            background: #432d32;
+            border-left-color: #ef5350;
+        }
+
+        body.dark-mode .room-box.st-ready:hover { background: #34463a; }
+        body.dark-mode .room-box.st-reserved:hover { background: #473653; }
+        body.dark-mode .room-box.st-occupied:hover { background: #31465d; }
+        body.dark-mode .room-box.st-cleaning:hover { background: #51432d; }
+        body.dark-mode .room-box.st-maintain:hover { background: #52343a; }
+
+        body.dark-mode .r-code,
+        body.dark-mode .r-type {
+            color: #eeeeee;
+        }
+
+        body.dark-mode .r-view { color: #80cbc4; }
+
+        body.dark-mode .right-drawer {
+            background: #222831;
+            color: #eeeeee;
+            border-left: 1px solid #4b5651;
+        }
+
+        body.dark-mode .drawer-body {
+            background: #222831;
+            color: #eeeeee;
+        }
+
+        body.dark-mode .right-drawer .drawer-card,
+        body.dark-mode #bookingFormSection,
+        body.dark-mode #otherStatusSection,
+        body.dark-mode #drawerServiceFormPanel,
+        body.dark-mode .right-drawer .drawer-body > div[style*="background: #fdfbf7"],
+        body.dark-mode .right-drawer .drawer-body > div[style*="background:#fdfbf7"] {
+            background: #303740 !important;
+            color: #eeeeee !important;
+            border-color: #56645e !important;
+        }
+
+        body.dark-mode .drawer-info-row { border-color: #4b5651; }
+        body.dark-mode .drawer-info-label,
+        body.dark-mode .right-drawer label,
+        body.dark-mode .right-drawer .field-hint,
+        body.dark-mode #otherStatusMsg {
+            color: #c1ccc6 !important;
+        }
+
+        body.dark-mode .drawer-info-val,
+        body.dark-mode .right-drawer .drawer-card b,
+        body.dark-mode #drawerServiceFormPanel > div:first-child {
+            color: #eeeeee !important;
+        }
+
+        body.dark-mode .amenity-pill-item {
+            background: #222831;
+            color: #eeeeee;
+            border-color: #56645e;
+        }
+
+        body.dark-mode .right-drawer .policy-banner,
+        body.dark-mode .right-drawer #drawerHoldNotice,
+        body.dark-mode .right-drawer form > div[style*="background: #fafcfb"],
+        body.dark-mode .right-drawer form > div[style*="background:#fafcfb"] {
+            background: #293a34 !important;
+            color: #c1ccc6 !important;
+            border-color: #526a5d !important;
+        }
+
+        body.dark-mode .pagination-container,
+        body.dark-mode .page-link-btn:not(.active) {
+            background: #303740;
+            color: #eeeeee;
+            border-color: #56645e;
         }
     </style>
 </head>

@@ -33,7 +33,7 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
     private boolean allowed(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         Object role = req.getSession(false) == null ? null : req.getSession(false).getAttribute("currentRole");
         String code = role instanceof entity.VaiTro r ? r.getMaVaiTro() : "";
-        if ("ADMIN".equals(code) || "QUAN_LY".equals(code)) return true;
+        if ("ADMIN".equalsIgnoreCase(code) || "QUAN_LY".equalsIgnoreCase(code) || "KE_TOAN".equalsIgnoreCase(code)) return true;
         resp.sendRedirect(req.getContextPath() + "/");
         return false;
     }
