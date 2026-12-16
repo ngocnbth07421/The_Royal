@@ -305,6 +305,8 @@ resp.sendRedirect(req.getContextPath() + "/index.jsp");
                 }
                 khachHangRepository.update(kh);
                 session.setAttribute("currentKhachHang", kh);
+                resp.sendRedirect(req.getContextPath() + "/khach-hang/thong-tin?success=profile_updated");
+                return;
             }
         }
 

@@ -22,12 +22,26 @@ public class RoleAccessFilter implements Filter {
         HttpServletResponse resp = (HttpServletResponse) response;
         String path = req.getServletPath();
         String method = req.getMethod();
+        if (isPublicRoomRoute(path, method)) {
+            String role = roleCode(req);
+            if (role == null || "KHACH_HANG".equals(role)) {
+                String target = req.getContextPath() + "/phong-nghi";
+                if ("/quan-ly-phong/detail".equals(path)) {
+                    String id = req.getParameter("id");
+                    if (id != null && id.matches("[0-9]+")) target += "/chi-tiet?id=" + id;
+                }
+                resp.sendRedirect(target);
+                return;
+            }
+        }
         if (isStatic(path) || "/index.jsp".equals(path) || "/dieu-khoan-dat-phong.jsp".equals(path)
                 || PUBLIC_AUTH.contains(path) || path.startsWith("/vnpay/return")
                 || path.startsWith("/vnpay/ipn") || "/khach-hang".equals(path)
                 || isPublicRoomRoute(path, method)
+                || ("GET".equalsIgnoreCase(method) && ("/phong-nghi".equals(path) || "/phong-nghi/chi-tiet".equals(path)))
                 || ("/dat-phong".equals(path) && "GET".equalsIgnoreCase(method)
-                    && "timPhong".equals(req.getParameter("action")))) {
+                    && ("timPhong".equals(req.getParameter("action"))
+                        || "formDat".equals(req.getParameter("action"))))) {
             chain.doFilter(request, response);
             return;
         }
@@ -80,7 +94,8 @@ public class RoleAccessFilter implements Filter {
 
     private static boolean customerAllowed(String path, String method) {
         return "/dat-phong".equals(path) || "/hoa-don".equals(path)
-                || "/khach-hang".equals(path) || "/sua-thong-tin".equals(path)
+                || "/khach-hang".equals(path) || "/khach-hang/thong-tin".equals(path) && "GET".equalsIgnoreCase(method)
+                || "/sua-thong-tin".equals(path)
                 || "/doi-mat-khau".equals(path) || "/vnpay/create".equals(path)
                 || isPublicRoomRoute(path, method);
     }

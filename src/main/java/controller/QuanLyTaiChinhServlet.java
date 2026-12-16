@@ -247,6 +247,8 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
                 .filter(java.util.Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add));
         req.setAttribute("daTongKetLuong", repository.daTongKetLuongThang(month));
+        req.setAttribute("thangLuongDaKetThuc", month.isBefore(YearMonth.now(HOTEL_ZONE)));
+        req.setAttribute("nhanVienChuaXacNhanLuong", repository.demNhanVienDangHoatDongChuaXacNhanLuong(month));
         req.setAttribute("thangBaoCao", month.toString());
         req.setAttribute("thangHienTai", YearMonth.now(HOTEL_ZONE).toString());
         req.setAttribute("ngayMacDinh", today.toString());

@@ -75,6 +75,10 @@ public class DashboardServlet extends HttpServlet {
             RevenueExcelExporter.export(resp, stats, revenueReport, periodLabel, rangeLabel);
             return;
         }
+        Map<String, Object> distributions = dashboardRepository.loadBookingDistributions();
+        req.setAttribute("bookingCharts", List.of(
+                Map.of("title", "Loại phòng đã đặt", "unit", "lượt đặt phòng", "data", distributions.get("roomDistribution")),
+                Map.of("title", "Dịch vụ đã đặt", "unit", "số lượng dịch vụ", "data", distributions.get("serviceDistribution"))));
         for (Map.Entry<String, Object> entry : stats.entrySet()) {
             req.setAttribute(entry.getKey(), entry.getValue());
         }

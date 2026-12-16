@@ -49,8 +49,8 @@ public class DatPhongServlet extends HttpServlet {
         Long requestedId = RequestUtil.soLong(req, "id");
         Long customerId = customer ? ((entity.KhachHang) existingSession.getAttribute("currentKhachHang")).getId() : null;
         boolean ownBooking = "chiTiet".equals(action) && service.laDonCuaKhachHang(requestedId, customerId);
-        boolean actionAllowed = "timPhong".equals(action)
-                || ("formDat".equals(action) ? (staff || customer) : (staffReadOnly || ownBooking));
+        boolean actionAllowed = "timPhong".equals(action) || "formDat".equals(action)
+                || staffReadOnly || ownBooking;
         if (!actionAllowed) {
             resp.sendRedirect(req.getContextPath() + "/index.jsp?msg=require_login");
             return;
@@ -202,10 +202,16 @@ public class DatPhongServlet extends HttpServlet {
 
     // ================================================================= TRA CỨU PHÒNG
     private void hienTimPhong(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        phongRepository.dongBoTrangThaiPhong();
+        if (!coQuyenNhanVien(req.getSession(false)) && RequestUtil.soLong(req, "idPhong") == null) {
+            String query = req.getQueryString();
+            resp.sendRedirect(req.getContextPath() + "/phong-nghi" + (query == null ? "" : "?" + query));
+            return;
+        }
         req.setAttribute("dsHangPhong", service.layHangPhong());
         req.setAttribute("dsLoaiGiuong", service.layLoaiGiuong());
-        for (String k : new String[]{"nhanPhong", "traPhong", "idHangPhong", "idLoaiGiuong", "soNguoi"})
+        req.setAttribute("dsToaNha", new repository.ToaNhaRepository().getAll());
+        req.setAttribute("dsTang", new repository.TangRepository().getAll());
+        for (String k : new String[]{"nhanPhong", "traPhong", "idHangPhong", "idLoaiGiuong", "soNguoi", "idToaNha", "idTang"})
             req.setAttribute(k, req.getParameter(k));
         Long idPhongChiDinh = RequestUtil.soLong(req, "idPhong");
         req.setAttribute("idPhongChiDinh", idPhongChiDinh);
@@ -236,39 +242,16 @@ public class DatPhongServlet extends HttpServlet {
             }
             req.setAttribute("nhanPhong", req.getParameter("nhanPhong"));
             req.setAttribute("traPhong", req.getParameter("traPhong"));
-            req.getRequestDispatcher(VIEW + "booking-start.jsp").forward(req, resp);
+            req.getRequestDispatcher(coQuyenNhanVien(req.getSession(false))
+                    ? VIEW + "booking-start.jsp" : "/khach-hang/chon-ngay.jsp").forward(req, resp);
             return;
         }
 
-        // Staff create bookings from a room's detail page so its dates are checked
-        // before the booking form opens. Remove the old results-and-checkbox screen.
-        if (coQuyenNhanVien(req.getSession(false))) {
-            resp.sendRedirect(req.getContextPath() + "/so-do-phong");
-            return;
-        }
-
-        // Chưa bấm "Tìm" (chưa có ngày) -> chỉ hiện form
-        if (RequestUtil.chuoi(req, "nhanPhong") != null || RequestUtil.chuoi(req, "traPhong") != null) {
-            try {
-                var dsPhongTrong = service.traCuuPhongTrong(
-                        RequestUtil.ngay(req, "nhanPhong"), RequestUtil.ngay(req, "traPhong"),
-                        RequestUtil.soLong(req, "idHangPhong"), RequestUtil.soLong(req, "idLoaiGiuong"),
-                        RequestUtil.soInt(req, "soNguoi", 1),
-                        req.getSession(false) == null ? null : req.getSession(false).getId());
-                req.setAttribute("dsPhongTrong", dsPhongTrong);
-                req.setAttribute("daTim", true);
-            } catch (NghiepVuException e) {
-                req.setAttribute("loi", e.getMessage());
-            }
-        }
-        var session = req.getSession(false);
-        boolean staff = coQuyenNhanVien(session);
-        req.getRequestDispatcher("/khach-hang/rooms.jsp").forward(req, resp);
+        resp.sendRedirect(req.getContextPath() + "/so-do-phong");
     }
 
     // ================================================================= ĐẶT PHÒNG
     private void hienFormDat(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        phongRepository.dongBoTrangThaiPhong();
         var session = req.getSession(false);
         if (session == null || (session.getAttribute("currentKhachHang") == null
                 && !coQuyenNhanVien(session))) {
@@ -284,11 +267,14 @@ public class DatPhongServlet extends HttpServlet {
                 for (Long roomId : pendingRooms) pending.append("&idPhong=").append(roomId);
                 session.setAttribute("pendingCustomerBooking", pending.toString());
             }
-            resp.sendRedirect(req.getContextPath() + "/index.jsp?msg=require_login");
+            resp.sendRedirect(req.getContextPath() + "/index.jsp?msg=booking_login");
             return;
         }
+        phongRepository.dongBoTrangThaiPhong();
         try {
             List<Long> idPhong = RequestUtil.danhSachLong(req, "idPhong");
+            if (!coQuyenNhanVien(session) && idPhong.size() > 1)
+                throw new NghiepVuException("Mỗi đơn của khách hàng chỉ được chọn một phòng.");
             LocalDate nhan = RequestUtil.ngay(req, "nhanPhong");
             LocalDate tra = RequestUtil.ngay(req, "traPhong");
             if (idPhong.isEmpty() || nhan == null || tra == null || !tra.isAfter(nhan))
@@ -331,7 +317,10 @@ public class DatPhongServlet extends HttpServlet {
             if (!"true".equals(req.getParameter("xacNhanDieuKhoan")))
                 throw new NghiepVuException("Vui lòng đọc và tích chọn đồng ý với điều khoản đặt phòng trước khi gửi đơn.");
             List<PhongYeuCau> phongs = new ArrayList<>();
-            for (Long id : RequestUtil.danhSachLong(req, "idPhong")) {
+            List<Long> selectedRooms = RequestUtil.danhSachLong(req, "idPhong");
+            if (!coQuyenNhanVien(req.getSession(false)) && selectedRooms.size() != 1)
+                throw new NghiepVuException("Mỗi đơn của khách hàng chỉ được chọn một phòng.");
+            for (Long id : selectedRooms) {
                 int nguoiLon = RequestUtil.soInt(req, "soNguoiLon_" + id, 1);
                 int treDuoi6 = RequestUtil.soInt(req, "soTreEmDuoi6_" + id, 0);
                 int treTu6 = RequestUtil.soInt(req, "soTreEmTu6Tuoi_" + id, 0);

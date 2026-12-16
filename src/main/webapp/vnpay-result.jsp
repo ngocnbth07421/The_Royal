@@ -23,7 +23,7 @@
             <div><dt>Trạng thái giao dịch</dt><dd><c:out value="${payment.trangThai}"/></dd></div>
         </dl>
         <div class="heading-actions">
-            <c:choose><c:when test="${not empty payment.datPhong}"><a class="btn btn-primary" href="${ctx}/dat-phong?action=chiTiet&amp;id=${payment.datPhong.id}">Quay lại đơn đặt phòng / tiếp tục check-out</a></c:when><c:otherwise><a class="btn btn-primary" href="${ctx}/khach-hang#the-thanh-vien">Về thẻ thành viên</a></c:otherwise></c:choose>
+            <c:choose><c:when test="${not empty payment.datPhong}"><a class="btn btn-primary" href="${ctx}/dat-phong?action=chiTiet&amp;id=${payment.datPhong.id}">Quay lại đơn đặt phòng / tiếp tục check-out</a></c:when><c:otherwise><a class="btn btn-primary" href="${ctx}/khach-hang/thong-tin#the-thanh-vien">Về thẻ thành viên</a></c:otherwise></c:choose>
         </div>
     </c:if>
     <c:if test="${empty payment}">

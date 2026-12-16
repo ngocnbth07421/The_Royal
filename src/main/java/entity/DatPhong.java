@@ -220,18 +220,28 @@ public class DatPhong {
     }
 
     @Transient
-    public String getNhanPhongHienThi() {
+    public LocalDateTime getThoiGianNhanPhongHienThi() {
         LocalDateTime actual = getThoiGianNhanPhongThucTe();
         String status = getTrangThai();
         boolean occupiedOrClosed = KHACH_DANG_O.equals(status) || DA_TRA_PHONG.equals(status);
-        LocalDateTime value = occupiedOrClosed && actual != null ? actual : thoiGianNhanPhong;
+        return occupiedOrClosed && actual != null ? actual : thoiGianNhanPhong;
+    }
+
+    @Transient
+    public String getNhanPhongHienThi() {
+        LocalDateTime value = getThoiGianNhanPhongHienThi();
         return value == null ? "—" : value.format(ACTUAL_TIME_FORMAT);
     }
 
     @Transient
-    public String getTraPhongHienThi() {
+    public LocalDateTime getThoiGianTraPhongHienThi() {
         LocalDateTime actual = getThoiGianTraPhongThucTe();
-        LocalDateTime value = DA_TRA_PHONG.equals(getTrangThai()) && actual != null ? actual : thoiGianTraPhong;
+        return DA_TRA_PHONG.equals(getTrangThai()) && actual != null ? actual : thoiGianTraPhong;
+    }
+
+    @Transient
+    public String getTraPhongHienThi() {
+        LocalDateTime value = getThoiGianTraPhongHienThi();
         return value == null ? "—" : value.format(ACTUAL_TIME_FORMAT);
     }
 }

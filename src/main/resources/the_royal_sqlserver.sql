@@ -685,10 +685,12 @@ BEGIN
     WHERE dc.parent_object_id=OBJECT_ID(N'dbo.bang_luong') AND c.name=N'so_cong';
 
     SET @payrollDefaultInt = TRY_CONVERT(INT, REPLACE(REPLACE(REPLACE(@payrollDaysDefaultValue,N'(',N''),N')',N''),N' ',N''));
-    IF @payrollDefaultInt = 0
-        UPDATE dbo.bang_luong
-        SET so_cong=28
-        WHERE so_cong=0 AND luong_tong=luong_co_ban+phu_cap-khau_tru;
+    -- Earlier application versions saved attendance as 0 while still storing
+    -- the full-month salary. Repair those legacy rows regardless of the
+    -- current DEFAULT constraint (it may already have been changed to 28).
+    UPDATE dbo.bang_luong
+    SET so_cong=28
+    WHERE so_cong=0 AND luong_tong=luong_co_ban+phu_cap-khau_tru;
 
     IF @payrollDaysDefaultName IS NOT NULL AND ISNULL(@payrollDefaultInt,-1) <> 28
     BEGIN

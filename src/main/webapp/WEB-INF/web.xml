@@ -41,6 +41,26 @@
         <url-pattern>/quan-ly-dich-vu/sddv-update</url-pattern>
         <url-pattern>/quan-ly-dich-vu/sddv-add</url-pattern>
     </servlet-mapping>
+    <error-page>
+        <error-code>400</error-code>
+        <location>/error/500.jsp</location>
+    </error-page>
+    <error-page>
+        <error-code>403</error-code>
+        <location>/error/500.jsp</location>
+    </error-page>
+    <error-page>
+        <error-code>404</error-code>
+        <location>/error/500.jsp</location>
+    </error-page>
+    <error-page>
+        <error-code>405</error-code>
+        <location>/error/500.jsp</location>
+    </error-page>
+    <error-page>
+        <error-code>500</error-code>
+        <location>/error/500.jsp</location>
+    </error-page>
     <welcome-file-list>
         <welcome-file>khach-hang</welcome-file>
     </welcome-file-list>

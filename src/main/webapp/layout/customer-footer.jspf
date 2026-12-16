@@ -1,0 +1,5 @@
+<%@ page pageEncoding="UTF-8" %>
+<footer class="site-footer">
+    <a class="brand" href="${pageContext.request.contextPath}/khach-hang"><img src="${pageContext.request.contextPath}/assets/logo-royal.png" alt=""><span><b>THE ROYAL</b><small>HOTEL &amp; RESORT</small></span></a>
+    <span>© 2026 THE ROYAL HOTEL.</span>
+</footer>

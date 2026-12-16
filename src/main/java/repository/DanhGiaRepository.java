@@ -21,6 +21,43 @@ import java.util.Set;
 public class DanhGiaRepository {
     private static final List<String> CHECKED_OUT_STATUSES = List.of("Đã trả phòng", "DA_TRA_PHONG");
 
+    public static class PublicReview {
+        private final String name;
+        private final String comment;
+        private final Integer score;
+        private final String date;
+
+        public PublicReview(String name, String comment, Integer score, String date) {
+            this.name = name;
+            this.comment = comment;
+            this.score = score;
+            this.date = date;
+        }
+
+        public String getName() { return name; }
+        public String getComment() { return comment; }
+        public Integer getScore() { return score; }
+        public String getDate() { return date; }
+    }
+
+    public List<PublicReview> getHomepageReviews() {
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            return session.createQuery("""
+                            select d from DanhGia d left join fetch d.khachHang
+                            where (d.biAn is null or d.biAn = false)
+                              and d.diemDanhGia between 1 and 5
+                              and d.binhLuan is not null and trim(d.binhLuan) <> ''
+                            order by d.thoiGianDanhGia desc, d.idDanhGia desc
+                            """, DanhGia.class)
+                    .setMaxResults(3).getResultList().stream()
+                    .map(review -> new PublicReview(
+                            Boolean.TRUE.equals(review.getAnDanh()) || review.getKhachHang() == null
+                                    ? "Khách hàng ẩn danh" : review.getKhachHang().getHoTen(),
+                            review.getBinhLuan(), review.getDiemDanhGia(), review.getNgayDanhGiaHienThi()))
+                    .toList();
+        }
+    }
+
     public static class DonTraPhongDanhGia {
         private final Long idDatPhong;
         private final String maDatPhong;

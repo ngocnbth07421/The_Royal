@@ -98,11 +98,11 @@
             </table>
         </div>
         <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <span class="text-muted">Xác nhận tổng kết để ghi khoản chi tổng lương vào sổ thu chi. Sau đó bảng lương tháng sẽ bị khóa.</span>
+            <span class="text-muted"><c:choose><c:when test="${daTongKetLuong}">Bảng lương tháng này đã được tổng kết và khóa.</c:when><c:when test="${not thangLuongDaKetThuc}">Chỉ có thể tổng kết sau khi tháng lương kết thúc.</c:when><c:when test="${nhanVienChuaXacNhanLuong gt 0}">Còn <c:out value="${nhanVienChuaXacNhanLuong}"/> nhân viên đang hoạt động chưa có bảng lương được xác nhận.</c:when><c:otherwise>Xác nhận tổng kết để ghi tổng lương vào sổ thu chi. Sau đó bảng lương tháng sẽ bị khóa.</c:otherwise></c:choose></span>
             <form method="post" action="${pageContext.request.contextPath}/quan-ly-tai-chinh/bang-luong" class="m-0">
                 <input type="hidden" name="action" value="xacNhanTongKetLuong">
                 <input type="hidden" name="thangLuong" value="${thangBaoCao}">
-                <button class="btn btn-success" type="submit" <c:if test="${empty bangLuongDaChiTra or daTongKetLuong}">disabled</c:if>>
+                <button class="btn btn-success" type="submit" <c:if test="${empty bangLuongDaChiTra or daTongKetLuong or not thangLuongDaKetThuc or nhanVienChuaXacNhanLuong gt 0}">disabled</c:if>>
                     <i class="fa-solid fa-file-invoice-dollar me-1"></i><c:choose><c:when test="${daTongKetLuong}">Đã xác nhận tổng kết</c:when><c:otherwise>Xác nhận tổng kết lương</c:otherwise></c:choose>
                 </button>
             </form>

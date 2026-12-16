@@ -12,6 +12,12 @@ import java.math.BigDecimal;
 import java.util.List;
 
 public class LoaiPhongRepository {
+    public List<HangPhong> getHangPhong() {
+        try (Session session = getSession()) {
+            return session.createQuery("from HangPhong order by id", HangPhong.class).getResultList();
+        }
+    }
+
     private Session getSession() {
         return HibernateConfig.getFACTORY().openSession();
     }

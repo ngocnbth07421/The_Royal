@@ -284,7 +284,7 @@ public class PhongServlet extends HttpServlet {
             phong.setMaPhong(maPhong);
             phong.setIdTang(Long.valueOf(idTangStr));
             phong.setIdLoaiPhong(Long.valueOf(idLoaiPhongStr));
-            phong.setHinhAnhPhong(hinhAnhPhong != null && !hinhAnhPhong.trim().isEmpty() ? hinhAnhPhong.trim() : "assets/rooms/default.jpg");
+            phong.setHinhAnhPhong(hinhAnhPhong == null || hinhAnhPhong.isBlank() ? null : hinhAnhPhong.trim());
             phong.setTrangThai(trangThai != null && !trangThai.isEmpty() ? trangThai : "SAN_SANG");
             phong.setGhiChu(ghiChu != null ? ghiChu.trim() : "");
 
@@ -352,8 +352,8 @@ public class PhongServlet extends HttpServlet {
         phong.setMaPhong(maPhong.trim().toUpperCase());
         phong.setIdTang(idTang);
         phong.setIdLoaiPhong(idLoaiPhong);
-        if (hinhAnhPhong != null && !hinhAnhPhong.trim().isEmpty()) {
-            phong.setHinhAnhPhong(hinhAnhPhong.trim());
+        if (hinhAnhPhong != null) {
+            phong.setHinhAnhPhong(hinhAnhPhong.isBlank() ? null : hinhAnhPhong.trim());
         }
         phong.setTrangThai(idLoaiPhong == null ? Phong.BAO_TRI : trangThai);
         phong.setGhiChu(ghiChu != null ? ghiChu.trim() : "");

@@ -66,12 +66,12 @@
                 </div>
                 <div class="col-md-6 col-xl-4">
                     <label class="form-label fw-semibold" for="hinhAnhPhong">Đường dẫn ảnh phòng</label>
-                    <input id="hinhAnhPhong" name="hinhAnhPhong" class="form-control" type="text" value="<c:out value='${empty param.hinhAnhPhong ? "assets/rooms/default.jpg" : param.hinhAnhPhong}'/>" placeholder="Dán URL ảnh hoặc nhập đường dẫn ảnh">
+                    <input id="hinhAnhPhong" name="hinhAnhPhong" class="form-control" type="text" value="<c:out value='${param.hinhAnhPhong}'/>" placeholder="Dán URL ảnh hoặc nhập đường dẫn ảnh">
                     <div class="form-text">Có thể dùng URL bắt đầu bằng https:// hoặc đường dẫn ảnh trong ứng dụng.</div>
                 </div>
                 <div class="col-12">
                     <div class="border rounded-3 p-3 bg-light d-flex align-items-center gap-3 flex-wrap">
-                        <img id="roomImagePreview" src="${pageContext.request.contextPath}/assets/rooms/default.jpg" alt="Xem trước ảnh phòng" style="width:180px;height:120px;object-fit:cover;border-radius:10px;border:1px solid #dce5df;background:#fff">
+                        <img id="roomImagePreview" hidden alt="Xem trước ảnh phòng" style="width:180px;height:120px;object-fit:cover;border-radius:10px;border:1px solid #dce5df;background:#fff">
                         <span id="roomImageStatus" class="text-muted" aria-live="polite">Ảnh xem trước sẽ cập nhật khi nhập đường dẫn.</span>
                     </div>
                 </div>
@@ -125,15 +125,19 @@
 
     function updatePreview() {
         const value = imagePath.value.trim();
-        const src = !value ? context + '/assets/rooms/default.jpg'
-            : /^(https?:|data:|blob:)/i.test(value) ? value
-            : context + '/' + value.replace(/^\/+/, '');
+        if (!value) {
+            image.hidden = true;
+            image.removeAttribute('src');
+            imageStatus.textContent = 'Nhập đường dẫn để xem trước ảnh.';
+            return;
+        }
+        const src = /^https?:/i.test(value) ? value : context + '/' + value.replace(/^\/+/, '');
         imageStatus.textContent = 'Đang tải ảnh xem trước…';
         image.src = src;
     }
     imagePath.addEventListener('input', updatePreview);
-    image.addEventListener('load', () => { imageStatus.textContent = 'Ảnh xem trước đã được tải.'; });
-    image.addEventListener('error', () => { imageStatus.textContent = 'Không tải được ảnh. Kiểm tra lại URL hoặc đường dẫn.'; });
+    image.addEventListener('load', () => { image.hidden = false; imageStatus.textContent = 'Ảnh xem trước đã được tải.'; });
+    image.addEventListener('error', () => { image.hidden = true; imageStatus.textContent = 'Không tải được ảnh. Kiểm tra lại URL hoặc đường dẫn.'; });
     updatePreview();
 })();
 </script>

@@ -48,6 +48,8 @@ public class DatPhongRepository {
                                      String sessionToken) {
         StringBuilder hql = new StringBuilder("""
                 select p from Phong p
+                  join fetch p.tang t
+                  join fetch t.toaNha tn
                   join fetch p.loaiPhong lp
                   join fetch lp.hangPhong hp
                   join fetch lp.loaiGiuong lg

@@ -37,36 +37,36 @@
                 <div class="nav-label">DỊCH VỤ &amp; TÀI CHÍNH</div>
                 <a href="${pageContext.request.contextPath}/quan-ly-dich-vu/view" class="nav-item ${activeMenu == 'quan-ly-dich-vu' or activeMenu == 'dich-vu' ? 'active' : ''}"><i class='bx bx-dish'></i><span>Quản lý dịch vụ</span></a>
                 <a href="${pageContext.request.contextPath}/quan-ly-danh-gia/view" class="nav-item ${activeMenu == 'quan-ly-danh-gia' or activeMenu == 'danh-gia' ? 'active' : ''}"><i class='bx bx-star'></i><span>Đánh giá khách hàng</span></a>
-                <a href="${pageContext.request.contextPath}/tien-nghi" class="nav-item ${param.activeMenu == 'tien-nghi' ? 'active' : ''}"><i class='bx bx-spa'></i><span>Tiện nghi phòng</span></a>
+                <a href="${pageContext.request.contextPath}/tien-nghi" class="nav-item ${param.activeMenu == 'tien-nghi' ? 'active' : ''}"><i class='bx bx-spa'></i><span>Quản lý tiện nghi</span></a>
                 <a href="${pageContext.request.contextPath}/thanh-toan" class="nav-item ${param.activeMenu == 'thanh-toan' ? 'active' : ''}"><i class='bx bx-receipt'></i><span>Hóa đơn &amp; Thanh toán</span></a>
                 <a href="${pageContext.request.contextPath}/quan-ly-tai-chinh" class="nav-item ${activeMenu == 'tai-chinh' ? 'active' : ''}"><i class='bx bx-wallet'></i><span>Quản lý thu chi</span></a>
                 <a href="${pageContext.request.contextPath}/ma-giam-gia" class="nav-item ${param.activeMenu == 'ma-giam-gia' ? 'active' : ''}"><i class='bx bx-purchase-tag-alt'></i><span>Mã giảm giá</span></a>
             </c:when>
             <c:when test="${roleCode == 'LE_TAN'}">
-                <div class="side-label">LỄ TÂN</div>
-                <a href="${pageContext.request.contextPath}/trang-chu" class="nav-item"><i class='bx bx-grid-alt'></i><span>Tổng quan</span></a>
+                <div class="side-label">MENU CHÍNH</div>
+                <a href="${pageContext.request.contextPath}/trang-chu" class="nav-item ${activeMenu == 'dashboard' ? 'active' : ''}"><i class='bx bx-grid-alt'></i><span>Tổng quan Dashboard</span></a>
                 <a href="${pageContext.request.contextPath}/quan-ly-khach-hang/view" class="nav-item"><i class='bx bx-user-pin'></i><span>Quản lý khách hàng</span></a>
-                <a href="${pageContext.request.contextPath}/thanh-toan" class="nav-item"><i class='bx bx-receipt'></i><span>Quản lý thanh toán</span></a>
+                <a href="${pageContext.request.contextPath}/thanh-toan" class="nav-item"><i class='bx bx-receipt'></i><span>Hóa đơn &amp; Thanh toán</span></a>
                 <a href="${pageContext.request.contextPath}/dat-phong" class="nav-item"><i class='bx bx-calendar-check'></i><span>Đặt phòng và lưu trú</span></a>
                 <a href="${pageContext.request.contextPath}/so-do-phong" class="nav-item"><i class='bx bx-map-alt'></i><span>Sơ đồ đặt phòng</span></a>
                 <a href="${pageContext.request.contextPath}/quan-ly-phong/view" class="nav-item"><i class='bx bx-hotel'></i><span>Danh sách phòng</span></a>
-                <a href="${pageContext.request.contextPath}/thanh-toan" class="nav-item"><i class='bx bx-receipt'></i><span>Hóa đơn</span></a>
                 <a href="${pageContext.request.contextPath}/ma-giam-gia" class="nav-item"><i class='bx bx-purchase-tag-alt'></i><span>Mã giảm giá</span></a>
                 <a href="${pageContext.request.contextPath}/quan-ly-dich-vu/view" class="nav-item"><i class='bx bx-dish'></i><span>Quản lý dịch vụ</span></a>
                 <a href="${pageContext.request.contextPath}/quan-ly-danh-gia/view" class="nav-item"><i class='bx bx-star'></i><span>Đánh giá khách hàng</span></a>
             </c:when>
-            <c:when test="${roleCode == 'BUONG_PHONG'}">
-                <div class="side-label">BUỒNG PHÒNG</div>
-                <a href="${pageContext.request.contextPath}/trang-chu" class="nav-item"><i class='bx bx-grid-alt'></i><span>Tổng quan</span></a>
+            <c:when test="${roleCode == 'BUONG_PHONG'}"
+                <<div class="side-label">MENU CHÍNH</div>
+                <a href="${pageContext.request.contextPath}/trang-chu" class="nav-item ${activeMenu == 'dashboard' ? 'active' : ''}"><i class='bx bx-grid-alt'></i><span>Tổng quan Dashboard</span></a>
+                <a href="${pageContext.request.contextPath}/so-do-phong" class="nav-item ${activeMenu == 'so-do' ? 'active' : ''}"><i class='bx bx-map-alt'></i><span>Sơ đồ đặt phòng</span></a>
+                <a href="${pageContext.request.contextPath}/dat-phong" class="nav-item"><i class='bx bx-calendar-check'></i><span>Đặt phòng và lưu trú</span></a>
                 <a href="${pageContext.request.contextPath}/quan-ly-phong/view" class="nav-item"><i class='bx bx-hotel'></i><span>Danh sách phòng</span></a>
                 <a href="${pageContext.request.contextPath}/quan-ly-nhiem-vu-don-phong/view" class="nav-item"><i class='bx bx-brush'></i><span>Quản lý dọn phòng</span></a>
                 <a href="${pageContext.request.contextPath}/tien-nghi" class="nav-item"><i class='bx bx-spa'></i><span>Quản lý tiện nghi</span></a>
                 <a href="${pageContext.request.contextPath}/quan-ly-dich-vu/view" class="nav-item"><i class='bx bx-dish'></i><span>Quản lý dịch vụ</span></a>
-                <a href="${pageContext.request.contextPath}/dat-phong" class="nav-item"><i class='bx bx-calendar-check'></i><span>Đặt phòng và lưu trú</span></a>
             </c:when>
             <c:when test="${roleCode == 'KE_TOAN'}">
-                <div class="side-label">KẾ TOÁN</div>
-                <a href="${pageContext.request.contextPath}/trang-chu" class="nav-item"><i class='bx bx-grid-alt'></i><span>Tổng quan</span></a>
+                <div class="side-label">MENU CHÍNH</div>
+                <a href="${pageContext.request.contextPath}/trang-chu" class="nav-item ${activeMenu == 'dashboard' ? 'active' : ''}"><i class='bx bx-grid-alt'></i><span>Tổng quan Dashboard</span></a>
                 <a href="${pageContext.request.contextPath}/quan-ly-khach-hang/view" class="nav-item"><i class='bx bx-user-pin'></i><span>Quản lý khách hàng</span></a>
                 <a href="${pageContext.request.contextPath}/dat-phong" class="nav-item"><i class='bx bx-calendar-check'></i><span>Đặt phòng &amp; Tra cứu</span></a>
                 <a href="${pageContext.request.contextPath}/thanh-toan" class="nav-item"><i class='bx bx-receipt'></i><span>Hóa đơn &amp; Thanh toán</span></a>
@@ -77,10 +77,10 @@
                 <div class="side-label">KHÁCH HÀNG</div>
                 <a href="${pageContext.request.contextPath}/khach-hang#tim-phong" class="nav-item"><i class='bx bx-search'></i><span>Đặt phòng / Tra cứu phòng</span></a>
                 <a href="${pageContext.request.contextPath}/quan-ly-phong/view" class="nav-item"><i class='bx bx-hotel'></i><span>Danh sách phòng</span></a>
-                <a href="${pageContext.request.contextPath}/khach-hang#don-cua-toi" class="nav-item"><i class='bx bx-calendar-check'></i><span>Đặt phòng và lưu trú</span></a>
-                <a href="${pageContext.request.contextPath}/khach-hang#the-thanh-vien" class="nav-item"><i class='bx bx-id-card'></i><span>Thẻ thành viên</span></a>
+                <a href="${pageContext.request.contextPath}/khach-hang/thong-tin#don-cua-toi" class="nav-item"><i class='bx bx-calendar-check'></i><span>Đặt phòng và lưu trú</span></a>
+                <a href="${pageContext.request.contextPath}/khach-hang/thong-tin#the-thanh-vien" class="nav-item"><i class='bx bx-id-card'></i><span>Thẻ thành viên</span></a>
                 <a href="${pageContext.request.contextPath}/sua-thong-tin" class="nav-item"><i class='bx bx-user'></i><span>Quản lý tài khoản</span></a>
-                <a href="${pageContext.request.contextPath}/khach-hang#trai-nghiem" class="nav-item"><i class='bx bx-dish'></i><span>Dịch vụ khách sạn</span></a>
+                <a href="${pageContext.request.contextPath}/khach-hang#dich-vu" class="nav-item"><i class='bx bx-dish'></i><span>Dịch vụ khách sạn</span></a>
                 <a href="${pageContext.request.contextPath}/dieu-khoan-dat-phong.jsp" class="nav-item"><i class='bx bx-file'></i><span>Chính sách khách sạn</span></a>
                 <a href="${pageContext.request.contextPath}/logout" class="nav-item"><i class='bx bx-log-out'></i><span>Đăng xuất</span></a>
             </c:when>
@@ -89,7 +89,7 @@
                 <a href="${pageContext.request.contextPath}/khach-hang" class="nav-item"><i class='bx bx-home'></i><span>Trang chủ</span></a>
                 <a href="${pageContext.request.contextPath}/quan-ly-phong/view" class="nav-item"><i class='bx bx-hotel'></i><span>Danh sách phòng</span></a>
                 <a href="${pageContext.request.contextPath}/dat-phong?action=timPhong" class="nav-item"><i class='bx bx-search'></i><span>Tra cứu phòng</span></a>
-                <a href="${pageContext.request.contextPath}/khach-hang#trai-nghiem" class="nav-item"><i class='bx bx-dish'></i><span>Dịch vụ</span></a>
+                <a href="${pageContext.request.contextPath}/khach-hang#dich-vu" class="nav-item"><i class='bx bx-dish'></i><span>Dịch vụ</span></a>
                 <a href="${pageContext.request.contextPath}/dieu-khoan-dat-phong.jsp" class="nav-item"><i class='bx bx-file'></i><span>Chính sách khách sạn</span></a>
                 <a href="${pageContext.request.contextPath}/login" class="nav-item"><i class='bx bx-log-in'></i><span>Đăng nhập / Đăng ký</span></a>
             </c:otherwise>

@@ -8,8 +8,6 @@ import util.HibernateConfig;
 
 import java.util.List;
 import java.math.BigDecimal;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.UUID;
 
 public class DichVuRepository {
@@ -54,19 +52,6 @@ public class DichVuRepository {
     public DichVu getOne(Long id) {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             return session.find(DichVu.class, id);
-        }
-    }
-
-    public Map<Long, Long> getUsageCounts() {
-        try (Session session = HibernateConfig.getFACTORY().openSession()) {
-            Map<Long, Long> counts = new LinkedHashMap<>();
-            for (Object[] row : session.createQuery("""
-                    select s.dichVu.id_dich_vu, count(s.id_su_dung_dich_vu)
-                    from SuDungDichVu s group by s.dichVu.id_dich_vu
-                    """, Object[].class).getResultList()) {
-                counts.put(((Number) row[0]).longValue(), ((Number) row[1]).longValue());
-            }
-            return counts;
         }
     }
 

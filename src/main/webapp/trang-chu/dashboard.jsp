@@ -27,6 +27,16 @@
     .dashboard-stat-detail b { color: var(--text-main); font-variant-numeric: tabular-nums; }
     .dashboard-stat-note { margin: 12px 0 0; font-size: 11px; line-height: 1.45; color: var(--text-muted); }
     .dashboard-revenue-chart { grid-column: 1 / -1; }
+    .dashboard-booking-charts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .dashboard-pie-layout { display: flex; align-items: center; gap: 22px; }
+    .dashboard-pie { width: 150px; aspect-ratio: 1; flex: 0 0 150px; border-radius: 50%; display: grid; place-items: center; }
+    .dashboard-pie-center { width: 57%; aspect-ratio: 1; border-radius: 50%; background: var(--surface); display: grid; place-content: center; text-align: center; color: var(--text-main); font-weight: 700; }
+    .dashboard-pie-legend { flex: 1; min-width: 0; display: grid; gap: 8px; max-height: 245px; overflow-y: auto; }
+    .dashboard-pie-row { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 8px; align-items: center; color: var(--text-muted); font-size: 12px; }
+    .dashboard-pie-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dashboard-pie-row b { color: var(--text-main); font-variant-numeric: tabular-nums; }
+    @media (max-width: 900px) { .dashboard-booking-charts { grid-template-columns: 1fr; } }
+    @media (max-width: 480px) { .dashboard-pie-layout { flex-direction: column; align-items: stretch; } .dashboard-pie { flex-basis: auto; align-self: center; } }
     .dashboard-revenue-chart .dashboard-stat-head { justify-content: space-between; }
     .dashboard-revenue-total { margin: 0 0 2px; font-size: 27px; line-height: 1.2; font-weight: 700; color: var(--color-dark); font-variant-numeric: tabular-nums; }
     .revenue-filter-form { display: flex; flex-wrap: nowrap; align-items: end; gap: 10px; margin: 8px 0 12px; }
@@ -155,6 +165,36 @@
             <div class="dashboard-stat-caption">Dịch vụ có trong danh mục</div>
             <div class="dashboard-stat-details"><div class="dashboard-stat-detail"><span>Lượt sử dụng dịch vụ</span><b><fmt:formatNumber value="${serviceUses}" groupingUsed="true"/></b></div></div>
         </article>
+        <div class="dashboard-booking-charts">
+            <c:forEach var="chart" items="${bookingCharts}">
+                <article class="dashboard-stat">
+                    <div class="dashboard-stat-head">
+                        <span class="dashboard-stat-icon"><i class="bx bx-pie-chart-alt-2"></i></span>
+                        <div><h2 class="dashboard-stat-title"><c:out value="${chart.title}"/></h2>
+                            <div class="dashboard-stat-caption">Toàn bộ thời gian · <c:out value="${chart.unit}"/></div></div>
+                    </div>
+                    <c:choose>
+                        <c:when test="${empty chart.data.items}"><p class="dashboard-stat-caption">Chưa có dữ liệu để thống kê.</p></c:when>
+                        <c:otherwise>
+                            <div class="dashboard-pie-layout">
+                                <div class="dashboard-pie" style="background: <c:out value='${chart.data.background}'/>" role="img" aria-label="<c:out value='${chart.title}'/>">
+                                    <div class="dashboard-pie-center"><fmt:formatNumber value="${chart.data.total}" maxFractionDigits="2"/></div>
+                                </div>
+                                <div class="dashboard-pie-legend">
+                                    <c:forEach var="item" items="${chart.data.items}">
+                                        <div class="dashboard-pie-row">
+                                            <span class="dashboard-pie-dot" style="background: <c:out value='${item.color}'/>"></span>
+                                            <span><c:out value="${item.label}"/></span>
+                                            <b><fmt:formatNumber value="${item.value}" maxFractionDigits="2"/> · <fmt:formatNumber value="${item.percent}" maxFractionDigits="1"/>%</b>
+                                        </div>
+                                    </c:forEach>
+                                </div>
+                            </div>
+                        </c:otherwise>
+                    </c:choose>
+                </article>
+            </c:forEach>
+        </div>
     </div>
 </div>
 

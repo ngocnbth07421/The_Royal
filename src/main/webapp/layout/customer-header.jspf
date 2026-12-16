@@ -1,0 +1,19 @@
+<%@ page pageEncoding="UTF-8" %>
+<header class="site-header">
+    <a class="brand" href="${pageContext.request.contextPath}/khach-hang"><img src="${pageContext.request.contextPath}/assets/logo-royal.png" alt=""><span><b>THE ROYAL</b><small>HOTEL &amp; RESORT</small></span></a>
+    <nav aria-label="Điều hướng khách sạn">
+        <a href="${pageContext.request.contextPath}/phong-nghi">Danh sách phòng</a>
+    </nav>
+    <div class="header-actions">
+        <c:choose>
+            <c:when test="${not empty sessionScope.currentKhachHang and sessionScope.currentRole.maVaiTro eq 'KHACH_HANG'}">
+                <a class="btn btn-outline" href="${pageContext.request.contextPath}/khach-hang/thong-tin">Thông tin của tôi</a>
+                <a class="btn btn-outline" href="${pageContext.request.contextPath}/logout">Đăng xuất</a>
+            </c:when>
+            <c:otherwise>
+                <a class="btn btn-outline" href="${pageContext.request.contextPath}/index.jsp">Đăng nhập</a>
+                <a class="btn btn-gold" href="${pageContext.request.contextPath}/index.jsp?modal=register">Tạo tài khoản</a>
+            </c:otherwise>
+        </c:choose>
+    </div>
+</header>

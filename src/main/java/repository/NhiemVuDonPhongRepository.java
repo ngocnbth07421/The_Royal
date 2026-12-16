@@ -45,25 +45,6 @@ public class NhiemVuDonPhongRepository {
         if (employee != null) task.setNhanVien(employee);
     }
 
-    /** Assigns existing open tasks with no assignee, balancing active workload. */
-    public void phanCongNhiemVuChuaPhanCong() {
-        try (Session session = getSession()) {
-            Transaction tx = session.beginTransaction();
-            List<NhiemVuDonPhong> unassigned = session.createQuery("""
-                    select task from NhiemVuDonPhong task
-                    where task.nhanVien is null
-                      and task.trangThai in ('CHO_XU_LY','DANG_LAM','DANG_THUC_HIEN','Chờ xử lý','Đang làm')
-                    order by task.idNhiemVu asc
-                    """, NhiemVuDonPhong.class)
-                    .setLockMode(LockModeType.PESSIMISTIC_WRITE).getResultList();
-            for (NhiemVuDonPhong task : unassigned) {
-                phanCongBuongPhong(session, task);
-                if (task.getNhanVien() != null) session.flush();
-            }
-            tx.commit();
-        }
-    }
-
     public List<NhiemVuDonPhong> getAll() {
         try (Session session = getSession()) {
             return session.createQuery("""
@@ -90,7 +71,7 @@ public class NhiemVuDonPhongRepository {
                     join fetch ct.datPhong
                     left join fetch nv.nhanVien
                     left join fetch nv.suDungDichVu sd left join fetch sd.dichVu
-                    where nv.nhanVien.idNhanVien = :employeeId or nv.nhanVien is null
+                    where nv.nhanVien.idNhanVien = :employeeId
                     order by nv.idNhiemVu asc
                     """, NhiemVuDonPhong.class).setParameter("employeeId", employeeId).list();
         }
@@ -212,10 +193,9 @@ public class NhiemVuDonPhongRepository {
                     """, NhiemVuDonPhong.class).setParameter("id", taskId)
                     .setLockMode(LockModeType.PESSIMISTIC_WRITE).uniqueResult();
             if (task == null) throw new IllegalArgumentException("Không tìm thấy nhiệm vụ.");
-            if (!managerOverride && task.getIdNhanVien() != null && !task.getIdNhanVien().equals(employeeId))
+            if (!managerOverride && (employeeId == null || task.getIdNhanVien() == null
+                    || !task.getIdNhanVien().equals(employeeId)))
                 throw new IllegalArgumentException("Nhiệm vụ này đã được giao cho nhân viên khác.");
-            if (!managerOverride && task.getIdNhanVien() == null)
-                task.setNhanVien(session.getReference(NhanVien.class, employeeId));
             if ("HOAN_THANH".equals(task.getTrangThai()))
                 throw new IllegalArgumentException("Nhiệm vụ này đã hoàn thành.");
             task.setTrangThai(status);

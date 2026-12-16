@@ -13,6 +13,57 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class PhongRepository {
+    public record PublicRoomPage(List<Phong> rooms, long total, int page, int totalPages) {}
+
+    public PublicRoomPage searchPublicRooms(String keyword, Long buildingId, Long floorId, Long gradeId,
+                                           Long bedId, Long roomTypeId, Integer guests, String sort,
+                                           int requestedPage, int pageSize) {
+        try (Session session = getSession()) {
+            String joins = " FROM Phong p LEFT JOIN p.tang t LEFT JOIN t.toaNha tn "
+                    + "LEFT JOIN p.loaiPhong lp LEFT JOIN lp.hangPhong hp LEFT JOIN lp.loaiGiuong lg ";
+            StringBuilder filters = new StringBuilder(" WHERE 1 = 1 ");
+            Map<String, Object> parameters = new HashMap<>();
+            if (keyword != null && !keyword.isBlank()) {
+                filters.append(" AND (LOWER(p.maPhong) LIKE :keyword OR LOWER(lp.ten) LIKE :keyword ")
+                        .append("OR LOWER(hp.maHangPhong) LIKE :keyword OR LOWER(tn.ten) LIKE :keyword) ");
+                parameters.put("keyword", "%" + keyword.toLowerCase(java.util.Locale.ROOT) + "%");
+            }
+            if (buildingId != null) { filters.append(" AND tn.idToaNha = :building "); parameters.put("building", buildingId); }
+            if (floorId != null) { filters.append(" AND t.idTang = :floor "); parameters.put("floor", floorId); }
+            if (gradeId != null) { filters.append(" AND hp.id = :grade "); parameters.put("grade", gradeId); }
+            if (bedId != null) { filters.append(" AND lg.id = :bed "); parameters.put("bed", bedId); }
+            if (roomTypeId != null) { filters.append(" AND lp.id = :roomType "); parameters.put("roomType", roomTypeId); }
+            if (guests != null) {
+                filters.append("""
+                     AND (CASE
+                       WHEN upper(trim(lg.maLoaiGiuong)) = 'SINGLE' THEN 1
+                       WHEN upper(trim(lg.maLoaiGiuong)) IN ('TWIN','DOUBLE') THEN 2
+                       WHEN upper(trim(lg.maLoaiGiuong)) IN ('TRIPLE','TRIPLE_MIX') THEN 3
+                       WHEN upper(trim(lg.maLoaiGiuong)) IN ('QUAD_DOUBLE','QUAD_MIX','FAMILY') THEN 4
+                       WHEN lg.sucChua < 1 THEN 1 WHEN lg.sucChua > 4 THEN 4
+                       ELSE coalesce(lg.sucChua, 1) END) >= :guests
+                    """);
+                parameters.put("guests", guests);
+            }
+            var count = session.createQuery("SELECT COUNT(p.id)" + joins + filters, Long.class);
+            parameters.forEach(count::setParameter);
+            long total = count.getSingleResult();
+            int totalPages = (int) Math.max(1, (total + pageSize - 1) / pageSize);
+            int page = Math.max(1, Math.min(requestedPage, totalPages));
+            String fetch = "SELECT p FROM Phong p LEFT JOIN FETCH p.tang t LEFT JOIN FETCH t.toaNha tn "
+                    + "LEFT JOIN FETCH p.loaiPhong lp LEFT JOIN FETCH lp.hangPhong hp LEFT JOIN FETCH lp.loaiGiuong lg ";
+            String order = switch (sort == null ? "" : sort) {
+                case "price-asc" -> " ORDER BY CASE WHEN lp.giaMoiDem IS NULL THEN 1 ELSE 0 END, lp.giaMoiDem ASC, p.id";
+                case "price-desc" -> " ORDER BY CASE WHEN lp.giaMoiDem IS NULL THEN 1 ELSE 0 END, lp.giaMoiDem DESC, p.id";
+                default -> " ORDER BY tn.idToaNha, t.soTang, p.maPhong, p.id";
+            };
+            var query = session.createQuery(fetch + filters + order, Phong.class);
+            parameters.forEach(query::setParameter);
+            return new PublicRoomPage(query.setFirstResult((page - 1) * pageSize).setMaxResults(pageSize).getResultList(),
+                    total, page, totalPages);
+        }
+    }
+
     private Session getSession() {
         return HibernateConfig.getFACTORY().openSession();
     }
@@ -81,7 +132,9 @@ public class PhongRepository {
                             SELECT p FROM Phong p
                               LEFT JOIN FETCH p.tang t
                               LEFT JOIN FETCH t.toaNha
-                              LEFT JOIN FETCH p.loaiPhong
+                              LEFT JOIN FETCH p.loaiPhong lp
+                              LEFT JOIN FETCH lp.hangPhong
+                              LEFT JOIN FETCH lp.loaiGiuong
                             ORDER BY p.id DESC
                             """, Phong.class)
                     .getResultList();
@@ -93,7 +146,7 @@ public class PhongRepository {
             List<Phong> rows = session.createQuery("""
                     SELECT p FROM Phong p
                       LEFT JOIN FETCH p.tang t LEFT JOIN FETCH t.toaNha
-                      LEFT JOIN FETCH p.loaiPhong lp LEFT JOIN FETCH lp.loaiGiuong
+                      LEFT JOIN FETCH p.loaiPhong lp LEFT JOIN FETCH lp.loaiGiuong LEFT JOIN FETCH lp.hangPhong
                     WHERE p.id = :id
                     """, Phong.class).setParameter("id", id).getResultList();
             return rows.isEmpty() ? null : rows.get(0);

@@ -17,14 +17,6 @@ public class TangRepository {
         }
     }
 
-    public List<Tang> getByToaNha(Long idToaNha) {
-        try (Session session = getSession()) {
-            return session.createQuery("SELECT t FROM Tang t JOIN FETCH t.toaNha WHERE t.idToaNha = :idToaNha ORDER BY t.soTang ASC", Tang.class)
-                    .setParameter("idToaNha", idToaNha)
-                    .list();
-        }
-    }
-
     public Tang getOne(Long id) {
         try (Session session = getSession()) {
             return session.find(Tang.class, id);

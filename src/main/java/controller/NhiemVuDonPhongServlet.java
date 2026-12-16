@@ -65,7 +65,6 @@ public class NhiemVuDonPhongServlet extends HttpServlet {
             } else if (path.endsWith("/update") || path.endsWith("/view-update")) {
                 showTask(req, resp, "view-update.jsp");
             } else {
-                repository.phanCongNhiemVuChuaPhanCong();
                 List<NhiemVuDonPhong> tasks = isHousekeeping(req)
                         ? repository.getForEmployee(currentEmployee(req).getIdNhanVien()) : repository.getAll();
                 String q = trim(req.getParameter("q"));
@@ -244,8 +243,8 @@ public class NhiemVuDonPhongServlet extends HttpServlet {
     private void showTask(HttpServletRequest req, HttpServletResponse resp, String page) throws ServletException, IOException {
         Long id = parseId(req.getParameter("id"));
         NhiemVuDonPhong task = id == null ? null : repository.getOne(id);
-        if (task != null && isHousekeeping(req) && task.getIdNhanVien() != null
-                && !task.getIdNhanVien().equals(currentEmployee(req).getIdNhanVien())) task = null;
+        if (task != null && isHousekeeping(req)
+                && !java.util.Objects.equals(task.getIdNhanVien(), currentEmployee(req).getIdNhanVien())) task = null;
         if (task == null) {
             resp.sendRedirect(req.getContextPath() + BASE + "/view?error=not_found");
             return;

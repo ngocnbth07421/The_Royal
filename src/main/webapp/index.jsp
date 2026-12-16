@@ -230,6 +230,9 @@
         <c:if test="${param.error == 'register_failed'}">
             <div class="alert-box alert-error"><i class='bx bx-error'></i> Không thể tạo tài khoản. Vui lòng kiểm tra lại thông tin.</div>
         </c:if>
+        <c:if test="${param.msg == 'booking_login'}">
+            <div class="alert-box alert-error"><i class='bx bx-log-in-circle'></i> Vui lòng đăng nhập để tiếp tục đặt phòng.</div>
+        </c:if>
         <c:if test="${param.msg == 'require_login'}">
             <div class="alert-box alert-error"><i class='bx bx-log-in-circle'></i> Vui lòng đăng nhập để truy cập hệ thống!</div>
         </c:if>

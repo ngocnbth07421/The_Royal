@@ -31,21 +31,6 @@ public class SuDungDichVuRepository {
     );
     private static final List<String> ACTIVE_CARD_STATUSES = List.of("Hoạt động", "HOAT_DONG");
 
-    public List<DatPhongChiTiet> getBookingRoomOptions() {
-        try (Session session = HibernateConfig.getFACTORY().openSession()) {
-            return session.createQuery("""
-                    SELECT DISTINCT ct FROM DatPhongChiTiet ct
-                      JOIN FETCH ct.datPhong dp
-                      JOIN FETCH dp.khachHang kh
-                      JOIN FETCH ct.phong p
-                    WHERE trim(ct.trangThai) IN :inStayStatuses
-                    ORDER BY dp.id DESC, p.maPhong
-                    """, DatPhongChiTiet.class)
-                    .setParameter("inStayStatuses", IN_STAY_STATUSES)
-                    .getResultList();
-        }
-    }
-
     public List<DatPhong> getBookingOptions() {
         // Bind status lists as parameters so SQL Server compares NVARCHAR values accurately.
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
@@ -62,18 +47,6 @@ public class SuDungDichVuRepository {
                     """, DatPhong.class)
                     .setParameter("inStayStatuses", IN_STAY_STATUSES)
                     .getResultList();
-        }
-    }
-
-    public DatPhongChiTiet getBookingRoom(Long id) {
-        try (Session session = HibernateConfig.getFACTORY().openSession()) {
-            return session.createQuery("""
-                    SELECT ct FROM DatPhongChiTiet ct
-                      JOIN FETCH ct.datPhong dp
-                      JOIN FETCH ct.phong
-                    WHERE ct.id = :id
-                    """, DatPhongChiTiet.class)
-                    .setParameter("id", id).uniqueResult();
         }
     }
 
@@ -158,21 +131,6 @@ public class SuDungDichVuRepository {
         if (toDate != null) query.setParameter("toDateExclusive", toDate.plusDays(1).atStartOfDay());
     }
 
-    public List<SuDungDichVu> getRoomServiceHistory(Long idPhong) {
-        try (Session session = HibernateConfig.getFACTORY().openSession()) {
-            return session.createQuery("""
-                    SELECT DISTINCT s FROM SuDungDichVu s
-                      JOIN FETCH s.dichVu
-                      JOIN FETCH s.datPhong dp
-                      JOIN FETCH dp.chiTiet ct
-                    WHERE ct.phong.id = :roomId
-                    ORDER BY s.thoi_gian_su_dung DESC
-                    """, SuDungDichVu.class)
-                    .setParameter("roomId", idPhong)
-                    .getResultList();
-        }
-    }
-
     public List<SuDungDichVu> getBookingServiceHistory(Long idDatPhong) {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             return session.createQuery("""
@@ -183,21 +141,6 @@ public class SuDungDichVuRepository {
                     ORDER BY s.thoi_gian_su_dung DESC
                     """, SuDungDichVu.class)
                     .setParameter("bookingId", idDatPhong)
-                    .getResultList();
-        }
-    }
-
-    public List<SuDungDichVu> getServiceHistory(Long serviceId) {
-        try (Session session = HibernateConfig.getFACTORY().openSession()) {
-            return session.createQuery("""
-                    SELECT s FROM SuDungDichVu s
-                      JOIN FETCH s.dichVu
-                      JOIN FETCH s.datPhong dp
-                      JOIN FETCH dp.khachHang
-                    WHERE s.dichVu.id_dich_vu = :serviceId
-                    ORDER BY s.thoi_gian_su_dung DESC, s.id_su_dung_dich_vu DESC
-                    """, SuDungDichVu.class)
-                    .setParameter("serviceId", serviceId)
                     .getResultList();
         }
     }

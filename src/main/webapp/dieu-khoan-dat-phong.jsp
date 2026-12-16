@@ -1,4 +1,5 @@
 <%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <% request.setCharacterEncoding("UTF-8"); %>
 <!doctype html>
 <html lang="vi">
@@ -6,15 +7,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Quy định và điều khoản đặt phòng | The Royal Hotel</title>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/customer-site.css?v=20261215-2">
     <style>
         * { box-sizing:border-box; }
         body { margin:0; background:#f1f2f0; color:#26352e; font:16px/1.7 "Segoe UI",Tahoma,Arial,sans-serif; }
-        .site-header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px max(24px,calc((100vw - 1120px)/2)); background:#fff; border-bottom:1px solid #dce4de; }
-        .brand { display:inline-flex; align-items:center; gap:12px; color:#173a2f; text-decoration:none; }
-        .brand img { width:48px; height:48px; object-fit:contain; }
-        .brand b,.brand small { display:block; }
-        .brand b { font-size:19px; letter-spacing:.12em; line-height:1.2; }
-        .brand small { margin-top:3px; color:#718077; font-size:10px; letter-spacing:.2em; }
         .terms-page { width:min(100% - 32px,900px); margin:36px auto; }
         .terms-card { overflow:hidden; border:1px solid #dce4de; border-radius:18px; background:#fff; box-shadow:0 12px 36px #20352812; }
         .terms-header { padding:28px 34px 22px; border-bottom:1px solid #e4e9e5; background:#f8faf8; }
@@ -33,12 +29,7 @@
 </head>
 <body>
 <% String ctx = request.getContextPath(); %>
-<header class="site-header">
-    <a class="brand" href="<%= ctx %>/khach-hang">
-        <img src="<%= ctx %>/assets/logo-royal.png" alt="Logo The Royal Hotel">
-        <span><b>THE ROYAL</b><small>HOTEL &amp; RESORT</small></span>
-    </a>
-</header>
+<%@ include file="/layout/customer-header.jspf" %>
 <main class="terms-page">
     <article class="terms-card">
         <header class="terms-header">
@@ -60,6 +51,7 @@
         </div>
     </article>
 </main>
+<%@ include file="/layout/customer-footer.jspf" %>
 <script>
     (function () {
         const backLink = document.getElementById('back-to-booking');

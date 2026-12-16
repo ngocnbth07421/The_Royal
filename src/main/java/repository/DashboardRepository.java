@@ -17,6 +17,8 @@ import java.util.Locale;
 
 /** Read-only aggregates for the administrator dashboard. */
 public class DashboardRepository {
+    private static final List<String> PAID_STATUSES = List.of("Thành công", "THANH_CONG");
+
     public Map<String, Object> loadRevenueReport(String period, int year, int month) {
         return loadRevenueReport(period, year, month, null, null, null);
     }
@@ -33,7 +35,7 @@ public class DashboardRepository {
             StringBuilder hql = new StringBuilder("""
                     from ThanhToan tt
                     where tt.datPhong is not null
-                      and tt.trangThai in ('Thành công', 'THANH_CONG')
+                      and tt.trangThai in :paidStatuses
                     """);
             boolean hasLocationFilter = towerId != null || floorId != null || roomId != null;
             if (hasLocationFilter) {
@@ -44,7 +46,8 @@ public class DashboardRepository {
                 hql.append(")");
             }
             hql.append(" order by tt.thoiGianThanhToan asc, tt.id asc");
-            var query = session.createQuery(hql.toString(), ThanhToan.class);
+            var query = session.createQuery(hql.toString(), ThanhToan.class)
+                    .setParameter("paidStatuses", PAID_STATUSES);
             if (towerId != null) query.setParameter("towerId", towerId);
             if (floorId != null) query.setParameter("floorId", floorId);
             if (roomId != null) query.setParameter("roomId", roomId);
@@ -155,6 +158,61 @@ public class DashboardRepository {
         }
     }
 
+    /** All-time distributions of confirmed room bookings and recorded service quantities. */
+    public Map<String, Object> loadBookingDistributions() {
+        try (Session session = HibernateConfig.getFACTORY().openSession()) {
+            var rooms = session.createQuery("""
+                    select lp.id, lp.ten, count(c.id)
+                    from DatPhongChiTiet c join c.phong p join p.loaiPhong lp
+                    where c.trangThai in :statuses
+                    group by lp.id, lp.ten
+                    order by count(c.id) desc, lp.ten, lp.id
+                    """, Object[].class)
+                    .setParameter("statuses", List.of("Đã xác nhận", "Khách đang ở", "Đã trả phòng",
+                            "DA_XAC_NHAN", "KHACH_DANG_O", "DANG_LUU_TRU", "DANG_O", "DA_TRA_PHONG",
+                            "Đang lưu trú", "Khách đang lưu trú"))
+                    .getResultList();
+            var services = session.createQuery("""
+                    select d.ten_dich_vu, d.ten_dich_vu, sum(s.so_luong)
+                    from SuDungDichVu s join s.dichVu d
+                    where s.trang_thai in :statuses
+                      and s.datPhong.trangThai not in :excluded
+                    group by d.ten_dich_vu
+                    having sum(s.so_luong) > 0
+                    order by sum(s.so_luong) desc, d.ten_dich_vu
+                    """, Object[].class)
+                    .setParameter("statuses", List.of("CHO_XU_LY", "DA_HOAN_THANH"))
+                    .setParameter("excluded", List.of("Đã hủy", "Không đến", "Không thành công",
+                            "DA_HUY", "KHONG_DEN", "KHONG_THANH_CONG"))
+                    .getResultList();
+            return Map.of("roomDistribution", distribution(rooms), "serviceDistribution", distribution(services));
+        }
+    }
+
+    private Map<String, Object> distribution(List<Object[]> rows) {
+        BigDecimal total = BigDecimal.ZERO;
+        for (Object[] row : rows) total = total.add(new BigDecimal(row[2].toString()));
+        List<Map<String, Object>> items = new ArrayList<>();
+        List<String> stops = new ArrayList<>();
+        String[] colors = {"#538572", "#d29b48", "#527ba4", "#a16c94", "#729baf", "#a47d56",
+                "#74845a", "#bd7264", "#747ab0", "#459b98", "#986e59", "#899b44"};
+        BigDecimal position = BigDecimal.ZERO;
+        for (Object[] row : rows) {
+            BigDecimal value = new BigDecimal(row[2].toString());
+            if (value.signum() <= 0 || total.signum() <= 0) continue;
+            int index = items.size();
+            String color = index < colors.length ? colors[index] : "hsl(" + ((index * 137) % 360) + " 55% 48%)";
+            BigDecimal percent = value.multiply(BigDecimal.valueOf(100)).divide(total, 4, java.math.RoundingMode.HALF_UP);
+            BigDecimal end = position.add(percent).min(BigDecimal.valueOf(100));
+            stops.add(color + " " + position.toPlainString() + "% " + end.toPlainString() + "%");
+            items.add(Map.of("label", row[1] == null ? "Chưa đặt tên" : row[1].toString(),
+                    "value", value, "percent", percent, "color", color));
+            position = end;
+        }
+        String gradient = stops.isEmpty() ? "#dce4df" : "conic-gradient(" + String.join(", ", stops) + ")";
+        return Map.of("items", items, "total", total, "background", gradient);
+    }
+
     public Map<String, Object> loadStatistics() {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             Map<String, Object> stats = new LinkedHashMap<>();
@@ -165,10 +223,18 @@ public class DashboardRepository {
                     "select count(nv.idNhanVien) from NhanVien nv where nv.vaiTro is null or nv.vaiTro.maVaiTro <> 'ADMIN'"));
             stats.put("totalServices", count(session, "select count(d.id_dich_vu) from DichVu d"));
             stats.put("serviceUses", count(session, "select count(s.id_su_dung_dich_vu) from SuDungDichVu s"));
-            stats.put("successfulPayments", count(session,
-                    "select count(tt.id) from ThanhToan tt where tt.datPhong is not null and tt.trangThai in ('Thành công', 'THANH_CONG')"));
-            stats.put("revenueCollected", sum(session,
-                    "select sum(tt.tienThanhToan) from ThanhToan tt where tt.datPhong is not null and tt.trangThai in ('Thành công', 'THANH_CONG')"));
+            Long successfulPayments = session.createQuery(
+                            "select count(tt.id) from ThanhToan tt where tt.datPhong is not null and tt.trangThai in :paidStatuses",
+                            Long.class)
+                    .setParameter("paidStatuses", PAID_STATUSES)
+                    .getSingleResult();
+            stats.put("successfulPayments", successfulPayments != null ? successfulPayments : 0L);
+            BigDecimal revenueCollected = session.createQuery(
+                            "select sum(tt.tienThanhToan) from ThanhToan tt where tt.datPhong is not null and tt.trangThai in :paidStatuses",
+                            BigDecimal.class)
+                    .setParameter("paidStatuses", PAID_STATUSES)
+                    .getSingleResult();
+            stats.put("revenueCollected", revenueCollected != null ? revenueCollected : BigDecimal.ZERO);
             long activeCards = 0;
             List<Object[]> cardStatuses = session.createQuery("""
                     select t.trangThai, count(t.id)

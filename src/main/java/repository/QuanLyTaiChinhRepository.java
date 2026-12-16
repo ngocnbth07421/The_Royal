@@ -402,14 +402,18 @@ public class QuanLyTaiChinhRepository {
 
     /** Creates or refreshes the monthly cashbook expense from payrolls marked as paid. */
     public boolean tongKetLuongThang(YearMonth month) {
-        if (month == null || month.isAfter(YearMonth.now(HOTEL_ZONE)))
-            throw new NghiepVuException("Tháng tổng kết lương không hợp lệ hoặc đang ở tương lai.");
+        if (month == null || !month.isBefore(YearMonth.now(HOTEL_ZONE)))
+            throw new NghiepVuException("Chỉ có thể tổng kết lương sau khi tháng lương đã kết thúc.");
         LocalDate start = month.atDay(1);
         LocalDate end = month.atEndOfMonth();
         String note = noiDungTongKetLuong(month);
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             Transaction tx = s.beginTransaction();
             try {
+                Long missingPayrollCount = countActiveEmployeesWithoutConfirmedPayroll(s, start, end);
+                if (missingPayrollCount != null && missingPayrollCount > 0)
+                    throw new NghiepVuException("Cần xác nhận bảng lương cho tất cả nhân viên đang hoạt động trước khi tổng kết.");
+
                 BigDecimal total = s.createQuery("""
                                 select coalesce(sum(b.luongTong), 0) from BangLuong b
                                 where b.thoiGianNhan between :start and :end
@@ -465,6 +469,30 @@ public class QuanLyTaiChinhRepository {
                 throw new NghiepVuException("Không tổng kết được bảng lương vào sổ thu chi.", e);
             }
         }
+    }
+
+    public long demNhanVienDangHoatDongChuaXacNhanLuong(YearMonth month) {
+        if (month == null) return 0;
+        try (Session s = HibernateConfig.getFACTORY().openSession()) {
+            return countActiveEmployeesWithoutConfirmedPayroll(s, month.atDay(1), month.atEndOfMonth());
+        }
+    }
+
+    private Long countActiveEmployeesWithoutConfirmedPayroll(Session session, LocalDate start, LocalDate end) {
+        return session.createQuery("""
+                        select count(n.idNhanVien) from NhanVien n
+                        join n.nguoiDung u
+                        where u.trangThai in :activeStatuses
+                          and not exists (
+                              select b.idBangLuong from BangLuong b
+                              where b.nhanVien.idNhanVien = n.idNhanVien
+                                and b.thoiGianNhan between :start and :end
+                                and b.trangThai in :paidStatuses
+                          )
+                        """, Long.class)
+                .setParameter("activeStatuses", List.of("Hoạt động", "HOAT_DONG", "Đang hoạt động", "DANG_HOAT_DONG"))
+                .setParameter("paidStatuses", List.of("Đã xác nhận", "DA_XAC_NHAN"))
+                .setParameter("start", start).setParameter("end", end).getSingleResult();
     }
 
     public boolean daTongKetLuongThang(YearMonth month) {
