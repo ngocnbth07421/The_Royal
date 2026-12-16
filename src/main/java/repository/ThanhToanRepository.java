@@ -137,9 +137,11 @@ public class ThanhToanRepository {
             Long pendingVnPay = session.createQuery("""
                             select count(t.id) from ThanhToan t
                             where t.datPhong.id = :id and t.phuongThucThanhToan in ('VNPay', 'VNPAY')
-                              and t.trangThai in ('Chờ xử lý', 'CHO_XU_LY')
+                              and t.trangThai in :pendingStatuses
                               and t.thoiGianThanhToan >= :cutoff
-                            """, Long.class).setParameter("id", idDatPhong)
+                            """, Long.class)
+                    .setParameter("pendingStatuses", List.of("Chờ xử lý", "CHO_XU_LY"))
+                    .setParameter("id", idDatPhong)
                     .setParameter("cutoff", LocalDateTime.now().minusMinutes(15)).getSingleResult();
             if (pendingVnPay > 0)
                 throw new NghiepVuException("Đơn đang có giao dịch VNPay chờ kết quả. Hãy chờ giao dịch hoàn tất hoặc hết hạn trước khi thu tiền mặt.");
@@ -205,18 +207,21 @@ public class ThanhToanRepository {
             Long dangCho = session.createQuery("""
                             SELECT COUNT(tt.id) FROM ThanhToan tt
                             WHERE tt.datPhong.id = :id AND tt.phuongThucThanhToan IN ('VNPay', 'VNPAY')
-                              AND tt.trangThai IN ('Chờ xử lý', 'CHO_XU_LY')
+                              AND tt.trangThai IN :pendingStatuses
                               AND tt.thoiGianThanhToan >= :cutoff
                             """, Long.class)
+                    .setParameter("pendingStatuses", List.of("Chờ xử lý", "CHO_XU_LY"))
                     .setParameter("id", idDatPhong).setParameter("cutoff", now.minusMinutes(15)).getSingleResult();
             if (dangCho > 0) throw new NghiepVuException("Đơn đang có giao dịch VNPay chờ xử lý. Vui lòng hoàn tất hoặc đợi giao dịch hết hạn rồi thử lại.");
 
             session.createQuery("""
-                            UPDATE ThanhToan tt SET tt.trangThai = 'Thất bại'
+                            UPDATE ThanhToan tt SET tt.trangThai = :failedStatus
                             WHERE tt.datPhong.id = :id AND tt.phuongThucThanhToan IN ('VNPay', 'VNPAY')
-                              AND tt.trangThai IN ('Chờ xử lý', 'CHO_XU_LY')
+                              AND tt.trangThai IN :pendingStatuses
                               AND tt.thoiGianThanhToan < :cutoff
                             """)
+                    .setParameter("failedStatus", "Thất bại")
+                    .setParameter("pendingStatuses", List.of("Chờ xử lý", "CHO_XU_LY"))
                     .setParameter("id", idDatPhong).setParameter("cutoff", now.minusMinutes(15)).executeUpdate();
 
             ThanhToan tt = new ThanhToan();
@@ -312,11 +317,14 @@ public class ThanhToanRepository {
         try (Session session = getSession()) {
             Transaction tx = session.beginTransaction();
             int changed = session.createQuery("""
-                    update ThanhToan tt set tt.trangThai = 'Thất bại'
+                    update ThanhToan tt set tt.trangThai = :failedStatus
                     where tt.phuongThucThanhToan in ('VNPay', 'VNPAY')
-                      and tt.trangThai in ('Chờ xử lý', 'CHO_XU_LY')
+                      and tt.trangThai in :pendingStatuses
                       and tt.thoiGianThanhToan < :cutoff
-                    """).setParameter("cutoff", LocalDateTime.now().minusMinutes(15)).executeUpdate();
+                    """)
+                    .setParameter("failedStatus", "Thất bại")
+                    .setParameter("pendingStatuses", List.of("Chờ xử lý", "CHO_XU_LY"))
+                    .setParameter("cutoff", LocalDateTime.now().minusMinutes(15)).executeUpdate();
             tx.commit();
             return changed;
         }

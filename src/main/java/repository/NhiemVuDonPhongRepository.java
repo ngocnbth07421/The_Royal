@@ -22,9 +22,11 @@ public class NhiemVuDonPhongRepository {
         List<NhanVien> employees = session.createQuery("""
                 select distinct nv from NhanVien nv join fetch nv.vaiTro role left join fetch nv.nguoiDung nd
                 where upper(trim(role.maVaiTro)) = 'BUONG_PHONG'
-                  and (nd.idNguoiDung is null or upper(trim(nd.trangThai)) not in ('BI_KHOA', 'BỊ KHÓA', 'NGUNG_HOAT_DONG', 'NGỪNG HOẠT ĐỘNG'))
+                  and (nd.idNguoiDung is null or upper(trim(nd.trangThai)) not in :blockedStatuses)
                 order by nv.idNhanVien
-                """, NhanVien.class).getResultList();
+                """, NhanVien.class)
+                .setParameter("blockedStatuses", List.of("BI_KHOA", "BỊ KHÓA", "NGUNG_HOAT_DONG", "NGỪNG HOẠT ĐỘNG"))
+                .getResultList();
         if (employees.isEmpty()) return;
 
         List<Long> employeeIds = employees.stream().map(NhanVien::getIdNhanVien).toList();
@@ -33,9 +35,12 @@ public class NhiemVuDonPhongRepository {
                 select task.nhanVien.idNhanVien, count(task.idNhiemVu)
                 from NhiemVuDonPhong task
                 where task.nhanVien.idNhanVien in :employeeIds
-                  and task.trangThai in ('CHO_XU_LY','DANG_LAM','DANG_THUC_HIEN','Chờ xử lý','Đang làm')
+                  and task.trangThai in :activeTaskStatuses
                 group by task.nhanVien.idNhanVien
-                """, Object[].class).setParameter("employeeIds", employeeIds).getResultList();
+                """, Object[].class)
+                .setParameter("employeeIds", employeeIds)
+                .setParameter("activeTaskStatuses", List.of("CHO_XU_LY", "DANG_LAM", "DANG_THUC_HIEN", "Chờ xử lý", "Đang làm"))
+                .getResultList();
         for (Object[] row : counts)
             workload.put(((Number) row[0]).longValue(), ((Number) row[1]).longValue());
 

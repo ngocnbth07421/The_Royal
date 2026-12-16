@@ -11,49 +11,15 @@
   <component name="ChangeListManager">
     <list default="true" id="219e690d-f5b9-434e-90a3-d8112b6539cd" name="Default Changelist" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/controller/AuthServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/AuthServlet.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/controller/CustomerPortalServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/CustomerPortalServlet.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/controller/DashboardServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/DashboardServlet.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/controller/DatPhongServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/DatPhongServlet.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/controller/NhiemVuDonPhongServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/NhiemVuDonPhongServlet.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/controller/PhongServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/PhongServlet.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/controller/QuanLyTaiChinhServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/QuanLyTaiChinhServlet.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/entity/DatPhong.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/entity/DatPhong.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/repository/DanhGiaRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/DanhGiaRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/controller/HomeServlet.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/controller/HomeServlet.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/repository/DashboardRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/DashboardRepository.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/repository/DatPhongRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/DatPhongRepository.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/repository/DichVuRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/DichVuRepository.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/repository/LoaiPhongRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/LoaiPhongRepository.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/repository/NhiemVuDonPhongRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/NhiemVuDonPhongRepository.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/repository/PhongRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/PhongRepository.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/repository/QuanLyTaiChinhRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/QuanLyTaiChinhRepository.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/repository/SuDungDichVuRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/SuDungDichVuRepository.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/repository/TangRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/TangRepository.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/util/RoleAccessFilter.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/util/RoleAccessFilter.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/the_royal_sqlserver.sql" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/the_royal_sqlserver.sql" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/WEB-INF/web.xml" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/WEB-INF/web.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/css/customer-site.css" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/css/customer-site.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/dang-ky.jsp" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/dat-lai-mat-khau.jsp" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/dieu-khoan-dat-phong.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/dieu-khoan-dat-phong.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/doi-mat-khau.jsp" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/error/500.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/error/500.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/index.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/index.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/khach-hang/booking.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/khach-hang/booking.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/khach-hang/index.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/khach-hang/index.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/khach-hang/rooms.jsp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/repository/ThanhToanRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/repository/ThanhToanRepository.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/webapp/layout/sidebar.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/layout/sidebar.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/login.jsp" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/logout.jsp" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-dat-phong.jsp" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-phong/add.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-phong/add.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/quan-ly-tai-chinh/bang-luong.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/quan-ly-tai-chinh/bang-luong.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/quen-mat-khau.jsp" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/sua-thong-tin.jsp" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/webapp/trang-chu/dashboard.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/trang-chu/dashboard.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/vnpay-result.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/vnpay-result.jsp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/web2/WEB-INF/web.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/xac-nhan-ma.jsp" beforeDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />

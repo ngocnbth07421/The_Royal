@@ -160,33 +160,103 @@ public class DashboardRepository {
 
     /** All-time distributions of confirmed room bookings and recorded service quantities. */
     public Map<String, Object> loadBookingDistributions() {
+        return loadBookingDistributions("year", LocalDate.now().getYear(), LocalDate.now().getMonthValue(),
+                null, null, null, null, null);
+    }
+
+    /** Distributions of confirmed room bookings and recorded service quantities filtered by period and location. */
+    public Map<String, Object> loadBookingDistributions(String period, int year, int month,
+                                                        Long towerId, Long floorId, Long roomId,
+                                                        LocalDate startDate, LocalDate endDate) {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
-            var rooms = session.createQuery("""
-                    select lp.id, lp.ten, count(c.id)
-                    from DatPhongChiTiet c join c.phong p join p.loaiPhong lp
+            StringBuilder roomHql = new StringBuilder("""
+                    select lp.ten, coalesce(c.thoiGianCheckIn, dp.thoiGianNhanPhong)
+                    from DatPhongChiTiet c join c.datPhong dp join c.phong p join p.tang t join p.loaiPhong lp
                     where c.trangThai in :statuses
-                    group by lp.id, lp.ten
-                    order by count(c.id) desc, lp.ten, lp.id
-                    """, Object[].class)
+                    """);
+            if (towerId != null) roomHql.append(" and t.toaNha.idToaNha = :towerId");
+            if (floorId != null) roomHql.append(" and t.idTang = :floorId");
+            if (roomId != null) roomHql.append(" and p.id = :roomId");
+            var roomQuery = session.createQuery(roomHql.toString(), Object[].class)
                     .setParameter("statuses", List.of("Đã xác nhận", "Khách đang ở", "Đã trả phòng",
                             "DA_XAC_NHAN", "KHACH_DANG_O", "DANG_LUU_TRU", "DANG_O", "DA_TRA_PHONG",
-                            "Đang lưu trú", "Khách đang lưu trú"))
-                    .getResultList();
-            var services = session.createQuery("""
-                    select d.ten_dich_vu, d.ten_dich_vu, sum(s.so_luong)
-                    from SuDungDichVu s join s.dichVu d
+                            "Đang lưu trú", "Khách đang lưu trú"));
+            if (towerId != null) roomQuery.setParameter("towerId", towerId);
+            if (floorId != null) roomQuery.setParameter("floorId", floorId);
+            if (roomId != null) roomQuery.setParameter("roomId", roomId);
+
+            Map<String, BigDecimal> roomCounts = new LinkedHashMap<>();
+            for (Object[] row : roomQuery.getResultList()) {
+                LocalDateTime dt = (LocalDateTime) row[1];
+                if (!matchesPeriod(dt, period, year, month, startDate, endDate)) continue;
+                String label = row[0] == null ? "Chưa đặt tên" : row[0].toString().trim();
+                roomCounts.merge(label, BigDecimal.ONE, BigDecimal::add);
+            }
+
+            StringBuilder serviceHql = new StringBuilder("""
+                    select d.ten_dich_vu, s.so_luong, coalesce(s.thoi_gian_su_dung, dp.thoiGianNhanPhong)
+                    from SuDungDichVu s join s.dichVu d join s.datPhong dp
                     where s.trang_thai in :statuses
-                      and s.datPhong.trangThai not in :excluded
-                    group by d.ten_dich_vu
-                    having sum(s.so_luong) > 0
-                    order by sum(s.so_luong) desc, d.ten_dich_vu
-                    """, Object[].class)
+                      and dp.trangThai not in :excluded
+                    """);
+            boolean hasLocationFilter = towerId != null || floorId != null || roomId != null;
+            if (hasLocationFilter) {
+                serviceHql.append(" and exists (select ct.id from DatPhongChiTiet ct join ct.phong p join p.tang t where ct.datPhong.id = dp.id");
+                if (towerId != null) serviceHql.append(" and t.toaNha.idToaNha = :towerId");
+                if (floorId != null) serviceHql.append(" and t.idTang = :floorId");
+                if (roomId != null) serviceHql.append(" and p.id = :roomId");
+                serviceHql.append(")");
+            }
+            var serviceQuery = session.createQuery(serviceHql.toString(), Object[].class)
                     .setParameter("statuses", List.of("CHO_XU_LY", "DA_HOAN_THANH"))
                     .setParameter("excluded", List.of("Đã hủy", "Không đến", "Không thành công",
-                            "DA_HUY", "KHONG_DEN", "KHONG_THANH_CONG"))
-                    .getResultList();
-            return Map.of("roomDistribution", distribution(rooms), "serviceDistribution", distribution(services));
+                            "DA_HUY", "KHONG_DEN", "KHONG_THANH_CONG"));
+            if (towerId != null) serviceQuery.setParameter("towerId", towerId);
+            if (floorId != null) serviceQuery.setParameter("floorId", floorId);
+            if (roomId != null) serviceQuery.setParameter("roomId", roomId);
+
+            Map<String, BigDecimal> serviceCounts = new LinkedHashMap<>();
+            for (Object[] row : serviceQuery.getResultList()) {
+                LocalDateTime dt = (LocalDateTime) row[2];
+                if (!matchesPeriod(dt, period, year, month, startDate, endDate)) continue;
+                BigDecimal qty = row[1] == null ? BigDecimal.ZERO : new BigDecimal(row[1].toString());
+                if (qty.signum() <= 0) continue;
+                String label = row[0] == null ? "Chưa đặt tên" : row[0].toString().trim();
+                serviceCounts.merge(label, qty, BigDecimal::add);
+            }
+
+            return Map.of(
+                    "roomDistribution", distribution(toSortedRows(roomCounts)),
+                    "serviceDistribution", distribution(toSortedRows(serviceCounts)));
         }
+    }
+
+    private boolean matchesPeriod(LocalDateTime dateTime, String period, int year, int month,
+                                  LocalDate startDate, LocalDate endDate) {
+        if ("year".equals(period)) return true;
+        if (dateTime == null) return false;
+        LocalDate date = dateTime.toLocalDate();
+        if ("range".equals(period)) {
+            if (startDate == null || endDate == null || endDate.isBefore(startDate)) return false;
+            return !date.isBefore(startDate) && !date.isAfter(endDate);
+        }
+        if ("day".equals(period)) {
+            return date.getYear() == year && date.getMonthValue() == month;
+        }
+        return date.getYear() == year;
+    }
+
+    private List<Object[]> toSortedRows(Map<String, BigDecimal> counts) {
+        List<Map.Entry<String, BigDecimal>> entries = new ArrayList<>(counts.entrySet());
+        entries.sort((a, b) -> {
+            int cmp = b.getValue().compareTo(a.getValue());
+            return cmp != 0 ? cmp : a.getKey().compareToIgnoreCase(b.getKey());
+        });
+        List<Object[]> rows = new ArrayList<>(entries.size());
+        for (Map.Entry<String, BigDecimal> entry : entries) {
+            rows.add(new Object[]{entry.getKey(), entry.getKey(), entry.getValue()});
+        }
+        return rows;
     }
 
     private Map<String, Object> distribution(List<Object[]> rows) {

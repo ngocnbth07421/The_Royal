@@ -171,7 +171,7 @@
                     <div class="dashboard-stat-head">
                         <span class="dashboard-stat-icon"><i class="bx bx-pie-chart-alt-2"></i></span>
                         <div><h2 class="dashboard-stat-title"><c:out value="${chart.title}"/></h2>
-                            <div class="dashboard-stat-caption">Toàn bộ thời gian · <c:out value="${chart.unit}"/></div></div>
+                            <div class="dashboard-stat-caption"><c:out value="${chartRangeLabel}" default="Toàn bộ thời gian"/> · <c:out value="${chart.unit}"/></div></div>
                     </div>
                     <c:choose>
                         <c:when test="${empty chart.data.items}"><p class="dashboard-stat-caption">Chưa có dữ liệu để thống kê.</p></c:when>

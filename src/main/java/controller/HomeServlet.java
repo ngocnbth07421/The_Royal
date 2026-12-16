@@ -502,10 +502,41 @@ public class HomeServlet extends HttpServlet {
         Set<String> allowedStatuses = Set.of("SAN_SANG", "GIU_CHO", "DANG_O", "CAN_DON", "BAO_TRI");
         if (idPhongStr != null && !idPhongStr.isEmpty() && allowedStatuses.contains(trangThaiMoi)) {
             Long idPhong = Long.valueOf(idPhongStr);
-            Phong phong = phongRepository.getOne(idPhong);
-            if (phong != null) {
-                phong.setTrangThai(phong.getLoaiPhong() == null ? Phong.BAO_TRI : trangThaiMoi.trim());
-                phongRepository.update(phong);
+            try {
+                if ("DANG_O".equals(trangThaiMoi)) {
+                    DatPhongChiTiet activeBooking = phongRepository.getBookingPeriods(idPhong).stream()
+                            .filter(ct -> DatPhongChiTiet.DA_XAC_NHAN.equals(ct.getTrangThai())
+                                    || "DA_XAC_NHAN".equalsIgnoreCase(ct.getTrangThai()))
+                            .findFirst()
+                            .orElse(null);
+                    if (activeBooking != null) {
+                        datPhongRepository.capNhatTrangThaiPhong(activeBooking.getId(), true);
+                        FlashMessage.thanhCong(req, "Đã nhận phòng (check-in) thành công!");
+                        redirectToMap(resp, req, building);
+                        return;
+                    }
+                } else if ("CAN_DON".equals(trangThaiMoi) || "SAN_SANG".equals(trangThaiMoi)) {
+                    DatPhongChiTiet stayingBooking = phongRepository.getBookingPeriods(idPhong).stream()
+                            .filter(ct -> DatPhongChiTiet.KHACH_DANG_O.equals(ct.getTrangThai())
+                                    || "KHACH_DANG_O".equalsIgnoreCase(ct.getTrangThai()))
+                            .findFirst()
+                            .orElse(null);
+                    if (stayingBooking != null) {
+                        datPhongRepository.capNhatTrangThaiPhong(stayingBooking.getId(), false);
+                        FlashMessage.thanhCong(req, "Đã trả phòng (check-out) thành công!");
+                        redirectToMap(resp, req, building);
+                        return;
+                    }
+                }
+                Phong phong = phongRepository.getOne(idPhong);
+                if (phong != null) {
+                    phong.setTrangThai(phong.getLoaiPhong() == null ? Phong.BAO_TRI : trangThaiMoi.trim());
+                    phongRepository.update(phong);
+                }
+            } catch (NghiepVuException e) {
+                FlashMessage.loi(req, e.getMessage());
+                redirectToMap(resp, req, building);
+                return;
             }
         }
 

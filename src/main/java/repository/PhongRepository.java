@@ -253,6 +253,11 @@ public class PhongRepository {
             }
             String bookingStatus = bookingStatuses.get(room.getId());
             String storedStatus = room.getTrangThai();
+            // An active checked-in stay always takes precedence so the room map stays in sync with bookings.
+            if (Phong.DANG_O.equals(bookingStatus)) {
+                room.setTrangThai(Phong.DANG_O);
+                continue;
+            }
             // Keep maintenance and the 2-hour housekeeping window visible; after the
             // window, the status map marks the room ready unless a new booking overrides it.
             if (Phong.BAO_TRI.equalsIgnoreCase(storedStatus)) {

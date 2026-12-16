@@ -23,6 +23,8 @@ public class QuanLyTaiChinhRepository {
     private static final ZoneId HOTEL_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final String DANH_MUC_DOANH_THU = "Doanh thu";
     private static final String DANH_MUC_LUONG = "Lương nhân viên";
+    private static final List<String> PAID_STATUSES = List.of("Thành công", "THANH_CONG");
+    private static final List<String> CONFIRMED_PAYROLL_STATUSES = List.of("Đã xác nhận", "DA_XAC_NHAN");
 
     public List<DanhMucChi> layDanhMuc() {
         khoiTaoDanhMucChiMacDinh();
@@ -163,10 +165,12 @@ public class QuanLyTaiChinhRepository {
             List<Object[]> rows = s.createQuery("""
                             select t.phuongThucThanhToan, coalesce(sum(t.tienThanhToan), 0)
                             from ThanhToan t
-                            where t.trangThai in ('Thành công', 'THANH_CONG')
+                            where t.trangThai in :paidStatuses
                               and t.datPhong is not null
                             group by t.phuongThucThanhToan
-                            """, Object[].class).list();
+                            """, Object[].class)
+                    .setParameter("paidStatuses", PAID_STATUSES)
+                    .list();
             for (Object[] row : rows) {
                 String method = row[0] == null ? "" : row[0].toString().trim().toUpperCase(java.util.Locale.ROOT);
                 BigDecimal amount = row[1] instanceof BigDecimal value ? value : BigDecimal.ZERO;
@@ -191,11 +195,12 @@ public class QuanLyTaiChinhRepository {
             List<Object[]> rows = s.createQuery("""
                             select t.phuongThucThanhToan, coalesce(sum(t.tienThanhToan), 0)
                             from ThanhToan t
-                            where t.trangThai in ('Thành công', 'THANH_CONG')
+                            where t.trangThai in :paidStatuses
                               and t.datPhong is not null
                               and t.thoiGianThanhToan >= :start and t.thoiGianThanhToan < :end
                             group by t.phuongThucThanhToan
                             """, Object[].class)
+                    .setParameter("paidStatuses", PAID_STATUSES)
                     .setParameter("start", start).setParameter("end", endExclusive).list();
             for (Object[] row : rows) {
                 String method = row[0] == null ? "" : row[0].toString().trim().toUpperCase(java.util.Locale.ROOT);
@@ -217,8 +222,9 @@ public class QuanLyTaiChinhRepository {
             BigDecimal payments = s.createQuery("""
                             select coalesce(sum(t.tienThanhToan), 0) from ThanhToan t
                             where t.thoiGianThanhToan >= :start and t.thoiGianThanhToan < :end
-                              and t.trangThai in ('Thành công', 'THANH_CONG') and t.datPhong is not null
+                              and t.trangThai in :paidStatuses and t.datPhong is not null
                             """, BigDecimal.class)
+                    .setParameter("paidStatuses", PAID_STATUSES)
                     .setParameter("start", start).setParameter("end", endExclusive).getSingleResult();
             BigDecimal manualIncome = s.createQuery("""
                             select coalesce(sum(b.soTien), 0) from BangThuChi b
@@ -262,8 +268,10 @@ public class QuanLyTaiChinhRepository {
             return s.createQuery("""
                             select coalesce(sum(b.luongTong), 0) from BangLuong b
                             where b.thoiGianNhan between :start and :end
-                              and b.trangThai in ('Đã xác nhận', 'DA_XAC_NHAN')
-                            """, BigDecimal.class).setParameter("start", start)
+                              and b.trangThai in :confirmedStatuses
+                            """, BigDecimal.class)
+                    .setParameter("confirmedStatuses", CONFIRMED_PAYROLL_STATUSES)
+                    .setParameter("start", start)
                     .setParameter("end", endInclusive).getSingleResult();
         }
     }
@@ -287,8 +295,9 @@ public class QuanLyTaiChinhRepository {
             try {
                 List<Long> ids = s.createQuery("""
                                 select b.idBangLuong from BangLuong b
-                                where b.thoiGianNhan = :seedDate and b.trangThai in ('Đã xác nhận', 'DA_XAC_NHAN')
+                                where b.thoiGianNhan = :seedDate and b.trangThai in :confirmedStatuses
                                 """, Long.class)
+                        .setParameter("confirmedStatuses", CONFIRMED_PAYROLL_STATUSES)
                         .setParameter("seedDate", legacySeedDate).list();
                 int deleted = 0;
                 for (Long id : ids) {
@@ -364,8 +373,9 @@ public class QuanLyTaiChinhRepository {
                 Long paidPayrollCount = s.createQuery("""
                                 select count(b.idBangLuong) from BangLuong b
                                 where b.nhanVien.idNhanVien = :employeeId and b.thoiGianNhan between :start and :end
-                                  and b.trangThai in ('Đã xác nhận', 'DA_XAC_NHAN')
+                                  and b.trangThai in :confirmedStatuses
                                 """, Long.class)
+                        .setParameter("confirmedStatuses", CONFIRMED_PAYROLL_STATUSES)
                         .setParameter("employeeId", employeeId).setParameter("start", start).setParameter("end", end)
                         .getSingleResult();
                 if (paidPayrollCount != null && paidPayrollCount > 0)
@@ -417,8 +427,9 @@ public class QuanLyTaiChinhRepository {
                 BigDecimal total = s.createQuery("""
                                 select coalesce(sum(b.luongTong), 0) from BangLuong b
                                 where b.thoiGianNhan between :start and :end
-                                  and b.trangThai in ('Đã xác nhận', 'DA_XAC_NHAN')
+                                  and b.trangThai in :confirmedStatuses
                                 """, BigDecimal.class)
+                        .setParameter("confirmedStatuses", CONFIRMED_PAYROLL_STATUSES)
                         .setParameter("start", start).setParameter("end", end).getSingleResult();
                 if (total == null || total.signum() <= 0)
                     throw new NghiepVuException("Tháng này chưa có bảng lương đã xác nhận để tổng kết.");
@@ -523,8 +534,10 @@ public class QuanLyTaiChinhRepository {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             firstPayment = s.createQuery("""
                             select min(t.thoiGianThanhToan) from ThanhToan t
-                            where t.trangThai in ('Thành công', 'THANH_CONG')
-                            """, LocalDateTime.class).getSingleResult();
+                            where t.trangThai in :paidStatuses
+                            """, LocalDateTime.class)
+                    .setParameter("paidStatuses", PAID_STATUSES)
+                    .getSingleResult();
         }
         if (firstPayment == null) return 0;
         YearMonth month = YearMonth.from(firstPayment);
@@ -570,10 +583,11 @@ public class QuanLyTaiChinhRepository {
 
                 BigDecimal revenue = s.createQuery("""
                                 select coalesce(sum(t.tienThanhToan), 0) from ThanhToan t
-                                where t.trangThai in ('Thành công', 'THANH_CONG')
+                                where t.trangThai in :paidStatuses
                                   and t.datPhong is not null
                                   and t.thoiGianThanhToan >= :start and t.thoiGianThanhToan < :end
                                 """, BigDecimal.class)
+                        .setParameter("paidStatuses", PAID_STATUSES)
                         .setParameter("start", start).setParameter("end", end).getSingleResult();
                 if (revenue == null || revenue.signum() <= 0) {
                     if (existing != null) existing.setSoTien(BigDecimal.ZERO);

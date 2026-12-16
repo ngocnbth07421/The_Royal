@@ -54,8 +54,8 @@
                 <a href="${pageContext.request.contextPath}/quan-ly-dich-vu/view" class="nav-item"><i class='bx bx-dish'></i><span>Quản lý dịch vụ</span></a>
                 <a href="${pageContext.request.contextPath}/quan-ly-danh-gia/view" class="nav-item"><i class='bx bx-star'></i><span>Đánh giá khách hàng</span></a>
             </c:when>
-            <c:when test="${roleCode == 'BUONG_PHONG'}"
-                <<div class="side-label">MENU CHÍNH</div>
+            <c:when test="${roleCode == 'BUONG_PHONG'}">
+                <div class="side-label">MENU CHÍNH</div>
                 <a href="${pageContext.request.contextPath}/trang-chu" class="nav-item ${activeMenu == 'dashboard' ? 'active' : ''}"><i class='bx bx-grid-alt'></i><span>Tổng quan Dashboard</span></a>
                 <a href="${pageContext.request.contextPath}/so-do-phong" class="nav-item ${activeMenu == 'so-do' ? 'active' : ''}"><i class='bx bx-map-alt'></i><span>Sơ đồ đặt phòng</span></a>
                 <a href="${pageContext.request.contextPath}/dat-phong" class="nav-item"><i class='bx bx-calendar-check'></i><span>Đặt phòng và lưu trú</span></a>
