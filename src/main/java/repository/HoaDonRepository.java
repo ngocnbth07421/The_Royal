@@ -60,6 +60,25 @@ public class HoaDonRepository {
                         || endDate == null || endDate.isBefore(today))
                     throw new NghiepVuException("Mã giảm giá đã ngưng, hết lượt hoặc ngoài thời gian áp dụng.");
 
+                Long customerId = booking.getKhachHang().getId();
+                Long usedInBookings = s.createQuery("""
+                                select count(d.id) from DatPhong d
+                                where d.khachHang.id=:customer and d.maGiamGia.id=:coupon
+                                  and d.trangThai not in :excludedStatuses
+                                """, Long.class)
+                        .setParameter("customer", customerId).setParameter("coupon", coupon.getId())
+                        .setParameter("excludedStatuses", List.of("Đã hủy", "Không thành công", "Không đến", "DA_HUY", "KHONG_THANH_CONG", "KHONG_DEN"))
+                        .getSingleResult();
+                Long usedInServices = s.createQuery("""
+                                select count(sd.id_su_dung_dich_vu) from SuDungDichVu sd
+                                where sd.datPhong.khachHang.id=:customer and sd.maGiamGia.id=:coupon
+                                  and sd.trang_thai not in ('DA_HUY', 'HUY')
+                                """, Long.class)
+                        .setParameter("customer", customerId).setParameter("coupon", coupon.getId())
+                        .getSingleResult();
+                if ((usedInBookings != null && usedInBookings > 0) || (usedInServices != null && usedInServices > 0))
+                    throw new NghiepVuException("Mỗi khách hàng chỉ được sử dụng mã giảm giá này 1 lần.");
+
                 // Legacy coupons may have multiple flags because older versions forced
                 // the grant flag on. Resolve them in a stable order: new-account, tier, grant.
                 boolean newAccountMode = Boolean.TRUE.equals(coupon.getYeuCauTaiKhoanMoi());

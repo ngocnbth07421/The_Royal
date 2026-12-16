@@ -19,9 +19,6 @@
                 <tr><th>Phương thức</th><td>${tt.phuongThucThanhToan}</td></tr>
                 <tr><th>Số tiền</th><td class="text-danger fw-bold"><fmt:formatNumber value="${tt.tienThanhToan}" type="number"/> đ</td></tr>
                 <tr><th>Trạng thái</th><td><span class="badge bg-primary">${tt.trangThai}</span></td></tr>
-                <c:if test="${not empty tt.theThanhVien}">
-                    <tr><th>Thẻ thành viên</th><td>${tt.theThanhVien.maQr}</td></tr>
-                </c:if>
             </table>
         </div>
     </div>

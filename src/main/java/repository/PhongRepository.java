@@ -156,10 +156,12 @@ public class PhongRepository {
     public List<DatPhongChiTiet> getBookingPeriods(Long idPhong) {
         try (Session session = getSession()) {
             return session.createQuery("""
-                    SELECT ct FROM DatPhongChiTiet ct
+                    SELECT DISTINCT ct FROM DatPhongChiTiet ct
                       JOIN FETCH ct.datPhong dp
                       LEFT JOIN FETCH dp.khachHang
-                    WHERE ct.phong.id = :id AND ct.trangThai NOT IN :excluded
+                      JOIN FETCH ct.lichSuPhong ls
+                      JOIN FETCH ls.phong
+                    WHERE ls.phong.id = :id AND ls.ketThucLuc IS NULL AND ct.trangThai NOT IN :excluded
                     ORDER BY dp.thoiGianNhanPhong DESC
                     """, DatPhongChiTiet.class)
                     .setParameter("id", idPhong)
@@ -178,9 +180,9 @@ public class PhongRepository {
         try (Session session = getSession()) {
             boolean byDateRange = checkIn != null && checkOut != null;
             String hql = """
-                    SELECT ct.phong.id, ct.trangThai, dp.thoiGianNhanPhong, dp.thoiGianTraPhong
-                    FROM DatPhongChiTiet ct JOIN ct.datPhong dp
-                    WHERE ct.trangThai IN :active
+                    SELECT ls.phong.id, ct.trangThai, dp.thoiGianNhanPhong, dp.thoiGianTraPhong
+                    FROM LichSuDoiPhong ls JOIN ls.datPhongChiTiet ct JOIN ct.datPhong dp
+                    WHERE ls.ketThucLuc IS NULL AND ct.trangThai IN :active
                     """;
             if (byDateRange) hql += " AND dp.thoiGianNhanPhong < :checkOut AND dp.thoiGianTraPhong > :checkIn";
             hql += " ORDER BY dp.thoiGianNhanPhong DESC";
@@ -219,14 +221,30 @@ public class PhongRepository {
             } catch (RuntimeException ignored) {
                 // Keep the room map usable when an installation has not yet run the hold-table migration.
             }
+            if (!byDateRange) {
+                List<Long> openCleaningRoomIds = session.createQuery("""
+                                SELECT DISTINCT ls.phong.id
+                                FROM NhiemVuDonPhong nv
+                                JOIN nv.datPhongChiTiet c
+                                JOIN c.lichSuPhong ls
+                                WHERE ls.idLichSuDoiPhong = (SELECT MAX(ls2.idLichSuDoiPhong) FROM LichSuDoiPhong ls2 WHERE ls2.datPhongChiTiet = c)
+                                  AND nv.trangThai IN :openTaskStatuses
+                                """, Long.class)
+                        .setParameter("openTaskStatuses", List.of("CHO_XU_LY", "DANG_LAM", "DANG_THUC_HIEN", "Chờ xử lý", "Đang làm"))
+                        .getResultList();
+                for (Long roomId : openCleaningRoomIds) {
+                    if (roomId != null) result.putIfAbsent(roomId, Phong.CAN_DON);
+                }
+            }
             {
                 LocalDateTime referenceCheckIn = byDateRange ? checkIn.atTime(14, 0) : LocalDateTime.now();
                 LocalDateTime housekeepingCutoff = referenceCheckIn.minusHours(2);
                 List<Object[]> latestCheckouts = session.createQuery("""
-                                SELECT c.phong.id, MAX(c.thoiGianCheckOut)
-                                FROM DatPhongChiTiet c
-                                WHERE c.trangThai IN :checkedOut AND c.thoiGianCheckOut IS NOT NULL
-                                GROUP BY c.phong.id
+                                SELECT ls.phong.id, MAX(c.thoiGianCheckOut)
+                                FROM LichSuDoiPhong ls JOIN ls.datPhongChiTiet c
+                                WHERE ls.idLichSuDoiPhong = (SELECT MAX(ls2.idLichSuDoiPhong) FROM LichSuDoiPhong ls2 WHERE ls2.datPhongChiTiet = c)
+                                  AND c.trangThai IN :checkedOut AND c.thoiGianCheckOut IS NOT NULL
+                                GROUP BY ls.phong.id
                                 """, Object[].class)
                         .setParameter("checkedOut", List.of(DatPhongChiTiet.DA_TRA_PHONG, "DA_TRA_PHONG"))
                         .getResultList();

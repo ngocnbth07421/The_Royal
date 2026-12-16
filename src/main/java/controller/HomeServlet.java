@@ -549,8 +549,12 @@ public class HomeServlet extends HttpServlet {
                 }
                 Phong phong = phongRepository.getOne(idPhong);
                 if (phong != null) {
-                    phong.setTrangThai(phong.getLoaiPhong() == null ? Phong.BAO_TRI : trangThaiMoi.trim());
+                    String nextStatus = phong.getLoaiPhong() == null ? Phong.BAO_TRI : trangThaiMoi.trim();
+                    phong.setTrangThai(nextStatus);
                     phongRepository.update(phong);
+                    if ("SAN_SANG".equalsIgnoreCase(nextStatus)) {
+                        new repository.NhiemVuDonPhongRepository().completeOpenTasksForRoom(idPhong);
+                    }
                 }
             } catch (NghiepVuException e) {
                 FlashMessage.loi(req, e.getMessage());

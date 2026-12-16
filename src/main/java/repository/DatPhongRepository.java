@@ -56,14 +56,14 @@ public class DatPhongRepository {
                 where p.trangThai in :trangThaiDatDuoc
                   and lg.sucChua >= :soNguoi
                   and not exists (
-                      select 1 from DatPhongChiTiet d
-                      where d.phong = p
+                      select 1 from LichSuDoiPhong ls join ls.datPhongChiTiet d
+                      where ls.phong = p and ls.ketThucLuc is null
                         and d.trangThai in :chiemPhong
                         and d.datPhong.thoiGianNhanPhong < :tra
                         and d.datPhong.thoiGianTraPhong > :nhan)
                   and not exists (
-                      select clean.id from DatPhongChiTiet clean
-                      where clean.phong = p and clean.trangThai in :checkedOut
+                      select cleanLs.idLichSuDoiPhong from LichSuDoiPhong cleanLs join cleanLs.datPhongChiTiet clean
+                      where cleanLs.phong = p and cleanLs.ketThucLuc is null and clean.trangThai in :checkedOut
                         and clean.thoiGianCheckOut > :cleaningCutoff)
                 """);
         if (idHangPhong != null)  hql.append(" and hp.id = :idHang");
@@ -119,8 +119,8 @@ public class DatPhongRepository {
 
     public boolean phongBiTrung(Session s, Long idPhong, LocalDate nhan, LocalDate tra) {
         Long dem = s.createQuery("""
-                        select count(d) from DatPhongChiTiet d
-                        where d.phong.id = :id and d.trangThai in :chiemPhong
+                        select count(distinct d.id) from LichSuDoiPhong ls join ls.datPhongChiTiet d
+                        where ls.phong.id = :id and ls.ketThucLuc is null and d.trangThai in :chiemPhong
                           and d.datPhong.thoiGianNhanPhong < :tra
                           and d.datPhong.thoiGianTraPhong > :nhan
                         """, Long.class)
@@ -136,8 +136,8 @@ public class DatPhongRepository {
     private boolean phongDangTrongThoiGianDon(Session s, Long idPhong, LocalDateTime checkIn) {
         if (idPhong == null || checkIn == null) return false;
         Long recentCheckout = s.createQuery("""
-                        select count(c.id) from DatPhongChiTiet c
-                        where c.phong.id=:room and c.trangThai in :checkedOut
+                        select count(distinct c.id) from LichSuDoiPhong ls join ls.datPhongChiTiet c
+                        where ls.phong.id=:room and ls.ketThucLuc is null and c.trangThai in :checkedOut
                           and c.thoiGianCheckOut > :cutoff and c.thoiGianCheckOut <= :checkIn
                         """, Long.class)
                 .setParameter("room", idPhong)
@@ -221,15 +221,23 @@ public class DatPhongRepository {
     public List<DatPhong> timKiem(Session s, String maDatPhong, String tuKhoaKhach, String trangThai,
                                   LocalDate tuNgay, LocalDate denNgay) {
         StringBuilder hql = new StringBuilder(
-                "select distinct d from DatPhong d join fetch d.khachHang k left join fetch d.chiTiet c left join fetch c.phong where 1 = 1");
+                "select distinct d from DatPhong d join fetch d.khachHang k left join fetch d.chiTiet c left join fetch c.lichSuPhong ls left join fetch ls.phong where 1 = 1");
         if (maDatPhong != null)  hql.append(" and lower(d.maDatPhong) like :ma");
         if (tuKhoaKhach != null) hql.append(" and (lower(k.hoTen) like :kh or k.soDienThoai like :kh)");
         boolean waitingForStaff = "CHO_XAC_NHAN".equals(trangThai);
         boolean waitingForDeposit = "CHUA_XAC_NHAN".equals(trangThai);
+        boolean guestCancelled = "KHACH_HUY".equals(trangThai);
+        boolean hotelCancelled = "KHACH_SAN_HUY".equals(trangThai);
         if (waitingForStaff) {
             hql.append(" and d.tienCoc >= round(d.tienPhong * 0.30, 0) and exists (select 1 from DatPhongChiTiet ct where ct.datPhong = d and ct.trangThai in :pendingStatuses)");
         } else if (waitingForDeposit) {
             hql.append(" and d.tienCoc < round(d.tienPhong * 0.30, 0) and exists (select 1 from DatPhongChiTiet ct where ct.datPhong = d and ct.trangThai in :pendingStatuses)");
+        } else if (guestCancelled) {
+            hql.append(" and exists (select 1 from DatPhongChiTiet ct where ct.datPhong = d and trim(ct.trangThai) = :tt)");
+            hql.append(" and not exists (select 1 from LichSuDatPhong ls where ls.idDatPhong = d.id and ls.ghiChu like :hotelCancelPrefix)");
+        } else if (hotelCancelled) {
+            hql.append(" and exists (select 1 from DatPhongChiTiet ct where ct.datPhong = d and trim(ct.trangThai) = :tt)");
+            hql.append(" and exists (select 1 from LichSuDatPhong ls where ls.idDatPhong = d.id and ls.ghiChu like :hotelCancelPrefix)");
         } else if (trangThai != null) {
             hql.append(" and exists (select 1 from DatPhongChiTiet ct where ct.datPhong = d and trim(ct.trangThai) = :tt)");
         }
@@ -242,10 +250,26 @@ public class DatPhongRepository {
         if (tuKhoaKhach != null) q.setParameter("kh", "%" + tuKhoaKhach.toLowerCase() + "%");
         if (waitingForStaff || waitingForDeposit) q.setParameter("pendingStatuses", List.of(DatPhongChiTiet.CHUA_XAC_NHAN,
                 DatPhongChiTiet.TAM_GIU, "CHUA_XAC_NHAN", "TAM_GIU", "Chờ cọc", "CHO_COC"));
+        else if (guestCancelled || hotelCancelled) {
+            q.setParameter("tt", DatPhong.DA_HUY);
+            q.setParameter("hotelCancelPrefix", "[Khách sạn hủy]%");
+        }
         else if (trangThai != null) q.setParameter("tt", chuanHoaTrangThai(trangThai));
         if (tuNgay != null)      q.setParameter("tu", tuNgay.atStartOfDay());
         if (denNgay != null)     q.setParameter("den", denNgay.plusDays(1).atStartOfDay());
-        return q.getResultList();
+        List<DatPhong> results = q.getResultList();
+        for (DatPhong dp : results) deduplicateDetails(s, dp);
+        return results;
+    }
+
+    private void deduplicateDetails(Session s, DatPhong dp) {
+        if (dp == null || dp.getChiTiet() == null || dp.getChiTiet().size() <= 1) return;
+        Map<Long, DatPhongChiTiet> unique = new LinkedHashMap<>();
+        for (DatPhongChiTiet ct : dp.getChiTiet()) {
+            if (ct != null && ct.getId() != null) unique.putIfAbsent(ct.getId(), ct);
+        }
+        s.evict(dp);
+        dp.setChiTiet(new ArrayList<>(unique.values()));
     }
 
     private String chuanHoaTrangThai(String tt) {
@@ -271,13 +295,17 @@ public class DatPhongRepository {
                         select distinct d from DatPhong d
                           join fetch d.khachHang
                           left join fetch d.chiTiet c
-                          left join fetch c.phong p
+                          left join fetch c.lichSuPhong ls
+                          left join fetch ls.phong p
                           left join fetch p.loaiPhong
                         where d.id = :id
                         """, DatPhong.class)
                 .setParameter("id", id)
                 .getResultList();
-        return rs.isEmpty() ? null : rs.get(0);
+        if (rs.isEmpty()) return null;
+        DatPhong dp = rs.get(0);
+        deduplicateDetails(s, dp);
+        return dp;
     }
 
     // ------------------------------------------------------------------ HỦY PHÒNG
@@ -562,6 +590,12 @@ public class DatPhongRepository {
                     if (tuoi >= 14) throw new NghiepVuException("Chỉ khách dưới 14 tuổi mới được chọn 'Không có' giấy tờ.");
                 } else if (guest.soGiayTo() == null || guest.soGiayTo().isBlank()) {
                     throw new NghiepVuException("Vui lòng nhập số giấy tờ.");
+                } else {
+                    String soGt = guest.soGiayTo().trim();
+                    if ("CCCD".equals(loaiGiayTo) && !soGt.matches("^\\d{12}$"))
+                        throw new NghiepVuException("Số CCCD phải gồm đúng 12 chữ số.");
+                    if ("Hộ chiếu".equals(loaiGiayTo) && !soGt.matches("^[A-Za-z]\\d{8}$"))
+                        throw new NghiepVuException("Số hộ chiếu phải bắt đầu bằng 1 chữ cái và tiếp theo là 8 chữ số.");
                 }
                 if ("Khác".equals(loaiGiayTo) && (guest.moTaGiayTo() == null || guest.moTaGiayTo().isBlank()))
                     throw new NghiepVuException("Vui lòng ghi rõ tên giấy tờ khi chọn 'Khác'.");
@@ -620,7 +654,18 @@ public class DatPhongRepository {
 
         luuDatPhong(s, dp);
         Map<Long, DatPhongChiTiet> chiTietTheoPhong = new HashMap<>();
-        for (DatPhongChiTiet ct : dp.getChiTiet()) chiTietTheoPhong.put(ct.getPhong().getId(), ct);
+        for (DatPhongChiTiet ct : dp.getChiTiet()) {
+            LichSuDoiPhong initialRoom = new LichSuDoiPhong();
+            initialRoom.setDatPhongChiTiet(ct);
+            initialRoom.setPhong(ct.getPhong());
+            initialRoom.setBatDauLuc(dp.getThoiGianNhanPhong() != null ? dp.getThoiGianNhanPhong() : LocalDateTime.now());
+            initialRoom.setKetThucLuc(null);
+            initialRoom.setChenhLechGia(BigDecimal.ZERO);
+            initialRoom.setLyDo("Nhận phòng ban đầu");
+            s.persist(initialRoom);
+            ct.getLichSuPhong().add(initialRoom);
+            chiTietTheoPhong.put(ct.getPhong().getId(), ct);
+        }
         for (PhongYeuCau pyc : dsPhong) {
             DatPhongChiTiet ct = chiTietTheoPhong.get(pyc.idPhong());
             List<KhachLuuTruYeuCau> khach = pyc.khachLuuTru();
@@ -676,7 +721,10 @@ public class DatPhongRepository {
                 ls.setThoiGianDatPhong(LocalDateTime.now());
             }
             ls.setSoTienGiaoDich(hoan);
-            ls.setGhiChu(ghiChu);
+            String cancelPrefix = "KHACH_SAN_HUY".equals(loaiHuyChuanHoa) ? "[Khách sạn hủy] " : "[Khách hủy] ";
+            String storedReason = cancelPrefix + ghiChu.trim();
+            if (storedReason.length() > 255) storedReason = storedReason.substring(0, 255);
+            ls.setGhiChu(storedReason);
             if (ls.getId() == null) luuLichSuHuy(s, ls);
             tx.commit();
             return ls;
@@ -746,8 +794,8 @@ public class DatPhongRepository {
                 DatPhong booking = session.find(DatPhong.class, bookingId, LockModeType.PESSIMISTIC_WRITE);
                 if (booking == null) continue;
                 List<DatPhongChiTiet> details = session.createQuery("""
-                                select c from DatPhongChiTiet c
-                                join fetch c.phong p left join fetch p.loaiPhong
+                                select distinct c from DatPhongChiTiet c
+                                left join fetch c.lichSuPhong ls left join fetch ls.phong p left join fetch p.loaiPhong
                                 where c.datPhong.id = :id
                                 """, DatPhongChiTiet.class)
                         .setParameter("id", bookingId).getResultList();
@@ -759,8 +807,6 @@ public class DatPhongRepository {
                 if (!changed) continue;
                 booking.setSoDem(details.stream().map(DatPhongChiTiet::getThoiGianLuuTru)
                         .filter(Objects::nonNull).max(Integer::compareTo).orElse(booking.getSoDem()));
-                TaiChinhDatPhong.dongBo(session, bookingId);
-                hoanPhanThuDuNeuCo(session, booking);
                 TaiChinhDatPhong.dongBo(session, bookingId);
             }
             tx.commit();
@@ -782,10 +828,11 @@ public class DatPhongRepository {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             Map<Long, Long> bookingByRoom = new LinkedHashMap<>();
             List<Object[]> rows = s.createQuery("""
-                            select ct.phong.id, ct.datPhong.id
-                            from DatPhongChiTiet ct
-                            where trim(ct.trangThai) in :inStayStatuses
-                               or trim(ct.datPhong.trangThai) in :inStayStatuses
+                            select ls.phong.id, ct.datPhong.id
+                            from LichSuDoiPhong ls join ls.datPhongChiTiet ct
+                            where ls.ketThucLuc is null
+                              and (trim(ct.trangThai) in :inStayStatuses
+                               or trim(ct.datPhong.trangThai) in :inStayStatuses)
                             order by ct.datPhong.id desc, ct.id desc
                             """, Object[].class)
                     .setParameter("inStayStatuses", TRANG_THAI_DANG_LUU_TRU)
@@ -803,10 +850,11 @@ public class DatPhongRepository {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             Map<Long, String> bookingCodeByRoom = new LinkedHashMap<>();
             List<Object[]> rows = s.createQuery("""
-                            select ct.phong.id, ct.datPhong.maDatPhong
-                            from DatPhongChiTiet ct
-                            where trim(ct.trangThai) in :inStayStatuses
-                               or trim(ct.datPhong.trangThai) in :inStayStatuses
+                            select ls.phong.id, ct.datPhong.maDatPhong
+                            from LichSuDoiPhong ls join ls.datPhongChiTiet ct
+                            where ls.ketThucLuc is null
+                              and (trim(ct.trangThai) in :inStayStatuses
+                               or trim(ct.datPhong.trangThai) in :inStayStatuses)
                             order by ct.datPhong.id desc, ct.id desc
                             """, Object[].class)
                     .setParameter("inStayStatuses", TRANG_THAI_DANG_LUU_TRU)
@@ -823,11 +871,11 @@ public class DatPhongRepository {
     public DatPhong layDonDangLuuTru(Long bookingId, Long roomId) {
         if (bookingId == null) return null;
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
-            String roomFilter = roomId == null ? "" : "and ct.phong.id=:room";
+            String roomFilter = roomId == null ? "" : "and ls.phong.id=:room and ls.ketThucLuc is null";
             var query = s.createQuery("""
                             select dp from DatPhong dp join fetch dp.khachHang
                             where dp.id=:booking and exists (
-                                select ct.id from DatPhongChiTiet ct
+                                select ct.id from LichSuDoiPhong ls join ls.datPhongChiTiet ct
                                 where ct.datPhong=dp %s
                                   and (trim(ct.trangThai) in :inStayStatuses
                                        or trim(dp.trangThai) in :inStayStatuses)
@@ -846,8 +894,8 @@ public class DatPhongRepository {
             List<DatPhong> bookings = s.createQuery("""
                             select distinct dp from DatPhong dp join fetch dp.khachHang
                             where exists (
-                                select ct.id from DatPhongChiTiet ct
-                                where ct.datPhong=dp and ct.phong.id=:room
+                                select ct.id from LichSuDoiPhong ls join ls.datPhongChiTiet ct
+                                where ct.datPhong=dp and ls.phong.id=:room and ls.ketThucLuc is null
                                   and (
                                       trim(ct.trangThai) in :inStayStatuses
                                       or trim(dp.trangThai) in :inStayStatuses
@@ -867,9 +915,10 @@ public class DatPhongRepository {
     public List<KhachLuuTruChiTiet> layKhachLuuTruTheoDatPhong(Long idDatPhong) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             return s.createQuery("""
-                            select k from KhachLuuTruChiTiet k
+                            select distinct k from KhachLuuTruChiTiet k
                               join fetch k.datPhongChiTiet ct
-                              join fetch ct.phong
+                              left join fetch ct.lichSuPhong ls
+                              left join fetch ls.phong
                             where ct.datPhong.id = :id
                             order by ct.id, k.idKhachLuuTru
                             """, KhachLuuTruChiTiet.class)
@@ -881,8 +930,8 @@ public class DatPhongRepository {
     public List<LichSuDoiPhong> layLichSuDoiPhong(Long idDatPhong) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             return s.createQuery("select h from LichSuDoiPhong h join fetch h.datPhongChiTiet c " +
-                            "join fetch c.datPhong d join fetch h.phongCu join fetch h.phongMoi left join fetch h.nguoiTao " +
-                            "where d.id=:id order by h.doiLuc desc", LichSuDoiPhong.class)
+                            "join fetch c.datPhong d join fetch h.phong left join fetch h.nguoiTao " +
+                            "where d.id=:id order by h.batDauLuc desc, h.idLichSuDoiPhong desc", LichSuDoiPhong.class)
                     .setParameter("id", idDatPhong).getResultList();
         }
     }
@@ -896,8 +945,8 @@ public class DatPhongRepository {
     private boolean phongMoiBiChiếm(Session s, Long roomId, Long detailId,
                                     LocalDateTime from, LocalDateTime until) {
         Long overlap = s.createQuery("""
-                        select count(c.id) from DatPhongChiTiet c
-                        where c.phong.id=:room and c.id<>:detail and c.trangThai in :active
+                        select count(distinct c.id) from LichSuDoiPhong ls join ls.datPhongChiTiet c
+                        where ls.phong.id=:room and ls.ketThucLuc is null and c.id<>:detail and c.trangThai in :active
                           and c.datPhong.thoiGianNhanPhong<:until and c.datPhong.thoiGianTraPhong>:from
                         """, Long.class)
                 .setParameter("room", roomId).setParameter("detail", detailId)
@@ -921,10 +970,10 @@ public class DatPhongRepository {
             LocalDateTime now = LocalDateTime.now();
             List<Phong> candidates = s.createQuery("select p from Phong p join fetch p.loaiPhong lp join fetch lp.loaiGiuong " +
                             "where p.id<>:current and p.trangThai in :allowed and not exists " +
-                            "(select c.id from DatPhongChiTiet c where c.phong=p and c.id<>:detail " +
+                            "(select ls.idLichSuDoiPhong from LichSuDoiPhong ls join ls.datPhongChiTiet c where ls.phong=p and ls.ketThucLuc is null and c.id<>:detail " +
                             "and c.trangThai in :active and c.datPhong.thoiGianNhanPhong<:checkout " +
                             "and c.datPhong.thoiGianTraPhong>:checkin) and not exists " +
-                            "(select clean.id from DatPhongChiTiet clean where clean.phong=p " +
+                            "(select cleanLs.idLichSuDoiPhong from LichSuDoiPhong cleanLs join cleanLs.datPhongChiTiet clean where cleanLs.phong=p and cleanLs.ketThucLuc is null " +
                             "and clean.trangThai in :checkedOut and clean.thoiGianCheckOut>:cleaningCutoff) " +
                             "order by p.maPhong", Phong.class)
                     .setParameter("current", ct.getPhong().getId()).setParameter("detail", idChiTiet)
@@ -988,11 +1037,23 @@ public class DatPhongRepository {
             BigDecimal oldNight = oldRoom.getLoaiPhong().getGiaMoiDem();
             BigDecimal newNight = newRoom.getLoaiPhong().getGiaMoiDem();
             BigDecimal delta = newNight.subtract(oldNight).multiply(BigDecimal.valueOf(dp.getSoDem()));
+            LocalDateTime now = LocalDateTime.now();
+            List<LichSuDoiPhong> activeEntries = s.createQuery(
+                            "from LichSuDoiPhong h where h.datPhongChiTiet.id=:ctId and h.ketThucLuc is null",
+                            LichSuDoiPhong.class)
+                    .setParameter("ctId", ct.getId()).getResultList();
+            for (LichSuDoiPhong prev : activeEntries) prev.setKetThucLuc(now);
+
             LichSuDoiPhong history = new LichSuDoiPhong();
-            history.setDatPhongChiTiet(ct); history.setPhongCu(oldRoom); history.setPhongMoi(newRoom);
-            history.setDoiLuc(LocalDateTime.now()); history.setChenhLechGia(delta); history.setLyDo(lyDo.trim());
+            history.setDatPhongChiTiet(ct);
+            history.setPhong(newRoom);
+            history.setBatDauLuc(now);
+            history.setKetThucLuc(null);
+            history.setChenhLechGia(delta);
+            history.setLyDo(lyDo.trim());
             if (idNhanVien != null) history.setNguoiTao(s.getReference(NhanVien.class, idNhanVien));
             s.persist(history);
+            ct.getLichSuPhong().add(history);
             ct.setPhong(newRoom);
             oldRoom.setTrangThai(Phong.CAN_DON);
             newRoom.setTrangThai(Phong.DANG_O);
@@ -1016,7 +1077,7 @@ public class DatPhongRepository {
             if (!ngayTraMoi.isAfter(oldDate)) throw new NghiepVuException("Ngày trả mới phải sau ngày trả hiện tại.");
             long nights = ChronoUnit.DAYS.between(dp.getThoiGianNhanPhong().toLocalDate(), ngayTraMoi);
             if (nights > 30) throw new NghiepVuException("Mỗi đơn đặt phòng tối đa 30 đêm.");
-            List<DatPhongChiTiet> details = s.createQuery("select c from DatPhongChiTiet c join fetch c.phong p " +
+            List<DatPhongChiTiet> details = s.createQuery("select distinct c from DatPhongChiTiet c left join fetch c.lichSuPhong ls left join fetch ls.phong p " +
                             "left join fetch p.loaiPhong where c.datPhong.id=:id", DatPhongChiTiet.class)
                     .setParameter("id", idDatPhong).getResultList();
             if (details.stream().anyMatch(c -> c.getPhong().getLoaiPhong() == null))
@@ -1025,7 +1086,7 @@ public class DatPhongRepository {
                 throw new NghiepVuException("Chỉ gia hạn khi tất cả phòng trong đơn đã check-in.");
             LocalDateTime newCheckout = ngayTraMoi.atTime(GIO_TRA_PHONG);
             for (DatPhongChiTiet ct : details) {
-                Long conflict = s.createQuery("select count(c.id) from DatPhongChiTiet c where c.phong.id=:room " +
+                Long conflict = s.createQuery("select count(distinct c.id) from LichSuDoiPhong ls join ls.datPhongChiTiet c where ls.phong.id=:room and ls.ketThucLuc is null " +
                                 "and c.id<>:detail and c.trangThai in :active and c.datPhong.thoiGianNhanPhong<:newEnd " +
                                 "and c.datPhong.thoiGianTraPhong>:oldEnd", Long.class)
                         .setParameter("room", ct.getPhong().getId()).setParameter("detail", ct.getId())
@@ -1063,13 +1124,13 @@ public class DatPhongRepository {
             if (!ngayTraMoi.isAfter(oldDate)) throw new NghiepVuException("Ngày trả mới phải sau ngày trả hiện tại.");
             long nights = ChronoUnit.DAYS.between(dp.getThoiGianNhanPhong().toLocalDate(), ngayTraMoi);
             if (nights > 30) throw new NghiepVuException("Mỗi đơn đặt phòng tối đa 30 đêm.");
-            List<DatPhongChiTiet> details = s.createQuery("select c from DatPhongChiTiet c join fetch c.phong p " +
+            List<DatPhongChiTiet> details = s.createQuery("select distinct c from DatPhongChiTiet c left join fetch c.lichSuPhong ls left join fetch ls.phong p " +
                             "where c.datPhong.id=:id", DatPhongChiTiet.class).setParameter("id", idDatPhong).getResultList();
             if (details.isEmpty() || details.stream().anyMatch(c -> !DatPhongChiTiet.KHACH_DANG_O.equals(c.getTrangThai())))
                 throw new NghiepVuException("Chỉ gia hạn khi tất cả phòng trong đơn đã check-in.");
             LocalDateTime end = ngayTraMoi.atTime(GIO_TRA_PHONG);
             for (DatPhongChiTiet ct : details) {
-                Long conflict = s.createQuery("select count(c.id) from DatPhongChiTiet c where c.phong.id=:room " +
+                Long conflict = s.createQuery("select count(distinct c.id) from LichSuDoiPhong ls join ls.datPhongChiTiet c where ls.phong.id=:room and ls.ketThucLuc is null " +
                                 "and c.id<>:detail and c.trangThai in :active and c.datPhong.thoiGianNhanPhong<:newEnd " +
                                 "and c.datPhong.thoiGianTraPhong>:oldEnd", Long.class)
                         .setParameter("room", ct.getPhong().getId()).setParameter("detail", ct.getId())
@@ -1122,7 +1183,15 @@ public class DatPhongRepository {
         boolean committedBeforeBusinessMessage = false;
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             tx = s.beginTransaction();
-            DatPhongChiTiet ct = s.find(DatPhongChiTiet.class, idChiTiet, LockModeType.PESSIMISTIC_WRITE);
+            DatPhongChiTiet ct = s.createQuery("""
+                            select distinct c from DatPhongChiTiet c
+                            left join fetch c.lichSuPhong ls
+                            left join fetch ls.phong p
+                            left join fetch p.loaiPhong
+                            where c.id = :id
+                            """, DatPhongChiTiet.class)
+                    .setParameter("id", idChiTiet)
+                    .uniqueResult();
             if (ct == null) throw new NghiepVuException("Không tìm thấy phòng trong đơn đặt.");
             DatPhong dp = s.find(DatPhong.class, ct.getDatPhong().getId(), LockModeType.PESSIMISTIC_WRITE);
             if (dp == null) throw new NghiepVuException("Không tìm thấy đơn đặt phòng.");
@@ -1149,7 +1218,10 @@ public class DatPhongRepository {
                 dp.setTongTien(dp.getTongTien().add(earlyCharge));
                 ct.setTrangThai(DatPhongChiTiet.KHACH_DANG_O);
                 ct.setThoiGianCheckIn(now);
-                ct.getPhong().setTrangThai(Phong.DANG_O);
+                for (LichSuDoiPhong ls : ct.getLichSuPhong()) {
+                    if (ls.getKetThucLuc() == null) ls.setBatDauLuc(now);
+                }
+                if (ct.getPhong() != null) ct.getPhong().setTrangThai(Phong.DANG_O);
                 TaiChinhDatPhong.dongBo(s, dp.getId());
             } else {
                 if (!DatPhongChiTiet.KHACH_DANG_O.equals(current))
@@ -1175,15 +1247,16 @@ public class DatPhongRepository {
                 }
                 capTienPhongTheoThoiGianLuuTruThucTe(dp, ct, now);
                 TaiChinhDatPhong.dongBo(s, dp.getId());
-                hoanPhanThuDuNeuCo(s, dp);
-                TaiChinhDatPhong.dongBo(s, dp.getId());
                 if (dp.getTienThanhToan().signum() > 0)
                     throw new NghiepVuException("Chưa thể check-out: đơn còn phải thanh toán "
                             + String.format(java.util.Locale.forLanguageTag("vi-VN"), "%,.0f", dp.getTienThanhToan()) + " ₫.");
                 ct.setTrangThai(DatPhongChiTiet.DA_TRA_PHONG);
                 ct.setThoiGianCheckOut(now);
+                for (LichSuDoiPhong ls : ct.getLichSuPhong()) {
+                    if (ls.getKetThucLuc() == null) ls.setKetThucLuc(now);
+                }
                 // A checked-out booking detail is the source of truth even if the room status drifted earlier.
-                ct.getPhong().setTrangThai(Phong.CAN_DON);
+                if (ct.getPhong() != null) ct.getPhong().setTrangThai(Phong.CAN_DON);
                 Long existingCleaningTask = s.createQuery("""
                                 select count(nv.idNhiemVu) from NhiemVuDonPhong nv
                                 where nv.datPhongChiTiet.id = :detailId and nv.loaiNhiemVu = 'SAU_TRA_PHONG'
@@ -1264,8 +1337,11 @@ public class DatPhongRepository {
                     throw new NghiepVuException("Hồ sơ khách lưu trú còn thiếu họ tên hoặc ngày sinh.");
                 int age = Period.between(guest.getNgaySinh(), booking.getThoiGianNhanPhong().toLocalDate()).getYears();
                 if (age >= 14 && (!"CCCD".equals(guest.getLoaiGiayTo())
-                        || guest.getSoGiayTo() == null || guest.getSoGiayTo().isBlank()))
-                    throw new NghiepVuException("Khách từ đủ 14 tuổi phải có số CCCD hợp lệ trước khi xác nhận.");
+                        || guest.getSoGiayTo() == null || !guest.getSoGiayTo().trim().matches("^\\d{12}$")))
+                    throw new NghiepVuException("Khách từ đủ 14 tuổi phải có số CCCD gồm đúng 12 chữ số trước khi xác nhận.");
+                if ("Hộ chiếu".equals(guest.getLoaiGiayTo())
+                        && (guest.getSoGiayTo() == null || !guest.getSoGiayTo().trim().matches("^[A-Za-z]\\d{8}$")))
+                    throw new NghiepVuException("Số hộ chiếu phải bắt đầu bằng 1 chữ cái và tiếp theo là 8 chữ số.");
                 if (age < 14 && !"Không có".equals(guest.getLoaiGiayTo())
                         && (guest.getSoGiayTo() == null || guest.getSoGiayTo().isBlank()))
                     throw new NghiepVuException("Hồ sơ giấy tờ của khách dưới 14 tuổi chưa đầy đủ.");

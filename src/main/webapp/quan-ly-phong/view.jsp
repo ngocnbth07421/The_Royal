@@ -1,4 +1,4 @@
-<%@ page contentType="text/html;charset=UTF-8" language="java" %>
+﻿<%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <!DOCTYPE html>
@@ -296,7 +296,7 @@
                                 <c:set var="t" value="${mapTang[p.idTang]}" />
                                 <c:set var="tn" value="${t != null ? mapToaNha[t.idToaNha] : null}" />
                                 <c:set var="lp" value="${mapLoaiPhong[p.idLoaiPhong]}" />
-                                <tr data-room="${p.maPhong} ${lp.ten}" data-building="${tn != null ? tn.ten : 'Chưa gán'}" data-floor="${t != null ? t.soTang : 'N/A'}" data-status="${p.trangThai}" data-price="${lp != null ? lp.giaMoiDem : ''}" data-id="${p.id}" style="border-bottom: 1px solid #f0f4f2; transition: background 0.15s;">
+                                <tr data-room="${p.maPhong} ${lp.ten}" data-building="${tn != null ? tn.ten : ''}" data-floor="${t != null ? t.soTang : ''}" data-status="${p.trangThai}" data-price="${lp != null ? lp.giaMoiDem : ''}" data-id="${p.id}" style="border-bottom: 1px solid #f0f4f2; transition: background 0.15s;">
                                     <td style="padding: 12px 16px; font-size: 13px; color: #6b7a70;">
                                         ${loop.index + 1}
                                     </td>
@@ -305,13 +305,13 @@
                                     </td>
                                     <td style="padding: 12px 16px; font-size: 13px; color: #3d4a41;">
                                         <i class='bx bx-buildings' style="color: #557c56;"></i>
-                                        Tòa ${tn != null ? tn.ten : 'Chưa gán'} — Tầng ${t != null ? t.soTang : 'N/A'}
+                                        Tòa ${tn != null ? tn.ten : ''} — Tầng ${t != null ? t.soTang : ''}
                                     </td>
                                     <td style="padding: 12px 16px; font-size: 13px; font-weight: 600; color: #2b3a33;">
-                                        ${lp != null ? lp.ten : 'Chưa phân loại'}
+                                        ${lp != null ? lp.ten : ''}
                                     </td>
                                     <td style="padding: 12px 16px; font-size: 13px; font-weight: 700; color: #b78103;">
-                                        <c:choose><c:when test="${lp != null}"><fmt:formatNumber value="${lp.giaMoiDem}" type="currency" currencySymbol="₫" maxFractionDigits="0"/></c:when><c:otherwise>—</c:otherwise></c:choose>
+                                        <c:choose><c:when test="${lp != null}"><fmt:formatNumber value="${lp.giaMoiDem}" type="currency" currencySymbol="₫" maxFractionDigits="0"/></c:when><c:otherwise></c:otherwise></c:choose>
                                     </td>
                                     <td style="padding: 12px 16px; font-size: 13px;">
                                         <c:choose>

@@ -1,4 +1,4 @@
-<%@ page contentType="text/html;charset=UTF-8" language="java" %>
+﻿<%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <!DOCTYPE html>
@@ -161,7 +161,7 @@
                         </div>
                         <div class="info-row">
                             <span class="info-label">Vai trò hệ thống:</span>
-                            <span class="info-val" style="color: #4527a0;">${vaiTro != null ? vaiTro.tenVaiTro : 'N/A'}</span>
+                            <span class="info-val" style="color: #4527a0;">${vaiTro != null ? vaiTro.tenVaiTro : ''}</span>
                         </div>
                         <div class="info-row">
                             <span class="info-label">Ngày vào làm chính thức:</span>

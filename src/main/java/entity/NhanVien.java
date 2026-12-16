@@ -29,12 +29,8 @@ public class NhanVien {
     @Column(name = "id_nguoi_dung", insertable = false, updatable = false)
     private Long idNguoiDung;
 
-    // Quan hệ: Nhiều nhân viên - 1 vai trò
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_vai_tro", referencedColumnName = "id_vai_tro")
-    private VaiTro vaiTro;
-
-    @Column(name = "id_vai_tro", insertable = false, updatable = false)
+    // Vai trò được suy ra từ nguoi_dung.id_vai_tro; giữ @Transient idVaiTro cho binding form.
+    @Transient
     private Long idVaiTro;
 
     @Column(name = "ma_nhan_vien", length = 20, nullable = false, unique = true)
@@ -76,14 +72,15 @@ public class NhanVien {
     public Long getIdNhanVien() { return idNhanVien; }
     public void setIdNhanVien(Long idNhanVien) { this.idNhanVien = idNhanVien; }
 
-    public VaiTro getVaiTro() { return vaiTro; }
-    public void setVaiTro(VaiTro vaiTro) { this.vaiTro = vaiTro; }
+    public VaiTro getVaiTro() { return nguoiDung != null ? nguoiDung.getVaiTro() : null; }
+    public void setVaiTro(VaiTro vaiTro) {
+        if (this.nguoiDung != null) this.nguoiDung.setVaiTro(vaiTro);
+        this.idVaiTro = vaiTro != null ? vaiTro.getIdVaiTro() : null;
+    }
 
-    public Long getIdVaiTro() { return idVaiTro != null ? idVaiTro : (vaiTro != null ? vaiTro.getIdVaiTro() : null); }
+    public Long getIdVaiTro() { return idVaiTro != null ? idVaiTro : (getVaiTro() != null ? getVaiTro().getIdVaiTro() : null); }
     public void setIdVaiTro(Long idVaiTro) {
         this.idVaiTro = idVaiTro;
-        this.vaiTro = idVaiTro == null ? null : new VaiTro();
-        if (this.vaiTro != null) this.vaiTro.setIdVaiTro(idVaiTro);
     }
 
     public String getMaNhanVien() { return maNhanVien; }

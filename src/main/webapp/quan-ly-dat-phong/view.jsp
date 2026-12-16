@@ -38,7 +38,8 @@
                 <option value="DA_TRA_PHONG" ${trangThai eq 'DA_TRA_PHONG' ? 'selected' : ''}>Đã trả phòng</option>
                 <option value="KHACH_HUY" ${trangThai eq 'KHACH_HUY' ? 'selected' : ''}>Khách hủy</option>
                 <option value="KHACH_SAN_HUY" ${trangThai eq 'KHACH_SAN_HUY' ? 'selected' : ''}>Khách sạn hủy</option>
-                <option value="TU_HUY" ${trangThai eq 'TU_HUY' ? 'selected' : ''}>Tự hủy</option>
+                <option value="KHONG_DEN" ${trangThai eq 'KHONG_DEN' ? 'selected' : ''}>Không đến</option>
+                <option value="KHONG_THANH_CONG" ${trangThai eq 'KHONG_THANH_CONG' ? 'selected' : ''}>Không thành công</option>
             </select>
         </div>
         <div class="field">
@@ -64,7 +65,19 @@
             </div>
         </c:when>
         <c:otherwise>
-            <div class="table-scroll">
+            <style>
+                .booking-table-wrap { overflow-x: visible; }
+                .booking-table-wrap table { width: 100%; min-width: 0; border-collapse: collapse; }
+                .booking-table-wrap th,
+                .booking-table-wrap td { padding: 10px 8px; font-size: 13px; white-space: normal; word-break: break-word; }
+                .booking-table-wrap th { white-space: nowrap; font-size: 11.5px; }
+                .booking-table-wrap td.num,
+                .booking-table-wrap th.num { white-space: nowrap; }
+                .booking-table-wrap .booking-actions-cell { white-space: nowrap; width: 1%; text-align: center; }
+                .booking-table-wrap .booking-list-actions { justify-content: center; }
+                .booking-table-wrap .booking-list-actions .btn { padding: 6px 10px; font-size: 12.5px; }
+            </style>
+            <div class="table-scroll booking-table-wrap">
                 <table>
                     <thead><tr><th>Mã đặt</th><th>Phòng</th><th>Khách hàng</th><th>Số điện thoại</th><th>Nhận phòng</th><th>Trả phòng</th><th class="num">Số đêm</th><th class="num">Tổng tiền</th><th>Trạng thái</th><th class="booking-actions-cell">Hành động</th></tr></thead>
                     <tbody>
@@ -73,7 +86,7 @@
                             <td><a href="${ctx}/dat-phong?action=chiTiet&id=${d.id}"><b><c:out value="${d.maDatPhong}"/></b></a></td>
                             <td>
                                 <c:choose>
-                                    <c:when test="${empty d.chiTiet}">—</c:when>
+                                    <c:when test="${empty d.chiTiet}"></c:when>
                                     <c:otherwise>
                                         <c:forEach var="ct" items="${d.chiTiet}" varStatus="st">
                                             <c:if test="${not st.first}">, </c:if><b><c:out value="${ct.phong.maPhong}"/></b>

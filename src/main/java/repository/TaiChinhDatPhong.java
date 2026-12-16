@@ -41,7 +41,7 @@ public final class TaiChinhDatPhong {
         BigDecimal fees = zero(booking.getPhiDichVu());
         BigDecimal charges = room.subtract(discount).add(fees).add(zero(services)).max(BigDecimal.ZERO);
         BigDecimal collected = zero(paid).subtract(zero(refunded)).max(BigDecimal.ZERO);
-        BigDecimal total = charges.max(collected);
+        BigDecimal total = charges;
 
         booking.setTongTien(total);
         booking.setTienCoc(collected);

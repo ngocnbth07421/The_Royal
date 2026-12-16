@@ -1,4 +1,4 @@
-<%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
+﻿<%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Xác nhận đặt phòng | The Royal</title><link rel="stylesheet" href="${pageContext.request.contextPath}/css/customer-site.css?v=20261215-2"></head>
@@ -12,4 +12,4 @@
     <section class="booking-panel"><h2>Thông tin khách đặt</h2><div class="guest-profile"><div><small>HỌ TÊN</small><b><c:out value="${sessionScope.currentKhachHang.hoTen}"/></b></div><div><small>SỐ ĐIỆN THOẠI</small><b><c:out value="${sessionScope.currentKhachHang.soDienThoai}"/></b></div><div><small>EMAIL</small><b><c:out value="${sessionScope.currentKhachHang.email}"/></b></div></div><p class="booking-hint">Sau khi thanh toán đủ tiền cọc trong 30 phút, đơn chuyển sang “Chờ xác nhận” và phòng được giữ chỗ. Lễ tân, quản lý hoặc admin sẽ kiểm tra thông tin trước khi xác nhận đơn. Mã giảm giá có thể áp dụng tại bước thanh toán hóa đơn.</p></section>
     <%@ include file="/layout/dieu-khoan-dat-phong.jspf" %>
     <div class="booking-actions"><a class="btn btn-outline" href="javascript:history.back()">Chọn lại phòng</a><button class="btn btn-green btn-large" type="submit">Gửi yêu cầu đặt phòng <i class="bx bx-check"></i></button></div>
-</form></main><%@ include file="/layout/customer-footer.jspf" %><script src="${ctx}/js/booking-occupants.js?v=20261210-1"></script></body></html>
+</form></main><%@ include file="/layout/customer-footer.jspf" %><script src="${ctx}/js/booking-occupants.js?v=20261216-4"></script></body></html>

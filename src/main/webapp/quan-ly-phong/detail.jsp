@@ -1,4 +1,4 @@
-<%@ page contentType="text/html;charset=UTF-8" language="java" %>
+﻿<%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
@@ -197,16 +197,16 @@
                         </div>
                         <div class="info-row">
                             <span class="info-label">Tầng:</span>
-                            <span class="info-val">Tầng ${tang != null ? tang.soTang : 'N/A'}</span>
+                            <span class="info-val">Tầng ${tang != null ? tang.soTang : ''}</span>
                         </div>
                         <div class="info-row">
                             <span class="info-label">Loại phòng:</span>
-                            <span class="info-val">${loaiPhong != null ? loaiPhong.ten : 'Chưa phân loại'}</span>
+                            <span class="info-val">${loaiPhong != null ? loaiPhong.ten : ''}</span>
                         </div>
                         <div class="info-row">
                             <span class="info-label">Giá niêm yết mỗi đêm:</span>
                             <span class="info-val" style="color: #b78103; font-size: 16px;">
-                                <c:choose><c:when test="${loaiPhong != null}"><fmt:formatNumber value="${loaiPhong.giaMoiDem}" type="currency" currencySymbol="₫" maxFractionDigits="0"/></c:when><c:otherwise>—</c:otherwise></c:choose>
+                                <c:choose><c:when test="${loaiPhong != null}"><fmt:formatNumber value="${loaiPhong.giaMoiDem}" type="currency" currencySymbol="₫" maxFractionDigits="0"/></c:when><c:otherwise></c:otherwise></c:choose>
                             </span>
                         </div>
                         <div class="info-row">

@@ -1,4 +1,4 @@
-<%@ page contentType="text/html;charset=UTF-8" language="java" %>
+﻿<%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <c:set var="tieuDe" value="Quản lý thanh toán"/>
@@ -85,8 +85,8 @@
                     <c:forEach var="tt" items="${dsThanhToan}">
                         <tr>
                             <td>${tt.id}</td>
-                            <td class="fw-bold"><c:choose><c:when test="${not empty tt.theThanhVien}"><c:out value="${tt.theThanhVien.maQr}"/></c:when><c:otherwise>—</c:otherwise></c:choose></td>
-                            <td class="fw-bold"><c:choose><c:when test="${not empty tt.datPhong}"><c:out value="${tt.datPhong.maDatPhong}"/></c:when><c:otherwise>—</c:otherwise></c:choose></td>
+                            <td class="fw-bold"><c:choose><c:when test="${not empty tt.datPhong and not empty tt.datPhong.khachHang}"><c:out value="${tt.datPhong.khachHang.hoTen}"/></c:when><c:otherwise></c:otherwise></c:choose></td>
+                            <td class="fw-bold"><c:choose><c:when test="${not empty tt.datPhong}"><c:out value="${tt.datPhong.maDatPhong}"/></c:when><c:otherwise></c:otherwise></c:choose></td>
                             <td>${tt.phuongThucThanhToan}</td>
                             <td class="text-danger fw-bold"><fmt:formatNumber value="${tt.tienThanhToan}" type="number"/> đ</td>
                             <td>

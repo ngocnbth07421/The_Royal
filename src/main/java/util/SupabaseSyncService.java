@@ -196,15 +196,15 @@ public final class SupabaseSyncService {
         makeUnmappedColumnsNullable(target, table);
     }
 
-    /** Make the removed room-detail link optional on installations with the old mirror schema. */
+    /** Make any removed/legacy columns on the Supabase mirror nullable so inserts never violate old NOT NULL constraints. */
     private static void makeUnmappedColumnsNullable(Connection target, TablePlan table) throws SQLException {
-        String legacyColumn = "id_dat_phong_chi_tiet";
-        if (!"su_dung_dich_vu".equalsIgnoreCase(table.name)
-                || table.columns.stream().anyMatch(column -> legacyColumn.equalsIgnoreCase(column.name))) return;
+        java.util.Set<String> activeColumns = new java.util.HashSet<>();
+        for (ColumnPlan col : table.columns) activeColumns.add(col.name.toLowerCase(Locale.ROOT));
         DatabaseMetaData metadata = target.getMetaData();
-        try (ResultSet columns = metadata.getColumns(target.getCatalog(), "public", table.name, legacyColumn)) {
+        try (ResultSet columns = metadata.getColumns(target.getCatalog(), "public", table.name, "%")) {
             while (columns.next()) {
                 String name = columns.getString("COLUMN_NAME");
+                if (name == null || activeColumns.contains(name.toLowerCase(Locale.ROOT))) continue;
                 if (columns.getInt("NULLABLE") != DatabaseMetaData.columnNoNulls) continue;
                 try (Statement statement = target.createStatement()) {
                     statement.execute("ALTER TABLE public." + quotePg(table.name) + " ALTER COLUMN "

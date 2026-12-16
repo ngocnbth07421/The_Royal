@@ -21,11 +21,6 @@ public class DanhGia {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "id_dat_phong_chi_tiet", referencedColumnName = "id_dat_phong_chi_tiet", nullable = false)
     private DatPhongChiTiet datPhongChiTiet;
-
-    // Quan hệ: Nhiều đánh giá - 1 khách hàng
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_khach_hang", referencedColumnName = "id_khach_hang", nullable = false)
-    private KhachHang khachHang;
     @Column(name = "diem_danh_gia")
     private Integer diemDanhGia;
     @Column(name = "binh_luan")
@@ -82,17 +77,21 @@ public class DanhGia {
     public DatPhongChiTiet getDatPhongChiTiet() { return datPhongChiTiet; }
     public void setDatPhongChiTiet(DatPhongChiTiet datPhongChiTiet) { this.datPhongChiTiet = datPhongChiTiet; }
 
-    public KhachHang getKhachHang() { return khachHang; }
-    public void setKhachHang(KhachHang khachHang) { this.khachHang = khachHang; }
+    @Transient
+    private Integer transientCustomerId;
+
+    @Transient
+    public KhachHang getKhachHang() { return getDatPhong() == null ? null : getDatPhong().getKhachHang(); }
+    public void setKhachHang(KhachHang khachHang) {
+        this.transientCustomerId = khachHang != null && khachHang.getId() != null ? khachHang.getId().intValue() : null;
+    }
+    @Transient
     public Integer getIdKhachHang() {
-        return khachHang != null && khachHang.getId() != null ? khachHang.getId().intValue() : null;
+        KhachHang kh = getKhachHang();
+        if (kh != null && kh.getId() != null) return kh.getId().intValue();
+        return transientCustomerId;
     }
     public void setIdKhachHang(Integer idKhachHang) {
-        if (idKhachHang != null) {
-            if (this.khachHang == null) this.khachHang = new KhachHang();
-            this.khachHang.setId(idKhachHang.longValue());
-        } else {
-            this.khachHang = null;
-        }
+        this.transientCustomerId = idKhachHang;
     }
 }

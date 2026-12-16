@@ -1,4 +1,4 @@
-<%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
+﻿<%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <c:set var="tieuDe" value="Đặt phòng"/>
@@ -114,7 +114,7 @@
     </div>
 </form>
 
-<script src="${ctx}/js/booking-occupants.js?v=20261210-1"></script>
+<script src="${ctx}/js/booking-occupants.js?v=20261216-4"></script>
 <script>
 (() => {
     const choice = document.getElementById('idKhachHang');

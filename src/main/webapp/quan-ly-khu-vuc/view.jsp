@@ -1,4 +1,4 @@
-<%@ page contentType="text/html;charset=UTF-8" language="java" %>
+﻿<%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <c:set var="tieuDe" value="Quản lý khu vực"/><c:set var="menu" value="khu-vuc"/><c:set var="useBootstrap" value="true"/>
@@ -63,7 +63,7 @@
                     <td><span class="status ${row.loai eq 'toa' ? 'status-success' : 'status-warning'}"><span class="status-dot"></span><c:out value="${row.loai eq 'toa' ? 'Tòa nhà' : 'Tầng'}"/></span></td>
                     <td><c:out value="${row.maToa}"/></td>
                     <td><c:out value="${row.tenToa}"/></td>
-                    <td><c:choose><c:when test="${row.loai eq 'tang'}">Tầng ${row.soTang}</c:when><c:otherwise>—</c:otherwise></c:choose></td>
+                    <td><c:choose><c:when test="${row.loai eq 'tang'}">Tầng ${row.soTang}</c:when><c:otherwise></c:otherwise></c:choose></td>
                     <td><div class="location-row-actions">
                         <a class="btn btn-ghost btn-small" href="${pageContext.request.contextPath}/quan-ly-khu-vuc?editType=${row.loai}&amp;editId=${row.id}"><i class='bx bx-edit-alt'></i> Sửa</a>
                         <form method="post" action="${pageContext.request.contextPath}/quan-ly-khu-vuc" onsubmit="return confirm('Xóa khu vực này? Khu vực có phòng hoặc tầng đang dùng sẽ không thể xóa.')"><input type="hidden" name="action" value="xoa"><input type="hidden" name="id" value="${row.id}"><input type="hidden" name="loai" value="${row.loai}"><button class="btn btn-danger btn-small" type="submit"><i class='bx bx-trash'></i> Xóa</button></form>

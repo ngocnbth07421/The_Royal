@@ -25,7 +25,7 @@
         <dl class="facts">
             <div><dt>Khách hàng</dt><dd><c:out value="${datPhong.khachHang.hoTen}"/></dd></div>
             <div><dt>Số điện thoại</dt><dd><c:out value="${datPhong.khachHang.soDienThoai}"/></dd></div>
-            <div><dt>Thời gian đặt</dt><dd><c:out value="${thoiGianDatPhongHienThi}" default="—"/></dd></div>
+            <div><dt>Thời gian đặt</dt><dd><c:out value="${thoiGianDatPhongHienThi}" default=""/></dd></div>
             <div><dt>Nhận phòng</dt><dd><c:out value="${thoiGianNhanPhongHienThi}"/></dd></div>
             <div><dt>Trả phòng</dt><dd><c:out value="${thoiGianTraPhongHienThi}"/></dd></div>
             <div><dt>Số đêm</dt><dd>${datPhong.soDem}</dd></div>
@@ -58,12 +58,12 @@
                     <c:forEach var="ct" items="${datPhong.chiTiet}">
                         <tr>
                             <td><b><c:out value="${ct.phong.maPhong}"/></b></td>
-                            <td><c:choose><c:when test="${not empty ct.phong.loaiPhong}"><c:out value="${ct.phong.loaiPhong.ten}"/></c:when><c:otherwise>Chưa phân loại</c:otherwise></c:choose></td>
+                            <td><c:choose><c:when test="${not empty ct.phong.loaiPhong}"><c:out value="${ct.phong.loaiPhong.ten}"/></c:when><c:otherwise></c:otherwise></c:choose></td>
                             <td class="num">${ct.soNguoiLon}</td>
                             <td class="num">${ct.soTreEmDuoi6}</td>
                             <td class="num">${ct.soTreEmTu6Tuoi}</td>
-                            <td><c:choose><c:when test="${not empty ct.thoiGianCheckIn}"><c:out value="${fn:substring(ct.thoiGianCheckIn, 0, 10)}"/> lúc <c:out value="${fn:substring(ct.thoiGianCheckIn.toLocalTime(), 0, 5)}"/></c:when><c:otherwise>—</c:otherwise></c:choose></td>
-                            <td><c:choose><c:when test="${not empty ct.thoiGianCheckOut}"><c:out value="${fn:substring(ct.thoiGianCheckOut, 0, 10)}"/> lúc <c:out value="${fn:substring(ct.thoiGianCheckOut.toLocalTime(), 0, 5)}"/></c:when><c:otherwise>—</c:otherwise></c:choose></td>
+                            <td><c:choose><c:when test="${not empty ct.thoiGianCheckIn}"><c:out value="${fn:substring(ct.thoiGianCheckIn, 0, 10)}"/> lúc <c:out value="${fn:substring(ct.thoiGianCheckIn.toLocalTime(), 0, 5)}"/></c:when><c:otherwise></c:otherwise></c:choose></td>
+                            <td><c:choose><c:when test="${not empty ct.thoiGianCheckOut}"><c:out value="${fn:substring(ct.thoiGianCheckOut, 0, 10)}"/> lúc <c:out value="${fn:substring(ct.thoiGianCheckOut.toLocalTime(), 0, 5)}"/></c:when><c:otherwise></c:otherwise></c:choose></td>
                             <td>
                                 <c:choose>
                                     <c:when test="${ct.trangThaiHienThi eq 'Giữ chỗ'}"><span class="status status-warning"><span class="status-dot"></span>Giữ chỗ</span></c:when>
@@ -142,10 +142,10 @@
                         <tr>
                             <td><b><c:out value="${guest.datPhongChiTiet.phong.maPhong}"/></b></td>
                             <td><c:out value="${guest.hoTen}"/><c:if test="${guest.laTreEm}"><span class="guest-type-tag">Trẻ em</span></c:if></td>
-                            <td><c:out value="${guest.ngaySinh}" default="—"/></td>
-                            <td><c:out value="${guest.quocTich}" default="—"/></td>
-                            <td><c:out value="${guest.loaiGiayTo}" default="—"/></td>
-                            <td><c:choose><c:when test="${laNhanVien}"><c:out value="${guest.soGiayTo}" default="—"/></c:when><c:otherwise>Ẩn với khách hàng</c:otherwise></c:choose></td>
+                            <td><c:out value="${guest.ngaySinh}" default=""/></td>
+                            <td><c:out value="${guest.quocTich}" default=""/></td>
+                            <td><c:out value="${guest.loaiGiayTo}" default=""/></td>
+                            <td><c:choose><c:when test="${laNhanVien}"><c:out value="${guest.soGiayTo}" default=""/></c:when><c:otherwise>Ẩn với khách hàng</c:otherwise></c:choose></td>
                         </tr>
                     </c:forEach>
                     <c:if test="${empty dsKhachLuuTru}"><tr><td colspan="6" class="field-hint">Đơn này chưa có thông tin khách lưu trú được khai báo.</td></tr></c:if>
@@ -167,14 +167,15 @@
 
     <c:if test="${not empty lichSuDoiPhong}">
         <div>
-            <h3 class="section-title" style="margin-top:0">Lịch sử đổi phòng</h3>
+            <h3 class="section-title" style="margin-top:0">Lịch sử phòng lưu trú</h3>
             <div class="table-panel"><div class="table-scroll"><table>
-                <thead><tr><th>Thời gian</th><th>Phòng cũ</th><th>Phòng mới</th><th class="num">Chênh lệch giá</th><th>Lý do</th></tr></thead>
+                <thead><tr><th>Phòng</th><th>Bắt đầu lúc</th><th>Kết thúc lúc</th><th class="num">Chênh lệch giá</th><th>Lý do</th></tr></thead>
                 <tbody><c:forEach var="history" items="${lichSuDoiPhong}"><tr>
-                    <td><c:out value="${fn:replace(fn:substring(history.doiLuc, 0, 16), 'T', ' ')}"/></td>
-                    <td><c:out value="${history.phongCu.maPhong}"/></td><td><c:out value="${history.phongMoi.maPhong}"/></td>
+                    <td><b><c:out value="${history.phong.maPhong}"/></b></td>
+                    <td><c:out value="${fn:replace(fn:substring(history.batDauLuc, 0, 16), 'T', ' ')}"/></td>
+                    <td><c:choose><c:when test="${not empty history.ketThucLuc}"><c:out value="${fn:replace(fn:substring(history.ketThucLuc, 0, 16), 'T', ' ')}"/></c:when><c:otherwise>Đang sử dụng</c:otherwise></c:choose></td>
                     <td class="num"><fmt:formatNumber value="${history.chenhLechGia}" groupingUsed="true"/> ₫</td>
-                    <td><c:out value="${history.lyDo}"/></td>
+                    <td><c:out value="${empty history.lyDo ? 'Nhận phòng ban đầu' : history.lyDo}"/></td>
                 </tr></c:forEach></tbody>
             </table></div></div>
         </div>
@@ -252,7 +253,7 @@
             <div class="policy-icon"><i class='bx bx-receipt'></i></div>
             <div class="policy-text">
                 <b>Thông tin hủy đơn</b>
-                <p>Thời gian đặt: <strong>${fn:replace(fn:substring(lichSuHuy.thoiGianDatPhong, 0, 16), 'T', ' ')}</strong>. Số tiền giao dịch: <strong><fmt:formatNumber value="${lichSuHuy.soTienGiaoDich}" groupingUsed="true"/> ₫</strong>.
+                <p>Thời gian đặt: <strong>${fn:replace(fn:substring(lichSuHuy.thoiGianDatPhong, 0, 16), 'T', ' ')}</strong>. Hoàn tiền mặt trực tiếp cho khách: <strong><fmt:formatNumber value="${lichSuHuy.soTienGiaoDich}" groupingUsed="true"/> ₫</strong>.
                     <c:if test="${not empty lichSuHuy.ghiChu}"> Lý do hủy: <c:out value="${lichSuHuy.ghiChu}"/></c:if></p>
             </div>
         </div>
@@ -260,13 +261,13 @@
 
     <c:if test="${coTheHuy}">
         <form class="panel cancel-booking-panel" method="post" action="${ctx}/dat-phong"
-              onsubmit="return confirm('Hủy đơn này? Phòng sẽ được nhả cho khách khác đặt.');">
+              onsubmit="return confirm('Xác nhận hủy đơn này và hoàn tiền mặt trực tiếp cho khách? Phòng sẽ được nhả cho khách khác đặt.');">
             <input type="hidden" name="action" value="huy">
             <input type="hidden" name="id" value="${datPhong.id}">
             <div class="panel-head">
                 <div>
                     <h3>Hủy đơn đặt phòng</h3>
-                    <div class="panel-sub">Số tiền hoàn được tính tự động theo thời điểm hủy và số tiền cọc đã thu.</div>
+                    <div class="panel-sub">Xác nhận hủy phòng đồng nghĩa với hoàn tiền mặt trực tiếp cho khách. Số tiền hoàn được tính tự động theo thời điểm hủy và số tiền đã thu.</div>
                 </div>
             </div>
             <div class="form-grid">

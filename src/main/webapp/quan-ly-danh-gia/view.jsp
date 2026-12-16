@@ -1,4 +1,4 @@
-<%@ page contentType="text/html;charset=UTF-8" language="java" isELIgnored="false" %>
+﻿<%@ page contentType="text/html;charset=UTF-8" language="java" isELIgnored="false" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <c:set var="tieuDe" value="Quản lý đánh giá"/>
 <c:set var="menu" value="danh-gia"/>
@@ -145,13 +145,13 @@
             </tr></thead><tbody>
             <c:forEach var="dg" items="${listdanh_gia}">
                 <tr>
-                    <td><c:out value="${dg.datPhong != null ? dg.datPhong.maDatPhong : '—'}"/></td>
+                    <td><c:out value="${dg.datPhong != null ? dg.datPhong.maDatPhong : ''}"/></td>
                     <td><c:out value="${dg.phong.maPhong}"/></td>
                     <td>
                         <strong class="${dg.anDanh ? 'customer-anonymous' : 'customer-public'}"><c:out value="${dg.khachHang.hoTen}"/></strong>
                     </td>
-                    <td><span class="review-email" title="<c:out value='${dg.khachHang.email}'/>"><c:out value="${not empty dg.khachHang.email ? dg.khachHang.email : '—'}"/></span></td>
-                    <td><span class="review-phone"><c:out value="${not empty dg.khachHang.soDienThoai ? dg.khachHang.soDienThoai : '—'}"/></span></td>
+                    <td><span class="review-email" title="<c:out value='${dg.khachHang.email}'/>"><c:out value="${not empty dg.khachHang.email ? dg.khachHang.email : ''}"/></span></td>
+                    <td><span class="review-phone"><c:out value="${not empty dg.khachHang.soDienThoai ? dg.khachHang.soDienThoai : ''}"/></span></td>
                     <td class="text-nowrap"><c:out value="${dg.ngayDanhGiaHienThi}"/></td>
                     <td align="center"><span class="badge bg-warning text-dark">${dg.diemDanhGia} ★</span></td>
                     <td style="min-width:260px; max-width:380px; white-space:normal; word-break:break-word; overflow-wrap:anywhere; text-align:left; vertical-align:middle;">

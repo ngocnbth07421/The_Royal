@@ -1,4 +1,4 @@
-<%@ page contentType="text/html;charset=UTF-8" language="java" %>
+﻿<%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <!DOCTYPE html>
@@ -1395,7 +1395,7 @@
         </div>
     </aside>
 
-    <script src="${pageContext.request.contextPath}/js/booking-occupants.js?v=20261210-1"></script>
+    <script src="${pageContext.request.contextPath}/js/booking-occupants.js?v=20261216-4"></script>
     <script src="${pageContext.request.contextPath}/js/coupon-suggest.js?v=20261210-1"></script>
     <!-- Script điều khiển Right Drawer & Tương tác -->
     <script>
@@ -2032,9 +2032,11 @@
                 const urlParams = new URLSearchParams(window.location.search);
                 const selectedMax = Number(maxPrice.value || 0);
                 const observedMax = Math.ceil(Math.max(0, ...prices) / 1000) * 1000;
-                const scaleMax = Math.max(1000, observedMax);
+                const scaleMax = observedMax > 0 ? Math.max(1000, observedMax) : 100000000;
                 minPrice.max = maxPrice.max = String(scaleMax);
-                if (!urlParams.has('maxPrice') || selectedMax > scaleMax) maxPrice.value = String(scaleMax);
+                if (!urlParams.has('maxPrice') || selectedMax > scaleMax || (observedMax > 1000 && selectedMax <= 1000)) {
+                    maxPrice.value = String(scaleMax);
+                }
                 minPrice.value = String(Math.min(Number(minPrice.value || 0), Number(maxPrice.value)));
                 minPrice.style.zIndex = '2';
                 maxPrice.style.zIndex = '1';

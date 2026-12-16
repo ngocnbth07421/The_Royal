@@ -33,9 +33,12 @@ public class DatPhongChiTiet {
     @JoinColumn(name = "id_dat_phong", nullable = false)
     private DatPhong datPhong;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "id_phong", nullable = false)
-    private Phong phong;
+    @OneToMany(mappedBy = "datPhongChiTiet", fetch = FetchType.LAZY)
+    @OrderBy("batDauLuc ASC, idLichSuDoiPhong ASC")
+    private java.util.Set<LichSuDoiPhong> lichSuPhong = new java.util.LinkedHashSet<>();
+
+    @Transient
+    private Phong transientPhong;
 
     @Column(name = "so_nguoi_lon", nullable = false)
     private Integer soNguoiLon = 1;
@@ -63,8 +66,25 @@ public class DatPhongChiTiet {
     public void setId(Long id) { this.id = id; }
     public DatPhong getDatPhong() { return datPhong; }
     public void setDatPhong(DatPhong datPhong) { this.datPhong = datPhong; }
-    public Phong getPhong() { return phong; }
-    public void setPhong(Phong phong) { this.phong = phong; }
+    public java.util.Set<LichSuDoiPhong> getLichSuPhong() { return lichSuPhong; }
+    public void setLichSuPhong(java.util.Set<LichSuDoiPhong> lichSuPhong) { this.lichSuPhong = lichSuPhong; }
+    @Transient
+    public Phong getPhong() {
+        if (transientPhong != null) return transientPhong;
+        if (lichSuPhong != null && !lichSuPhong.isEmpty()) {
+            Phong active = null;
+            Phong last = null;
+            for (LichSuDoiPhong ls : lichSuPhong) {
+                if (ls != null && ls.getPhong() != null) {
+                    last = ls.getPhong();
+                    if (ls.getKetThucLuc() == null) active = ls.getPhong();
+                }
+            }
+            return active != null ? active : last;
+        }
+        return null;
+    }
+    public void setPhong(Phong phong) { this.transientPhong = phong; }
     public Integer getSoNguoiLon() { return soNguoiLon; }
     public void setSoNguoiLon(Integer v) { this.soNguoiLon = v; }
     public Integer getSoTreEmDuoi6() { return soTreEmDuoi6; }

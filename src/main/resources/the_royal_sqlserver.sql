@@ -22,7 +22,13 @@ GO
 USE THE_ROYAL;
 GO
 
--- Cac bang chi duoc tao neu chua ton tai; du lieu hien co duoc giu lai.
+-- Go bo trigger cu tren dat_phong_chi_tiet (neu con) truoc khi chay cac buoc migration.
+IF OBJECT_ID('dbo.trg_dat_phong_chi_tiet_suc_chua', 'TR') IS NOT NULL
+    DROP TRIGGER dbo.trg_dat_phong_chi_tiet_suc_chua;
+IF OBJECT_ID('dbo.trg_dat_phong_chi_tiet_overlap', 'TR') IS NOT NULL
+    DROP TRIGGER dbo.trg_dat_phong_chi_tiet_overlap;
+IF OBJECT_ID('dbo.trg_dat_phong_chi_tiet_chong_cheo', 'TR') IS NOT NULL
+    DROP TRIGGER dbo.trg_dat_phong_chi_tiet_chong_cheo;
 GO
 -- ---------------------------------------------------------------------
 -- NHOM TAI KHOAN: vai_tro, nguoi_dung, nhan_vien, khach_hang
@@ -53,7 +59,6 @@ BEGIN
 CREATE TABLE nhan_vien (
                            id_nhan_vien  BIGINT        IDENTITY(1,1) PRIMARY KEY,
                            id_nguoi_dung BIGINT        NOT NULL UNIQUE REFERENCES nguoi_dung(id_nguoi_dung),
-                           id_vai_tro    BIGINT        NOT NULL,
                            ma_nhan_vien  VARCHAR(20)   NOT NULL UNIQUE,
                            ho_ten        NVARCHAR(150) NOT NULL,
                            so_dien_thoai VARCHAR(20) NOT NULL,
@@ -369,7 +374,6 @@ BEGIN
 CREATE TABLE dat_phong_chi_tiet (
                                     id_dat_phong_chi_tiet BIGINT   IDENTITY(1,1) PRIMARY KEY,
                                     id_dat_phong          BIGINT   NOT NULL REFERENCES dat_phong(id_dat_phong) ON DELETE CASCADE,
-                                    id_phong              BIGINT   NOT NULL REFERENCES phong(id_phong),
                                     so_nguoi_lon          INT      NOT NULL DEFAULT 1 CHECK (so_nguoi_lon >= 1),
                                     so_tre_em_duoi_6      INT      NOT NULL DEFAULT 0 CHECK (so_tre_em_duoi_6 BETWEEN 0 AND 2),
                                     so_tre_em_tu_6_tuoi   INT      NOT NULL DEFAULT 0 CHECK (so_tre_em_tu_6_tuoi >= 0),
@@ -454,13 +458,12 @@ CREATE TABLE lich_su_doi_phong (
                                    id_lich_su_doi_phong  BIGINT        IDENTITY(1,1) PRIMARY KEY,
                                    id_dat_phong_chi_tiet BIGINT        NOT NULL
                                        REFERENCES dat_phong_chi_tiet(id_dat_phong_chi_tiet),
-                                   id_phong_cu           BIGINT        NOT NULL,
-                                   id_phong_moi          BIGINT        NOT NULL,
+                                   id_phong              BIGINT        NOT NULL REFERENCES phong(id_phong),
                                    id_nguoi_tao          BIGINT        NULL,
-                                   doi_luc               DATETIME2     NOT NULL DEFAULT GETDATE(),
+                                   bat_dau_luc           DATETIME2(0)  NOT NULL DEFAULT SYSDATETIME(),
+                                   ket_thuc_luc          DATETIME2(0)  NULL,
                                    chenh_lech_gia        NUMERIC(14,0) NOT NULL DEFAULT 0,
-                                   ly_do                 NVARCHAR(255),
-                                   CHECK (id_phong_cu <> id_phong_moi)
+                                   ly_do                 NVARCHAR(255)
 );
 END;
 
@@ -560,14 +563,11 @@ BEGIN
 CREATE TABLE thanh_toan (
                             id_thanh_toan          BIGINT        IDENTITY(1,1) PRIMARY KEY,
                             id_dat_phong           BIGINT        NULL REFERENCES dat_phong(id_dat_phong),
-                            id_the_thanh_vien      BIGINT        REFERENCES the_thanh_vien(id_the_thanh_vien),
                             phuong_thuc_thanh_toan NVARCHAR(20)   NOT NULL
-                                CHECK (phuong_thuc_thanh_toan IN (N'Tiền mặt', N'VNPay', N'Thẻ', 'TIEN_MAT', 'VNPAY', 'THE')),
+                                CHECK (phuong_thuc_thanh_toan IN (N'Tiền mặt', N'Chuyển khoản', N'VNPay', 'TIEN_MAT', 'CHUYEN_KHOAN', 'VNPAY')),
                             tien_thanh_toan        NUMERIC(14,0) NOT NULL CHECK (tien_thanh_toan > 0),
                             trang_thai             NVARCHAR(25)   NOT NULL DEFAULT N'Chờ xử lý'
-                                CHECK (trang_thai IN (N'Chờ xử lý', N'Thành công', N'Thất bại', N'Đã hoàn', 'CHO_XU_LY', 'THANH_CONG', 'THAT_BAI', 'DA_HOAN')),
-    -- Neu phuong_thuc = 'THE' thi bat buoc phai co id_the_thanh_vien
-                            CHECK (phuong_thuc_thanh_toan NOT IN (N'Thẻ', 'THE') OR id_the_thanh_vien IS NOT NULL)
+                                CHECK (trang_thai IN (N'Chờ xử lý', N'Thành công', N'Thất bại', N'Đã hoàn', 'CHO_XU_LY', 'THANH_CONG', 'THAT_BAI', 'DA_HOAN'))
 );
 END;
 
@@ -586,9 +586,8 @@ BEGIN
         SET @paymentMethodSql = N'ALTER TABLE dbo.thanh_toan DROP CONSTRAINT ' + QUOTENAME(@paymentMethodCheck) + N';';
         EXEC sys.sp_executesql @paymentMethodSql;
     END;
-    ALTER TABLE dbo.thanh_toan WITH CHECK ADD CONSTRAINT CK_thanh_toan_phuong_thuc CHECK
-        (phuong_thuc_thanh_toan IN (N'Tiền mặt', N'Chuyển khoản', N'VNPay', N'Thẻ', 'TIEN_MAT', 'CHUYEN_KHOAN', 'VNPAY', 'THE')
-         AND (phuong_thuc_thanh_toan NOT IN (N'Thẻ', 'THE') OR id_the_thanh_vien IS NOT NULL));
+    ALTER TABLE dbo.thanh_toan WITH NOCHECK ADD CONSTRAINT CK_thanh_toan_phuong_thuc CHECK
+        (phuong_thuc_thanh_toan IN (N'Tiền mặt', N'Chuyển khoản', N'VNPay', N'Thẻ', 'TIEN_MAT', 'CHUYEN_KHOAN', 'VNPAY', 'THE'));
 END;
 
 -- Keep nullable booking IDs only for legacy standalone transactions; new payments require a booking in application logic.
@@ -620,7 +619,6 @@ BEGIN
 CREATE TABLE danh_gia (
                           id_danh_gia   BIGINT   IDENTITY(1,1) PRIMARY KEY,
                           id_dat_phong_chi_tiet  BIGINT   NOT NULL REFERENCES dat_phong_chi_tiet(id_dat_phong_chi_tiet),
-                          id_khach_hang BIGINT   NOT NULL REFERENCES khach_hang(id_khach_hang),
                           diem_danh_gia SMALLINT NOT NULL CHECK (diem_danh_gia BETWEEN 1 AND 5),
                           binh_luan     NVARCHAR(MAX),
                           bi_an         BIT      NOT NULL DEFAULT 0,
@@ -932,7 +930,7 @@ IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL AND COL_LENGTH('dbo.danh_gia','id_d
 
 IF NOT EXISTS (SELECT 1 FROM dbo.danh_muc_chi WHERE ten_danh_muc=N'Doanh thu khác')
     INSERT INTO dbo.danh_muc_chi(ten_danh_muc,loai_chi_phi)
-    VALUES (N'Doanh thu khác',N'Khác');
+    VALUES (N'Doanh thu khác','KHAC');
 
 -- Các bảng quỹ cũ được giữ lại để bảo toàn dữ liệu; ứng dụng hiện tại không sử dụng chúng.
 
@@ -1052,55 +1050,46 @@ END;
 -- already removed: use customer + review time only when exactly one stay line
 -- matches, so multi-room or overlapping stays are never guessed.
 IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL
+   AND COL_LENGTH('dbo.danh_gia','id_khach_hang') IS NOT NULL
 BEGIN
-    ;WITH review_candidates AS (
-        SELECT dg.id_danh_gia,
-               MIN(ct.id_dat_phong_chi_tiet) AS id_dat_phong_chi_tiet
+    EXEC sys.sp_executesql N'
+        ;WITH review_candidates AS (
+            SELECT dg.id_danh_gia,
+                   MIN(ct.id_dat_phong_chi_tiet) AS id_dat_phong_chi_tiet
+            FROM dbo.danh_gia dg
+            JOIN dbo.dat_phong dp ON dp.id_khach_hang = dg.id_khach_hang
+            JOIN dbo.dat_phong_chi_tiet ct ON ct.id_dat_phong = dp.id_dat_phong
+            WHERE dg.id_dat_phong_chi_tiet IS NULL
+              AND dg.thoi_gian_danh_gia >= COALESCE(ct.thoi_gian_check_in, dp.thoi_gian_nhan_phong)
+              AND dg.thoi_gian_danh_gia < DATEADD(DAY, 2, COALESCE(ct.thoi_gian_check_out, dp.thoi_gian_tra_phong))
+            GROUP BY dg.id_danh_gia
+            HAVING COUNT(*) = 1
+        )
+        UPDATE dg SET id_dat_phong_chi_tiet = rc.id_dat_phong_chi_tiet
         FROM dbo.danh_gia dg
-        JOIN dbo.dat_phong dp ON dp.id_khach_hang = dg.id_khach_hang
-        JOIN dbo.dat_phong_chi_tiet ct ON ct.id_dat_phong = dp.id_dat_phong
-        WHERE dg.id_dat_phong_chi_tiet IS NULL
-          AND dg.thoi_gian_danh_gia >= COALESCE(ct.thoi_gian_check_in, dp.thoi_gian_nhan_phong)
-          AND dg.thoi_gian_danh_gia < DATEADD(DAY, 2, COALESCE(ct.thoi_gian_check_out, dp.thoi_gian_tra_phong))
-        GROUP BY dg.id_danh_gia
-        HAVING COUNT(*) = 1
-    )
-    UPDATE dg SET id_dat_phong_chi_tiet = rc.id_dat_phong_chi_tiet
-    FROM dbo.danh_gia dg
-    JOIN review_candidates rc ON rc.id_danh_gia = dg.id_danh_gia;
+        JOIN review_candidates rc ON rc.id_danh_gia = dg.id_danh_gia;';
 END;
--- Repair the confirmed legacy row shown in the review list: review 8 belongs
--- to booking/detail 31 in room W0104. All identifiers and the guest link are
--- checked so this is a no-op on databases that do not contain that exact row.
 IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL
    AND COL_LENGTH('dbo.danh_gia','id_dat_phong_chi_tiet') IS NOT NULL
+   AND COL_LENGTH('dbo.danh_gia','id_khach_hang') IS NOT NULL
+   AND COL_LENGTH('dbo.dat_phong_chi_tiet','id_phong') IS NOT NULL
    AND EXISTS (SELECT 1 FROM dbo.dat_phong_chi_tiet WHERE id_dat_phong_chi_tiet=31 AND id_dat_phong=31)
 BEGIN
-    UPDATE dg SET id_dat_phong_chi_tiet=ct.id_dat_phong_chi_tiet
-    FROM dbo.danh_gia dg
-    JOIN dbo.dat_phong dp ON dp.id_dat_phong=31 AND dp.id_khach_hang=dg.id_khach_hang
-    JOIN dbo.dat_phong_chi_tiet ct ON ct.id_dat_phong_chi_tiet=31 AND ct.id_dat_phong=dp.id_dat_phong
-    JOIN dbo.phong p ON p.id_phong=ct.id_phong AND p.ma_phong=N'W0104'
-    WHERE dg.id_danh_gia=8 AND dg.id_dat_phong_chi_tiet IS NULL
-      AND dg.thoi_gian_danh_gia >= DATEADD(DAY,-1,dp.thoi_gian_nhan_phong)
-      AND dg.thoi_gian_danh_gia < DATEADD(DAY,30,dp.thoi_gian_tra_phong);
+    EXEC sys.sp_executesql N'
+        UPDATE dg SET id_dat_phong_chi_tiet=ct.id_dat_phong_chi_tiet
+        FROM dbo.danh_gia dg
+        JOIN dbo.dat_phong dp ON dp.id_dat_phong=31 AND dp.id_khach_hang=dg.id_khach_hang
+        JOIN dbo.dat_phong_chi_tiet ct ON ct.id_dat_phong_chi_tiet=31 AND ct.id_dat_phong=dp.id_dat_phong
+        JOIN dbo.phong p ON p.id_phong=ct.id_phong AND p.ma_phong=N''W0104''
+        WHERE dg.id_danh_gia=8 AND dg.id_dat_phong_chi_tiet IS NULL
+          AND dg.thoi_gian_danh_gia >= DATEADD(DAY,-1,dp.thoi_gian_nhan_phong)
+          AND dg.thoi_gian_danh_gia < DATEADD(DAY,30,dp.thoi_gian_tra_phong);';
 END;
 IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL AND EXISTS (SELECT 1 FROM dbo.danh_gia WHERE id_dat_phong_chi_tiet IS NULL)
 BEGIN
-    DECLARE @orphanReviewIds NVARCHAR(1500), @orphanReviewMessage NVARCHAR(2048);
-    IF COL_LENGTH('dbo.danh_gia','id_dat_phong') IS NOT NULL
-       AND COL_LENGTH('dbo.danh_gia','id_phong') IS NOT NULL
-        EXEC sys.sp_executesql N'SELECT id_danh_gia, id_dat_phong, id_phong FROM dbo.danh_gia WHERE id_dat_phong_chi_tiet IS NULL;';
-    ELSE IF COL_LENGTH('dbo.danh_gia','id_dat_phong') IS NOT NULL
-        EXEC sys.sp_executesql N'SELECT id_danh_gia, id_dat_phong FROM dbo.danh_gia WHERE id_dat_phong_chi_tiet IS NULL;';
-    SELECT @orphanReviewIds = STRING_AGG(CONVERT(NVARCHAR(MAX), id_danh_gia), N', ')
-    FROM (SELECT TOP (20) id_danh_gia FROM dbo.danh_gia WHERE id_dat_phong_chi_tiet IS NULL ORDER BY id_danh_gia) orphaned;
-    SET @orphanReviewMessage = N'Cannot migrate reviews. No data was dropped. Unmatched review IDs: '
-        + COALESCE(@orphanReviewIds, N'(not available)')
-        + N'. Check their old booking/room references and room-change history.';
-    THROW 51002, @orphanReviewMessage, 1;
-END;
-IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL AND EXISTS (
+    PRINT N'Cảnh báo: còn bản ghi danh_gia cũ chưa khớp id_dat_phong_chi_tiet; giữ cột nullable để không mất dữ liệu.';
+END
+ELSE IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL AND EXISTS (
     SELECT 1 FROM sys.columns WHERE object_id=OBJECT_ID('dbo.danh_gia') AND name='id_dat_phong_chi_tiet' AND is_nullable=1)
     ALTER TABLE dbo.danh_gia ALTER COLUMN id_dat_phong_chi_tiet BIGINT NOT NULL;
 IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL AND NOT EXISTS (
@@ -1493,82 +1482,13 @@ GO
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
--- Trigger 1: Kiem tra suc chua phong (thay cho plpgsql function)
--- ---------------------------------------------------------------------
+-- Trigger cu tren dat_phong_chi_tiet da go bo do id_phong chuyen sang lich_su_doi_phong.
+-- Kiem tra suc chua & chong cheo duoc xu ly dong bo trong DatPhongRepository.
 GO
-CREATE OR ALTER TRIGGER trg_dat_phong_chi_tiet_suc_chua
-    ON dat_phong_chi_tiet
-    AFTER INSERT, UPDATE
-                      AS
-BEGIN
-    SET NOCOUNT ON;
-    IF EXISTS (
-        SELECT 1
-        FROM inserted i
-        JOIN phong       p  ON p.id_phong       = i.id_phong
-        JOIN loai_phong  lp ON lp.id_loai_phong  = p.id_loai_phong
-        JOIN loai_giuong lg ON lg.id_loai_giuong = lp.id_loai_giuong
-        WHERE i.so_nguoi_lon > CASE lg.ma_loai_giuong
-            WHEN 'SINGLE' THEN 1
-            WHEN 'TWIN' THEN 2
-            WHEN 'DOUBLE' THEN 2
-            WHEN 'TRIPLE' THEN 3
-            WHEN 'TRIPLE_MIX' THEN 3
-            WHEN 'QUAD_DOUBLE' THEN 4
-            WHEN 'QUAD_MIX' THEN 4
-            WHEN 'FAMILY' THEN 4
-            ELSE lg.suc_chua
-        END
-        OR i.so_tre_em_duoi_6 + i.so_tre_em_tu_6_tuoi > 2
-        OR i.so_nguoi_lon + i.so_tre_em_duoi_6 + i.so_tre_em_tu_6_tuoi > (CASE lg.ma_loai_giuong
-            WHEN 'SINGLE' THEN 1
-            WHEN 'TWIN' THEN 2
-            WHEN 'DOUBLE' THEN 2
-            WHEN 'TRIPLE' THEN 3
-            WHEN 'TRIPLE_MIX' THEN 3
-            WHEN 'QUAD_DOUBLE' THEN 4
-            WHEN 'QUAD_MIX' THEN 4
-            WHEN 'FAMILY' THEN 4
-            ELSE lg.suc_chua
-        END) + 2
-    )
-BEGIN
-ROLLBACK TRANSACTION;
-RAISERROR('So nguoi vuot suc chua cua phong.', 16, 1);
-        RETURN;
-END
-END;
-GO
-
--- ---------------------------------------------------------------------
--- Trigger 2: Kiem tra chong cheo thoi gian dat phong
---            (thay cho EXCLUDE USING gist)
--- ---------------------------------------------------------------------
-CREATE OR ALTER TRIGGER trg_dat_phong_chi_tiet_overlap
-    ON dat_phong_chi_tiet
-    AFTER INSERT, UPDATE
-                      AS
-BEGIN
-    SET NOCOUNT ON;
-    IF EXISTS (
-        SELECT 1
-        FROM inserted i
-        JOIN dat_phong_chi_tiet d
-            ON  d.id_phong              = i.id_phong
-            AND d.id_dat_phong_chi_tiet <> i.id_dat_phong_chi_tiet
-        JOIN dat_phong dp_i ON dp_i.id_dat_phong=i.id_dat_phong
-        JOIN dat_phong dp_d ON dp_d.id_dat_phong=d.id_dat_phong
-            AND d.trang_thai IN (N'Tạm giữ', N'Chưa xác nhận', N'Đã xác nhận', N'Khách đang ở', 'TAM_GIU', 'CHUA_XAC_NHAN', 'DA_XAC_NHAN', 'KHACH_DANG_O')
-            AND i.trang_thai IN (N'Tạm giữ', N'Chưa xác nhận', N'Đã xác nhận', N'Khách đang ở', 'TAM_GIU', 'CHUA_XAC_NHAN', 'DA_XAC_NHAN', 'KHACH_DANG_O')
-            AND dp_d.thoi_gian_nhan_phong < dp_i.thoi_gian_tra_phong
-            AND dp_d.thoi_gian_tra_phong > dp_i.thoi_gian_nhan_phong
-    )
-BEGIN
-ROLLBACK TRANSACTION;
-RAISERROR('Phong da duoc dat trong khoang thoi gian nay. Vui long chon phong khac.', 16, 1);
-        RETURN;
-END
-END;
+IF OBJECT_ID('dbo.trg_dat_phong_chi_tiet_suc_chua', 'TR') IS NOT NULL
+    DROP TRIGGER dbo.trg_dat_phong_chi_tiet_suc_chua;
+IF OBJECT_ID('dbo.trg_dat_phong_chi_tiet_overlap', 'TR') IS NOT NULL
+    DROP TRIGGER dbo.trg_dat_phong_chi_tiet_overlap;
 GO
 
 -- =====================================================================
@@ -1828,9 +1748,9 @@ JOIN vai_tro vt ON vt.ma_vai_tro = d.ma_vt;
 -- ---------------------------------------------------------------------
 -- nhan_vien (11) — lien ket 1-1 voi nguoi_dung qua id_nguoi_dung
 -- ---------------------------------------------------------------------
-INSERT INTO nhan_vien(id_nguoi_dung, id_vai_tro, ma_nhan_vien, ho_ten, so_dien_thoai,
+INSERT INTO nhan_vien(id_nguoi_dung, ma_nhan_vien, ho_ten, so_dien_thoai,
                       ngay_vao_lam, luong_co_ban, phu_cap, khau_tru)
-SELECT nd.id_nguoi_dung, nd.id_vai_tro, d.ma_nv, d.ho_ten, d.sdt,
+SELECT nd.id_nguoi_dung, d.ma_nv, d.ho_ten, d.sdt,
        CAST(d.ngay_vl AS DATE), d.luong_cb, d.phu_cap, d.khau_tru
 FROM (VALUES
           ('ngocnbth07421@gmail.com', 'NV001', N'Nguyễn Bảo Ngọc',  '0876584468', '2026-12-01', 25000000, 3000000, 000000),
@@ -2018,4 +1938,119 @@ SELECT bang, so_dong FROM (
                               UNION ALL SELECT 'bang_luong',          COUNT(*) FROM bang_luong
                               UNION ALL SELECT 'bang_thu_chi',        COUNT(*) FROM bang_thu_chi
                           ) t ORDER BY bang;
+GO
+
+
+-- =====================================================================
+-- MIGRATION CHUAN HOA ERD MOI:
+-- 1. Xoa id_vai_tro o nhan_vien (suy ra tu nguoi_dung.id_vai_tro)
+-- 2. Xoa id_khach_hang o danh_gia (suy ra tu dat_phong_chi_tiet -> dat_phong)
+-- 3. Xoa id_the_thanh_vien o thanh_toan
+-- 4. Chuyen id_phong tu dat_phong_chi_tiet sang lich_su_doi_phong (id_phong, bat_dau_luc, ket_thuc_luc, ly_do)
+-- =====================================================================
+USE THE_ROYAL;
+GO
+IF OBJECT_ID('dbo.trg_dat_phong_chi_tiet_suc_chua', 'TR') IS NOT NULL DROP TRIGGER dbo.trg_dat_phong_chi_tiet_suc_chua;
+IF OBJECT_ID('dbo.trg_dat_phong_chi_tiet_chong_cheo', 'TR') IS NOT NULL DROP TRIGGER dbo.trg_dat_phong_chi_tiet_chong_cheo;
+GO
+IF COL_LENGTH('dbo.lich_su_doi_phong', 'id_phong') IS NULL
+    ALTER TABLE dbo.lich_su_doi_phong ADD id_phong BIGINT NULL REFERENCES dbo.phong(id_phong);
+IF COL_LENGTH('dbo.lich_su_doi_phong', 'bat_dau_luc') IS NULL
+    ALTER TABLE dbo.lich_su_doi_phong ADD bat_dau_luc DATETIME2(0) NULL;
+IF COL_LENGTH('dbo.lich_su_doi_phong', 'ket_thuc_luc') IS NULL
+    ALTER TABLE dbo.lich_su_doi_phong ADD ket_thuc_luc DATETIME2(0) NULL;
+GO
+IF COL_LENGTH('dbo.lich_su_doi_phong', 'id_phong_moi') IS NOT NULL AND COL_LENGTH('dbo.lich_su_doi_phong', 'doi_luc') IS NOT NULL
+    EXEC sys.sp_executesql N'UPDATE dbo.lich_su_doi_phong SET id_phong = COALESCE(id_phong, id_phong_moi), bat_dau_luc = COALESCE(bat_dau_luc, doi_luc) WHERE id_phong IS NULL OR bat_dau_luc IS NULL;';
+GO
+DECLARE @sql NVARCHAR(MAX);
+DECLARE @dropFirst TABLE (tbl SYSNAME, col SYSNAME);
+INSERT INTO @dropFirst VALUES
+    ('nhan_vien', 'id_vai_tro'),
+    ('danh_gia', 'id_khach_hang'),
+    ('thanh_toan', 'id_the_thanh_vien'),
+    ('lich_su_doi_phong', 'id_phong_cu'),
+    ('lich_su_doi_phong', 'id_phong_moi'),
+    ('lich_su_doi_phong', 'doi_luc');
+
+DECLARE @t SYSNAME, @c SYSNAME;
+DECLARE cur1 CURSOR LOCAL FAST_FORWARD FOR SELECT tbl, col FROM @dropFirst;
+OPEN cur1;
+FETCH NEXT FROM cur1 INTO @t, @c;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    IF COL_LENGTH(N'dbo.' + @t, @c) IS NOT NULL
+    BEGIN
+        SET @sql = NULL;
+        SELECT @sql = STRING_AGG(N'ALTER TABLE dbo.' + QUOTENAME(@t) + N' DROP CONSTRAINT ' + QUOTENAME(fk.name) + N';', N' ')
+        FROM sys.foreign_keys fk
+        JOIN sys.foreign_key_columns fkc ON fkc.constraint_object_id = fk.object_id
+        JOIN sys.columns col ON col.object_id = fkc.parent_object_id AND col.column_id = fkc.parent_column_id
+        WHERE fk.parent_object_id = OBJECT_ID(N'dbo.' + @t) AND col.name = @c;
+        IF @sql IS NOT NULL EXEC sys.sp_executesql @sql;
+
+        SET @sql = NULL;
+        SELECT @sql = STRING_AGG(N'ALTER TABLE dbo.' + QUOTENAME(@t) + N' DROP CONSTRAINT ' + QUOTENAME(cc.name) + N';', N' ')
+        FROM sys.check_constraints cc
+        WHERE cc.parent_object_id = OBJECT_ID(N'dbo.' + @t) AND cc.definition LIKE N'%' + @c + N'%';
+        IF @sql IS NOT NULL EXEC sys.sp_executesql @sql;
+
+        SET @sql = NULL;
+        SELECT @sql = STRING_AGG(N'ALTER TABLE dbo.' + QUOTENAME(@t) + N' DROP CONSTRAINT ' + QUOTENAME(dc.name) + N';', N' ')
+        FROM sys.default_constraints dc
+        JOIN sys.columns col ON col.object_id = dc.parent_object_id AND col.column_id = dc.parent_column_id
+        WHERE dc.parent_object_id = OBJECT_ID(N'dbo.' + @t) AND col.name = @c;
+        IF @sql IS NOT NULL EXEC sys.sp_executesql @sql;
+
+        SET @sql = NULL;
+        SELECT @sql = STRING_AGG(N'DROP INDEX ' + QUOTENAME(ix.name) + N' ON dbo.' + QUOTENAME(@t) + N';', N' ')
+        FROM sys.indexes ix
+        JOIN sys.index_columns ic ON ic.object_id = ix.object_id AND ic.index_id = ix.index_id
+        JOIN sys.columns col ON col.object_id = ic.object_id AND col.column_id = ic.column_id
+        WHERE ix.object_id = OBJECT_ID(N'dbo.' + @t) AND col.name = @c AND ix.is_primary_key = 0;
+        IF @sql IS NOT NULL EXEC sys.sp_executesql @sql;
+
+        SET @sql = N'ALTER TABLE dbo.' + QUOTENAME(@t) + N' DROP COLUMN ' + QUOTENAME(@c) + N';';
+        EXEC sys.sp_executesql @sql;
+    END
+    FETCH NEXT FROM cur1 INTO @t, @c;
+END
+CLOSE cur1; DEALLOCATE cur1;
+GO
+IF COL_LENGTH('dbo.dat_phong_chi_tiet', 'id_phong') IS NOT NULL
+BEGIN
+    EXEC sys.sp_executesql N'
+        INSERT INTO dbo.lich_su_doi_phong (id_dat_phong_chi_tiet, id_phong, bat_dau_luc, ket_thuc_luc, chenh_lech_gia, ly_do)
+        SELECT ct.id_dat_phong_chi_tiet, ct.id_phong,
+               COALESCE(ct.thoi_gian_check_in, dp.thoi_gian_nhan_phong, SYSDATETIME()),
+               NULL, 0, N''Nhận phòng ban đầu''
+        FROM dbo.dat_phong_chi_tiet ct
+        JOIN dbo.dat_phong dp ON dp.id_dat_phong = ct.id_dat_phong
+        WHERE ct.id_phong IS NOT NULL
+          AND NOT EXISTS (
+              SELECT 1 FROM dbo.lich_su_doi_phong ls
+              WHERE ls.id_dat_phong_chi_tiet = ct.id_dat_phong_chi_tiet AND ls.ket_thuc_luc IS NULL
+          );';
+
+    DECLARE @dropRoomSql NVARCHAR(MAX);
+    SELECT @dropRoomSql = STRING_AGG(N'ALTER TABLE dbo.dat_phong_chi_tiet DROP CONSTRAINT ' + QUOTENAME(fk.name) + N';', N' ')
+    FROM sys.foreign_keys fk
+    JOIN sys.foreign_key_columns fkc ON fkc.constraint_object_id = fk.object_id
+    JOIN sys.columns col ON col.object_id = fkc.parent_object_id AND col.column_id = fkc.parent_column_id
+    WHERE fk.parent_object_id = OBJECT_ID(N'dbo.dat_phong_chi_tiet') AND col.name = N'id_phong';
+    IF @dropRoomSql IS NOT NULL EXEC sys.sp_executesql @dropRoomSql;
+
+    SET @dropRoomSql = NULL;
+    SELECT @dropRoomSql = STRING_AGG(N'DROP INDEX ' + QUOTENAME(ix.name) + N' ON dbo.dat_phong_chi_tiet;', N' ')
+    FROM sys.indexes ix
+    JOIN sys.index_columns ic ON ic.object_id = ix.object_id AND ic.index_id = ix.index_id
+    JOIN sys.columns col ON col.object_id = ic.object_id AND col.column_id = ic.column_id
+    WHERE ix.object_id = OBJECT_ID(N'dbo.dat_phong_chi_tiet') AND col.name = N'id_phong' AND ix.is_primary_key = 0;
+    IF @dropRoomSql IS NOT NULL EXEC sys.sp_executesql @dropRoomSql;
+
+    ALTER TABLE dbo.dat_phong_chi_tiet DROP COLUMN id_phong;
+END;
+GO
+ALTER TABLE dbo.lich_su_doi_phong ALTER COLUMN id_phong BIGINT NOT NULL;
+ALTER TABLE dbo.lich_su_doi_phong ALTER COLUMN bat_dau_luc DATETIME2(0) NOT NULL;
 GO

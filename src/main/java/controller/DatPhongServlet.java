@@ -420,7 +420,9 @@ public class DatPhongServlet extends HttpServlet {
             boolean staff = coQuyenNhanVien(req.getSession(false));
             String loaiHuy = staff ? req.getParameter("loaiHuy") : "KHACH_HUY";
             var ls = service.huyDatPhong(id, loaiHuy, RequestUtil.chuoi(req, "ghiChu"));
-            FlashMessage.thanhCong(req, "Đã hủy đơn đặt phòng. Số tiền giao dịch: " + ls.getSoTienGiaoDich().toPlainString() + " VNĐ.");
+            java.math.BigDecimal refund = ls.getSoTienGiaoDich() == null ? java.math.BigDecimal.ZERO : ls.getSoTienGiaoDich();
+            String formattedRefund = java.text.NumberFormat.getInstance(new java.util.Locale("vi", "VN")).format(refund);
+            FlashMessage.thanhCong(req, "Đã hủy đơn đặt phòng. Hoàn tiền mặt trực tiếp cho khách: " + formattedRefund + " ₫.");
         } catch (NghiepVuException e) {
             FlashMessage.loi(req, e.getMessage());
         }

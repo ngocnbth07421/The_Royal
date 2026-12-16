@@ -1,4 +1,4 @@
-<%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
+﻿<%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <c:set var="tieuDe" value="Kiểm tra thời gian đặt phòng"/>
@@ -19,7 +19,7 @@
         <div class="eyebrow">PHÒNG ĐANG CHỌN</div>
         <c:choose><c:when test="${not empty phongDuocChon}">
             <h2>Phòng <c:out value="${phongDuocChon.maPhong}"/></h2>
-            <p><c:out value="${phongDuocChon.loaiPhong.ten}" default="Chưa phân loại"/></p>
+            <p><c:out value="${phongDuocChon.loaiPhong.ten}" default=""/></p>
             <div class="booking-start-price"><c:choose><c:when test="${not empty phongDuocChon.loaiPhong}"><fmt:formatNumber value="${phongDuocChon.loaiPhong.giaMoiDem}" groupingUsed="true"/> ₫ / đêm</c:when><c:otherwise>Chưa có giá</c:otherwise></c:choose></div>
         </c:when><c:otherwise><h2>Không tìm thấy phòng</h2><p>Phòng có thể đã bị xóa khỏi hệ thống.</p></c:otherwise></c:choose>
     </section>

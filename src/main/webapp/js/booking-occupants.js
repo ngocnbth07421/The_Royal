@@ -173,6 +173,15 @@
                     input.setCustomValidity('Khách từ đủ 14 tuổi phải chọn CCCD và nhập số CCCD.');
                     input.reportValidity(); event.preventDefault(); return;
                 }
+                const idVal = (number?.value || '').trim();
+                if (type?.value === 'CCCD' && !/^\d{12}$/.test(idVal)) {
+                    number.setCustomValidity('Số CCCD phải gồm đúng 12 chữ số.');
+                    number.reportValidity(); event.preventDefault(); return;
+                }
+                if (type?.value === 'Hộ chiếu' && !/^[A-Za-z]\d{8}$/.test(idVal)) {
+                    number.setCustomValidity('Số hộ chiếu phải bắt đầu bằng 1 chữ cái và tiếp theo là 8 chữ số.');
+                    number.reportValidity(); event.preventDefault(); return;
+                }
                 if (type?.value === 'Khác' && (!otherName?.value.trim() || !number?.value.trim())) {
                     input.setCustomValidity('Vui lòng nhập tên loại giấy tờ và số giấy tờ.');
                     input.reportValidity(); event.preventDefault(); return;
@@ -230,6 +239,15 @@
                 input.setCustomValidity('Khách từ đủ 14 tuổi phải chọn CCCD và nhập số CCCD.');
                 input.reportValidity(); event.preventDefault(); return;
             }
+            const idVal = (number?.value || '').trim();
+            if (type?.value === 'CCCD' && !/^\d{12}$/.test(idVal)) {
+                number.setCustomValidity('Số CCCD phải gồm đúng 12 chữ số.');
+                number.reportValidity(); event.preventDefault(); return;
+            }
+            if (type?.value === 'Hộ chiếu' && !/^[A-Za-z]\d{8}$/.test(idVal)) {
+                number.setCustomValidity('Số hộ chiếu phải bắt đầu bằng 1 chữ cái và tiếp theo là 8 chữ số.');
+                number.reportValidity(); event.preventDefault(); return;
+            }
             if (type?.value === 'Khác' && (!otherName?.value.trim() || !number?.value.trim())) {
                 input.setCustomValidity('Vui lòng nhập tên loại giấy tờ và số giấy tờ.');
                 input.reportValidity(); event.preventDefault(); return;
@@ -257,4 +275,16 @@
             event.preventDefault();
         }
     });
+
+    const clearGuestValidity = event => {
+        const target = event.target;
+        if (!target || !target.closest) return;
+        const form = target.closest('form');
+        if (!form) return;
+        form.querySelectorAll('[data-guest-field]').forEach(el => {
+            if (typeof el.setCustomValidity === 'function') el.setCustomValidity('');
+        });
+    };
+    document.addEventListener('input', clearGuestValidity);
+    document.addEventListener('change', clearGuestValidity);
 })();

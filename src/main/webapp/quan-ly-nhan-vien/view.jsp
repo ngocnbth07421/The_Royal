@@ -1,4 +1,4 @@
-<%@ page contentType="text/html;charset=UTF-8" language="java" %>
+﻿<%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
 <!DOCTYPE html>
@@ -270,7 +270,7 @@
                                     <td style="padding: 12px 16px; font-size: 13px;">
                                         <span class="role-pill">
                                             <i class='bx bx-badge-check' style="color: #557c56;"></i>
-                                            ${vt != null ? vt.tenVaiTro : 'Chưa phân quyền'}
+                                            ${vt != null ? vt.tenVaiTro : ''}
                                         </span>
                                     </td>
                                     <td style="padding: 12px 16px; font-size: 12px;">

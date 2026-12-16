@@ -127,6 +127,37 @@
             <div id="dashboardRevenueData" hidden><c:forEach var="point" items="${revenueRows}"><span data-label="${fn:escapeXml(point.label)}" data-value="${point.value}"></span></c:forEach></div>
         </article>
 
+        <div class="dashboard-booking-charts">
+            <c:forEach var="chart" items="${bookingCharts}">
+                <article class="dashboard-stat">
+                    <div class="dashboard-stat-head">
+                        <span class="dashboard-stat-icon"><i class="bx bx-pie-chart-alt-2"></i></span>
+                        <div><h2 class="dashboard-stat-title"><c:out value="${chart.title}"/></h2>
+                            <div class="dashboard-stat-caption"><c:out value="${chartRangeLabel}" default="Toàn bộ thời gian"/> · <c:out value="${chart.unit}"/></div></div>
+                    </div>
+                    <c:choose>
+                        <c:when test="${empty chart.data.items}"><p class="dashboard-stat-caption">Chưa có dữ liệu để thống kê.</p></c:when>
+                        <c:otherwise>
+                            <div class="dashboard-pie-layout">
+                                <div class="dashboard-pie" style="background: <c:out value='${chart.data.background}'/>" role="img" aria-label="<c:out value='${chart.title}'/>">
+                                    <div class="dashboard-pie-center"><fmt:formatNumber value="${chart.data.total}" maxFractionDigits="2"/></div>
+                                </div>
+                                <div class="dashboard-pie-legend">
+                                    <c:forEach var="item" items="${chart.data.items}">
+                                        <div class="dashboard-pie-row">
+                                            <span class="dashboard-pie-dot" style="background: <c:out value='${item.color}'/>"></span>
+                                            <span><c:out value="${item.label}"/></span>
+                                            <b><fmt:formatNumber value="${item.value}" maxFractionDigits="2"/> · <fmt:formatNumber value="${item.percent}" maxFractionDigits="1"/>%</b>
+                                        </div>
+                                    </c:forEach>
+                                </div>
+                            </div>
+                        </c:otherwise>
+                    </c:choose>
+                </article>
+            </c:forEach>
+        </div>
+
         <article class="dashboard-stat">
             <div class="dashboard-stat-head"><span class="dashboard-stat-icon"><i class='bx bx-calendar-check'></i></span><h2 class="dashboard-stat-title">Đặt phòng</h2></div>
             <p class="dashboard-stat-value"><fmt:formatNumber value="${totalBookings}" groupingUsed="true"/></p>
@@ -165,36 +196,6 @@
             <div class="dashboard-stat-caption">Dịch vụ có trong danh mục</div>
             <div class="dashboard-stat-details"><div class="dashboard-stat-detail"><span>Lượt sử dụng dịch vụ</span><b><fmt:formatNumber value="${serviceUses}" groupingUsed="true"/></b></div></div>
         </article>
-        <div class="dashboard-booking-charts">
-            <c:forEach var="chart" items="${bookingCharts}">
-                <article class="dashboard-stat">
-                    <div class="dashboard-stat-head">
-                        <span class="dashboard-stat-icon"><i class="bx bx-pie-chart-alt-2"></i></span>
-                        <div><h2 class="dashboard-stat-title"><c:out value="${chart.title}"/></h2>
-                            <div class="dashboard-stat-caption"><c:out value="${chartRangeLabel}" default="Toàn bộ thời gian"/> · <c:out value="${chart.unit}"/></div></div>
-                    </div>
-                    <c:choose>
-                        <c:when test="${empty chart.data.items}"><p class="dashboard-stat-caption">Chưa có dữ liệu để thống kê.</p></c:when>
-                        <c:otherwise>
-                            <div class="dashboard-pie-layout">
-                                <div class="dashboard-pie" style="background: <c:out value='${chart.data.background}'/>" role="img" aria-label="<c:out value='${chart.title}'/>">
-                                    <div class="dashboard-pie-center"><fmt:formatNumber value="${chart.data.total}" maxFractionDigits="2"/></div>
-                                </div>
-                                <div class="dashboard-pie-legend">
-                                    <c:forEach var="item" items="${chart.data.items}">
-                                        <div class="dashboard-pie-row">
-                                            <span class="dashboard-pie-dot" style="background: <c:out value='${item.color}'/>"></span>
-                                            <span><c:out value="${item.label}"/></span>
-                                            <b><fmt:formatNumber value="${item.value}" maxFractionDigits="2"/> · <fmt:formatNumber value="${item.percent}" maxFractionDigits="1"/>%</b>
-                                        </div>
-                                    </c:forEach>
-                                </div>
-                            </div>
-                        </c:otherwise>
-                    </c:choose>
-                </article>
-            </c:forEach>
-        </div>
     </div>
 </div>
 

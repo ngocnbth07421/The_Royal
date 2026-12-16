@@ -43,7 +43,10 @@ public class DanhGiaRepository {
     public List<PublicReview> getHomepageReviews() {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             return session.createQuery("""
-                            select d from DanhGia d left join fetch d.khachHang
+                            select d from DanhGia d
+                            join fetch d.datPhongChiTiet ct
+                            join fetch ct.datPhong dp
+                            left join fetch dp.khachHang
                             where (d.biAn is null or d.biAn = false)
                               and d.diemDanhGia between 1 and 5
                               and d.binhLuan is not null and trim(d.binhLuan) <> ''
@@ -91,7 +94,7 @@ public class DanhGiaRepository {
     public List<DanhGia> search(String tuKhoa, Integer diem) {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             StringBuilder hql = new StringBuilder(
-                    "SELECT d FROM DanhGia d JOIN FETCH d.datPhongChiTiet ct JOIN FETCH ct.datPhong dp JOIN FETCH ct.phong p LEFT JOIN FETCH d.khachHang kh WHERE 1 = 1");
+                    "SELECT DISTINCT d FROM DanhGia d JOIN FETCH d.datPhongChiTiet ct JOIN FETCH ct.datPhong dp LEFT JOIN FETCH ct.lichSuPhong ls LEFT JOIN FETCH ls.phong p LEFT JOIN FETCH dp.khachHang kh WHERE 1 = 1");
             if (tuKhoa != null && !tuKhoa.isBlank()) {
                 hql.append(" AND (LOWER(p.maPhong) LIKE :kw OR LOWER(dp.maDatPhong) LIKE :kw OR LOWER(kh.hoTen) LIKE :kw OR LOWER(kh.email) LIKE :kw OR LOWER(d.binhLuan) LIKE :kw)");
             }
@@ -113,7 +116,7 @@ public class DanhGiaRepository {
     public List<DanhGia> search(String tuKhoa, Integer diem, int page, int pageSize) {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             StringBuilder hql = new StringBuilder(
-                    "SELECT d FROM DanhGia d JOIN FETCH d.datPhongChiTiet ct JOIN FETCH ct.datPhong dp JOIN FETCH ct.phong p LEFT JOIN FETCH d.khachHang kh WHERE 1 = 1");
+                    "SELECT DISTINCT d FROM DanhGia d JOIN FETCH d.datPhongChiTiet ct JOIN FETCH ct.datPhong dp LEFT JOIN FETCH ct.lichSuPhong ls LEFT JOIN FETCH ls.phong p LEFT JOIN FETCH dp.khachHang kh WHERE 1 = 1");
             appendSearchFilters(hql, tuKhoa, diem);
             hql.append(" ORDER BY d.idDanhGia DESC");
             var query = session.createQuery(hql.toString(), DanhGia.class)
@@ -127,7 +130,7 @@ public class DanhGiaRepository {
     public long countSearch(String tuKhoa, Integer diem) {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             StringBuilder hql = new StringBuilder(
-                    "SELECT COUNT(d.idDanhGia) FROM DanhGia d JOIN d.datPhongChiTiet ct JOIN ct.datPhong dp JOIN ct.phong p LEFT JOIN d.khachHang kh WHERE 1 = 1");
+                    "SELECT COUNT(DISTINCT d.idDanhGia) FROM DanhGia d JOIN d.datPhongChiTiet ct JOIN ct.datPhong dp LEFT JOIN ct.lichSuPhong ls LEFT JOIN ls.phong p LEFT JOIN dp.khachHang kh WHERE 1 = 1");
             appendSearchFilters(hql, tuKhoa, diem);
             var query = session.createQuery(hql.toString(), Long.class);
             setSearchParameters(query, tuKhoa, diem);
@@ -163,8 +166,9 @@ public class DanhGiaRepository {
 
             Map<Long, List<DatPhongChiTiet>> detailsByBooking = new LinkedHashMap<>();
             for (DatPhongChiTiet ct : session.createQuery("""
-                            SELECT ct FROM DatPhongChiTiet ct
-                              JOIN FETCH ct.phong p
+                            SELECT DISTINCT ct FROM DatPhongChiTiet ct
+                              LEFT JOIN FETCH ct.lichSuPhong ls
+                              LEFT JOIN FETCH ls.phong p
                             WHERE ct.datPhong.id IN :ids
                               AND ct.trangThai IN :checkedOutStatuses
                             ORDER BY ct.id
@@ -218,7 +222,7 @@ public class DanhGiaRepository {
     public DanhGia getOne(Integer id) {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             List<DanhGia> rs = session.createQuery(
-                            "SELECT d FROM DanhGia d JOIN FETCH d.datPhongChiTiet ct JOIN FETCH ct.datPhong JOIN FETCH ct.phong LEFT JOIN FETCH d.khachHang WHERE d.idDanhGia = :id",
+                            "SELECT DISTINCT d FROM DanhGia d JOIN FETCH d.datPhongChiTiet ct JOIN FETCH ct.datPhong dp LEFT JOIN FETCH ct.lichSuPhong ls LEFT JOIN FETCH ls.phong LEFT JOIN FETCH dp.khachHang WHERE d.idDanhGia = :id",
                             DanhGia.class)
                     .setParameter("id", id)
                     .list();
@@ -228,9 +232,9 @@ public class DanhGiaRepository {
 
     public List<DanhGia> getVisibleByRoom(Long idPhong, boolean includeIdentity) {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
-            String hql = "SELECT d FROM DanhGia d JOIN FETCH d.datPhongChiTiet ct JOIN FETCH ct.datPhong JOIN FETCH ct.phong " +
-                    (includeIdentity ? "LEFT JOIN FETCH d.khachHang " : "") +
-                    "WHERE ct.phong.id = :id AND (d.biAn IS NULL OR d.biAn = false) " +
+            String hql = "SELECT DISTINCT d FROM DanhGia d JOIN FETCH d.datPhongChiTiet ct JOIN FETCH ct.datPhong dp JOIN FETCH ct.lichSuPhong ls JOIN FETCH ls.phong p " +
+                    (includeIdentity ? "LEFT JOIN FETCH dp.khachHang " : "") +
+                    "WHERE p.id = :id AND (d.biAn IS NULL OR d.biAn = false) " +
                     "ORDER BY d.thoiGianDanhGia DESC, d.idDanhGia DESC";
             return session.createQuery(hql, DanhGia.class).setParameter("id", idPhong).getResultList();
         }
@@ -240,12 +244,13 @@ public class DanhGiaRepository {
         if (idKhachHang == null || idPhong == null) return false;
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             Long count = session.createQuery("""
-                            select count(ct.id) from DatPhongChiTiet ct
-                            where ct.datPhong.khachHang.id = :customerId and ct.phong.id = :roomId
-                              and ct.trangThai in ('Đã trả phòng', 'DA_TRA_PHONG')
+                            select count(distinct ct.id) from LichSuDoiPhong ls join ls.datPhongChiTiet ct
+                            where ct.datPhong.khachHang.id = :customerId and ls.phong.id = :roomId
+                              and ct.trangThai in :checkedOutStatuses
                               and ct.thoiGianCheckOut is not null
                             """, Long.class)
-                    .setParameter("customerId", idKhachHang).setParameter("roomId", idPhong).getSingleResult();
+                    .setParameter("customerId", idKhachHang).setParameter("roomId", idPhong)
+                    .setParameter("checkedOutStatuses", CHECKED_OUT_STATUSES).getSingleResult();
             return count != null && count > 0;
         }
     }
@@ -282,8 +287,8 @@ public class DanhGiaRepository {
             DatPhongChiTiet detail;
             if (dg.getIdDatPhongChiTiet() != null) {
                 detail = session.createQuery("""
-                                select ct from DatPhongChiTiet ct
-                                join fetch ct.datPhong dp join fetch dp.khachHang join fetch ct.phong
+                                select distinct ct from DatPhongChiTiet ct
+                                join fetch ct.datPhong dp join fetch dp.khachHang left join fetch ct.lichSuPhong ls left join fetch ls.phong
                                 where ct.id=:detailId and ct.datPhong.khachHang.id=:customerId
                                   and ct.trangThai in :checkedOutStatuses and ct.thoiGianCheckOut is not null
                                 """, DatPhongChiTiet.class)
@@ -292,9 +297,9 @@ public class DanhGiaRepository {
                         .setParameter("checkedOutStatuses", CHECKED_OUT_STATUSES).uniqueResult();
             } else {
                 detail = session.createQuery("""
-                                select ct from DatPhongChiTiet ct
-                                join fetch ct.datPhong dp join fetch dp.khachHang join fetch ct.phong
-                                where ct.datPhong.khachHang.id=:customerId and ct.phong.id=:roomId
+                                select distinct ct from DatPhongChiTiet ct
+                                join fetch ct.datPhong dp join fetch dp.khachHang join fetch ct.lichSuPhong ls join fetch ls.phong p
+                                where ct.datPhong.khachHang.id=:customerId and p.id=:roomId
                                   and ct.trangThai in :checkedOutStatuses and ct.thoiGianCheckOut is not null
                                   and not exists (select d.idDanhGia from DanhGia d where d.datPhongChiTiet.id=ct.id)
                                 order by ct.thoiGianCheckOut desc
@@ -312,7 +317,6 @@ public class DanhGiaRepository {
             if (existingReview != null && existingReview > 0)
                 throw new NghiepVuException("Phòng của đơn này đã được đánh giá.");
             dg.setDatPhongChiTiet(detail);
-            dg.setKhachHang(session.getReference(KhachHang.class, dg.getIdKhachHang().longValue()));
             dg.setAnDanh(Boolean.TRUE.equals(dg.getAnDanh()));
             dg.setThoiGianDanhGia(LocalDateTime.now());
             dg.setBiAn(false);

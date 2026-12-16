@@ -20,7 +20,7 @@ public class NhiemVuDonPhongRepository {
 
     public static void phanCongBuongPhong(Session session, NhiemVuDonPhong task) {
         List<NhanVien> employees = session.createQuery("""
-                select distinct nv from NhanVien nv join fetch nv.vaiTro role left join fetch nv.nguoiDung nd
+                select distinct nv from NhanVien nv join fetch nv.nguoiDung nd join fetch nd.vaiTro role
                 where upper(trim(role.maVaiTro)) = 'BUONG_PHONG'
                   and (nd.idNguoiDung is null or upper(trim(nd.trangThai)) not in :blockedStatuses)
                 order by nv.idNhanVien
@@ -53,9 +53,10 @@ public class NhiemVuDonPhongRepository {
     public List<NhiemVuDonPhong> getAll() {
         try (Session session = getSession()) {
             return session.createQuery("""
-                    select nv from NhiemVuDonPhong nv
+                    select distinct nv from NhiemVuDonPhong nv
                     join fetch nv.datPhongChiTiet ct
-                    join fetch ct.phong room
+                    left join fetch ct.lichSuPhong ls
+                    left join fetch ls.phong room
                     left join fetch room.tang floor
                     left join fetch floor.toaNha
                     join fetch ct.datPhong
@@ -70,8 +71,8 @@ public class NhiemVuDonPhongRepository {
     public List<NhiemVuDonPhong> getForEmployee(Long employeeId) {
         try (Session session = getSession()) {
             return session.createQuery("""
-                    select nv from NhiemVuDonPhong nv
-                    join fetch nv.datPhongChiTiet ct join fetch ct.phong room
+                    select distinct nv from NhiemVuDonPhong nv
+                    join fetch nv.datPhongChiTiet ct left join fetch ct.lichSuPhong ls left join fetch ls.phong room
                     left join fetch room.tang floor left join fetch floor.toaNha
                     join fetch ct.datPhong
                     left join fetch nv.nhanVien
@@ -85,14 +86,15 @@ public class NhiemVuDonPhongRepository {
     public List<NhiemVuDonPhong> getByPhong(Long idPhong) {
         try (Session session = getSession()) {
             return session.createQuery("""
-                    select nv from NhiemVuDonPhong nv
+                    select distinct nv from NhiemVuDonPhong nv
                     join fetch nv.datPhongChiTiet ct
-                    join fetch ct.phong
+                    join fetch ct.lichSuPhong ls
+                    join fetch ls.phong
                     join fetch ct.datPhong
                     left join fetch nv.nhanVien
                     left join fetch nv.suDungDichVu sd
                     left join fetch sd.dichVu
-                    where ct.phong.id = :idPhong order by nv.idNhiemVu desc
+                    where ls.phong.id = :idPhong and ls.ketThucLuc is null order by nv.idNhiemVu desc
                     """, NhiemVuDonPhong.class)
                     .setParameter("idPhong", idPhong).list();
         }
@@ -101,9 +103,10 @@ public class NhiemVuDonPhongRepository {
     public NhiemVuDonPhong getOne(Long id) {
         try (Session session = getSession()) {
             return session.createQuery("""
-                    select nv from NhiemVuDonPhong nv
+                    select distinct nv from NhiemVuDonPhong nv
                     join fetch nv.datPhongChiTiet ct
-                    join fetch ct.phong
+                    left join fetch ct.lichSuPhong ls
+                    left join fetch ls.phong
                     join fetch ct.datPhong
                     left join fetch nv.nhanVien
                     left join fetch nv.suDungDichVu sd
@@ -117,8 +120,9 @@ public class NhiemVuDonPhongRepository {
     public List<DatPhongChiTiet> getBookingDetails() {
         try (Session session = getSession()) {
             return session.createQuery("""
-                    select ct from DatPhongChiTiet ct
-                    join fetch ct.phong
+                    select distinct ct from DatPhongChiTiet ct
+                    left join fetch ct.lichSuPhong ls
+                    left join fetch ls.phong
                     join fetch ct.datPhong dp
                     order by dp.thoiGianTraPhong desc, ct.id desc
                     """, DatPhongChiTiet.class).list();
@@ -129,8 +133,8 @@ public class NhiemVuDonPhongRepository {
         try (Session session = getSession()) {
             return session.createQuery("""
                     select distinct nv from NhanVien nv
-                    left join fetch nv.nguoiDung
-                    left join fetch nv.vaiTro
+                    left join fetch nv.nguoiDung nd
+                    left join fetch nd.vaiTro
                     order by nv.hoTen
                     """, NhanVien.class).list();
         }
@@ -139,8 +143,9 @@ public class NhiemVuDonPhongRepository {
     public DatPhongChiTiet getBookingDetail(Long id) {
         try (Session session = getSession()) {
             return session.createQuery("""
-                    select ct from DatPhongChiTiet ct
-                    join fetch ct.phong
+                    select distinct ct from DatPhongChiTiet ct
+                    left join fetch ct.lichSuPhong ls
+                    left join fetch ls.phong
                     join fetch ct.datPhong
                     where ct.id = :id
                     """, DatPhongChiTiet.class)
@@ -191,8 +196,8 @@ public class NhiemVuDonPhongRepository {
         try (Session session = getSession()) {
             tx = session.beginTransaction();
             NhiemVuDonPhong task = session.createQuery("""
-                    select nv from NhiemVuDonPhong nv
-                    join fetch nv.datPhongChiTiet ct join fetch ct.phong
+                    select distinct nv from NhiemVuDonPhong nv
+                    join fetch nv.datPhongChiTiet ct left join fetch ct.lichSuPhong ls left join fetch ls.phong
                     left join fetch nv.suDungDichVu
                     where nv.idNhiemVu=:id
                     """, NhiemVuDonPhong.class).setParameter("id", taskId)
@@ -219,6 +224,33 @@ public class NhiemVuDonPhongRepository {
             String roomStatus = task.getDatPhongChiTiet().getPhong().getTrangThai();
             if (Phong.CAN_DON.equalsIgnoreCase(roomStatus) || "Cần dọn".equalsIgnoreCase(roomStatus))
                 task.getDatPhongChiTiet().getPhong().setTrangThai(Phong.SAN_SANG);
+        }
+    }
+
+    public void completeOpenTasksForRoom(Long roomId) {
+        if (roomId == null) return;
+        Transaction tx = null;
+        try (Session session = getSession()) {
+            tx = session.beginTransaction();
+            List<NhiemVuDonPhong> openTasks = session.createQuery("""
+                            select distinct nv from NhiemVuDonPhong nv
+                            join fetch nv.datPhongChiTiet ct
+                            join ct.lichSuPhong ls
+                            left join fetch nv.suDungDichVu
+                            where ls.phong.id = :roomId
+                              and nv.trangThai in :openStatuses
+                            """, NhiemVuDonPhong.class)
+                    .setParameter("roomId", roomId)
+                    .setParameter("openStatuses", List.of("CHO_XU_LY", "DANG_LAM", "DANG_THUC_HIEN", "Chờ xử lý", "Đang làm"))
+                    .getResultList();
+            for (NhiemVuDonPhong task : openTasks) {
+                task.setTrangThai("HOAN_THANH");
+                if (task.getSuDungDichVu() != null) task.getSuDungDichVu().setTrang_thai("DA_HOAN_THANH");
+            }
+            tx.commit();
+        } catch (RuntimeException e) {
+            if (tx != null && tx.isActive()) tx.rollback();
+            throw e;
         }
     }
 

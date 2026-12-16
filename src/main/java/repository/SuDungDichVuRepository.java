@@ -92,8 +92,9 @@ public class SuDungDichVuRepository {
                     FROM SuDungDichVu s
                       JOIN s.datPhong dp
                       JOIN dp.chiTiet ct
-                      JOIN ct.phong p
-                    WHERE s.id_su_dung_dich_vu IN :usageIds
+                      JOIN ct.lichSuPhong ls
+                      JOIN ls.phong p
+                    WHERE ls.ketThucLuc IS NULL AND s.id_su_dung_dich_vu IN :usageIds
                     ORDER BY p.maPhong
                     """, Object[].class)
                     .setParameter("usageIds", usageIds)
@@ -168,8 +169,11 @@ public class SuDungDichVuRepository {
                     .setLockMode("dp", LockMode.PESSIMISTIC_WRITE).uniqueResult();
             DichVu service = session.find(DichVu.class, sddv.getId_dich_vu());
             if (booking == null || service == null) throw new IllegalArgumentException("Đơn đặt phòng hoặc dịch vụ không tồn tại.");
-            String inStayHql = "select count(ct.id) from DatPhongChiTiet ct where ct.datPhong.id=:booking "
-                    + (requiredRoomId == null ? "" : "and ct.phong.id=:room ")
+            String inStayHql = requiredRoomId == null
+                    ? "select count(ct.id) from DatPhongChiTiet ct where ct.datPhong.id=:booking "
+                    + "and (trim(ct.trangThai) in :inStayStatuses or trim(ct.datPhong.trangThai) in :inStayStatuses)"
+                    : "select count(distinct ct.id) from LichSuDoiPhong ls join ls.datPhongChiTiet ct "
+                    + "where ct.datPhong.id=:booking and ls.phong.id=:room and ls.ketThucLuc is null "
                     + "and (trim(ct.trangThai) in :inStayStatuses or trim(ct.datPhong.trangThai) in :inStayStatuses)";
             var inStayQuery = session.createQuery(inStayHql, Long.class)
                     .setParameter("booking", booking.getId())
@@ -191,10 +195,10 @@ public class SuDungDichVuRepository {
             TaiChinhDatPhong.dongBo(session, booking.getId());
             if (cleaningRequest) {
                 String detailHql = """
-                                select c from DatPhongChiTiet c join fetch c.phong
+                                select distinct c from DatPhongChiTiet c left join fetch c.lichSuPhong ls left join fetch ls.phong
                                 where c.datPhong.id=:booking
                                   and (trim(c.trangThai) in :inStayStatuses or trim(c.datPhong.trangThai) in :inStayStatuses)
-                                """ + (requiredRoomId == null ? "" : " and c.phong.id=:room") + """
+                                """ + (requiredRoomId == null ? "" : " and ls.phong.id=:room and ls.ketThucLuc is null") + """
                                  order by c.id
                                 """;
                 var detailQuery = session.createQuery(detailHql, DatPhongChiTiet.class)
@@ -243,6 +247,22 @@ public class SuDungDichVuRepository {
         boolean assignedMode = !newAccountMode && !unrankedMode && !tierMode
                 && Boolean.TRUE.equals(coupon.getChiDanhChoKhachDuocCap());
         Long customerId = booking.getKhachHang().getId();
+        Long usedInServices = session.createQuery("""
+                        select count(s.id_su_dung_dich_vu) from SuDungDichVu s
+                        where s.datPhong.khachHang.id=:customer and s.maGiamGia.id=:coupon
+                          and s.trang_thai not in ('DA_HUY', 'HUY')
+                        """, Long.class)
+                .setParameter("customer", customerId).setParameter("coupon", coupon.getId()).getSingleResult();
+        Long usedInBookings = session.createQuery("""
+                        select count(d.id) from DatPhong d
+                        where d.khachHang.id=:customer and d.maGiamGia.id=:coupon
+                          and d.trangThai not in :excludedStatuses
+                        """, Long.class)
+                .setParameter("customer", customerId).setParameter("coupon", coupon.getId())
+                .setParameter("excludedStatuses", List.of("Đã hủy", "Không thành công", "Không đến", "DA_HUY", "KHONG_THANH_CONG", "KHONG_DEN"))
+                .getSingleResult();
+        if ((usedInServices != null && usedInServices > 0) || (usedInBookings != null && usedInBookings > 0))
+            throw new IllegalArgumentException("Mỗi khách hàng chỉ được sử dụng mã giảm giá này 1 lần.");
         if (tierMode || unrankedMode) {
             Long cardId = session.createQuery("""
                             select t.id from TheThanhVien t

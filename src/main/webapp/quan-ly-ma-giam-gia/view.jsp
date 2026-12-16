@@ -1,4 +1,4 @@
-<%@ page contentType="text/html;charset=UTF-8" language="java" %>
+﻿<%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <c:set var="tieuDe" value="Quản lý mã giảm giá"/>
@@ -125,7 +125,7 @@
                                     <c:otherwise><fmt:formatNumber value="${mgg.giaTri}" type="number"/> đ</c:otherwise>
                                 </c:choose>
                             </td>
-                            <td><c:choose><c:when test="${not empty mgg.giaTriToiDa}"><fmt:formatNumber value="${mgg.giaTriToiDa}" type="number"/> ₫</c:when><c:otherwise>—</c:otherwise></c:choose></td>
+                            <td><c:choose><c:when test="${not empty mgg.giaTriToiDa}"><fmt:formatNumber value="${mgg.giaTriToiDa}" type="number"/> ₫</c:when><c:otherwise></c:otherwise></c:choose></td>
                             <td><fmt:formatNumber value="${mgg.donHangToiThieu}" type="number"/> ₫</td>
                             <td><small>${mgg.ngayBatDauDinhDang} – ${mgg.ngayKetThucDinhDang}</small></td>
                             <td><b>${mgg.soLuotConDung}</b> / ${mgg.soLuong}</td>

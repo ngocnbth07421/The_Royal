@@ -1,4 +1,4 @@
-<%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
+﻿<%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <c:set var="tieuDe" value="Chi tiết nhiệm vụ dọn phòng"/>
 <c:set var="menu" value="nhiem-vu-don-phong"/>
@@ -17,7 +17,7 @@
             <dt class="col-sm-4 py-2">Phòng</dt><dd class="col-sm-8 py-2"><c:out value="${task.phong.maPhong}"/></dd>
             <dt class="col-sm-4 py-2">Ngày nhận phòng</dt><dd class="col-sm-8 py-2"><c:out value="${task.datPhongChiTiet.ngayNhan}"/></dd>
             <dt class="col-sm-4 py-2">Ngày trả phòng</dt><dd class="col-sm-8 py-2"><c:out value="${task.datPhongChiTiet.ngayTra}"/></dd>
-            <dt class="col-sm-4 py-2">Nhân viên phụ trách</dt><dd class="col-sm-8 py-2"><c:choose><c:when test="${not empty task.nhanVien}"><c:out value="${task.nhanVien.hoTen}"/> · <c:out value="${task.nhanVien.maNhanVien}"/></c:when><c:otherwise>Chưa phân công</c:otherwise></c:choose></dd>
+            <dt class="col-sm-4 py-2">Nhân viên phụ trách</dt><dd class="col-sm-8 py-2"><c:choose><c:when test="${not empty task.nhanVien}"><c:out value="${task.nhanVien.hoTen}"/> · <c:out value="${task.nhanVien.maNhanVien}"/></c:when><c:otherwise></c:otherwise></c:choose></dd>
             <dt class="col-sm-4 py-2">Loại nhiệm vụ</dt><dd class="col-sm-8 py-2"><c:choose><c:when test="${task.loaiNhiemVu eq 'YEU_CAU_DON_PHONG'}">Yêu cầu dọn phòng khi khách đang lưu trú · Ưu tiên<c:if test="${not empty task.suDungDichVu}"> · <c:out value="${task.suDungDichVu.tenDichVuHienThi}"/></c:if></c:when><c:otherwise>Dọn phòng sau check-out</c:otherwise></c:choose></dd>
             <c:if test="${task.loaiNhiemVu eq 'YEU_CAU_DON_PHONG' and not empty task.suDungDichVu}"><dt class="col-sm-4 py-2">Trạng thái dịch vụ</dt><dd class="col-sm-8 py-2"><c:choose><c:when test="${task.suDungDichVu.trang_thai eq 'DA_HOAN_THANH'}">Đã sử dụng xong dịch vụ</c:when><c:otherwise>Đang chờ nhân viên dọn phòng</c:otherwise></c:choose></dd></c:if>
         </dl>

@@ -39,7 +39,7 @@ public class DashboardRepository {
                     """);
             boolean hasLocationFilter = towerId != null || floorId != null || roomId != null;
             if (hasLocationFilter) {
-                hql.append(" and exists (select ct.id from DatPhongChiTiet ct join ct.phong p join p.tang t where ct.datPhong.id = tt.datPhong.id");
+                hql.append(" and exists (select ls.idLichSuDoiPhong from LichSuDoiPhong ls join ls.datPhongChiTiet ct join ls.phong p join p.tang t where ct.datPhong.id = tt.datPhong.id and ls.ketThucLuc is null");
                 if (towerId != null) hql.append(" and t.toaNha.idToaNha = :towerId");
                 if (floorId != null) hql.append(" and t.idTang = :floorId");
                 if (roomId != null) hql.append(" and p.id = :roomId");
@@ -171,8 +171,9 @@ public class DashboardRepository {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             StringBuilder roomHql = new StringBuilder("""
                     select lp.ten, coalesce(c.thoiGianCheckIn, dp.thoiGianNhanPhong)
-                    from DatPhongChiTiet c join c.datPhong dp join c.phong p join p.tang t join p.loaiPhong lp
-                    where c.trangThai in :statuses
+                    from LichSuDoiPhong ls join ls.datPhongChiTiet c join c.datPhong dp join ls.phong p join p.tang t join p.loaiPhong lp
+                    where ls.idLichSuDoiPhong = (select max(ls2.idLichSuDoiPhong) from LichSuDoiPhong ls2 where ls2.datPhongChiTiet = c)
+                      and c.trangThai in :statuses
                     """);
             if (towerId != null) roomHql.append(" and t.toaNha.idToaNha = :towerId");
             if (floorId != null) roomHql.append(" and t.idTang = :floorId");
@@ -201,7 +202,7 @@ public class DashboardRepository {
                     """);
             boolean hasLocationFilter = towerId != null || floorId != null || roomId != null;
             if (hasLocationFilter) {
-                serviceHql.append(" and exists (select ct.id from DatPhongChiTiet ct join ct.phong p join p.tang t where ct.datPhong.id = dp.id");
+                serviceHql.append(" and exists (select ls.idLichSuDoiPhong from LichSuDoiPhong ls join ls.datPhongChiTiet ct join ls.phong p join p.tang t where ct.datPhong.id = dp.id and ls.ketThucLuc is null");
                 if (towerId != null) serviceHql.append(" and t.toaNha.idToaNha = :towerId");
                 if (floorId != null) serviceHql.append(" and t.idTang = :floorId");
                 if (roomId != null) serviceHql.append(" and p.id = :roomId");
@@ -290,7 +291,7 @@ public class DashboardRepository {
             stats.put("totalBookings", count(session, "select count(d.id) from DatPhong d"));
             stats.put("totalCustomers", count(session, "select count(k.id) from KhachHang k"));
             stats.put("totalStaff", count(session,
-                    "select count(nv.idNhanVien) from NhanVien nv where nv.vaiTro is null or nv.vaiTro.maVaiTro <> 'ADMIN'"));
+                    "select count(nv.idNhanVien) from NhanVien nv left join nv.nguoiDung nd left join nd.vaiTro vt where vt is null or vt.maVaiTro <> 'ADMIN'"));
             stats.put("totalServices", count(session, "select count(d.id_dich_vu) from DichVu d"));
             stats.put("serviceUses", count(session, "select count(s.id_su_dung_dich_vu) from SuDungDichVu s"));
             Long successfulPayments = session.createQuery(

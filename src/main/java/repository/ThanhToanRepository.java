@@ -29,14 +29,14 @@ public class ThanhToanRepository {
                                   String idTheOrQr, Long idDatPhong) {
         try (Session session = getSession()) {
             StringBuilder hql = new StringBuilder(
-                    "SELECT tt FROM ThanhToan tt LEFT JOIN FETCH tt.datPhong dp LEFT JOIN FETCH dp.khachHang kh LEFT JOIN FETCH tt.theThanhVien tv LEFT JOIN tv.khachHang cardKh WHERE 1 = 1");
+                    "SELECT tt FROM ThanhToan tt LEFT JOIN FETCH tt.datPhong dp LEFT JOIN FETCH dp.khachHang kh WHERE 1 = 1");
             Long keywordId = parseLong(tuKhoa);
             if (tuKhoa != null && !tuKhoa.isBlank()) {
-                hql.append(" AND (LOWER(dp.maDatPhong) LIKE :kw OR LOWER(kh.hoTen) LIKE :kw OR LOWER(kh.email) LIKE :kw OR kh.soDienThoai LIKE :kw OR LOWER(tv.maQr) LIKE :kw OR LOWER(cardKh.hoTen) LIKE :kw OR LOWER(cardKh.email) LIKE :kw OR cardKh.soDienThoai LIKE :kw");
-                if (keywordId != null) hql.append(" OR dp.id = :keywordId OR tv.id = :keywordId");
+                hql.append(" AND (LOWER(dp.maDatPhong) LIKE :kw OR LOWER(kh.hoTen) LIKE :kw OR LOWER(kh.email) LIKE :kw OR kh.soDienThoai LIKE :kw");
+                if (keywordId != null) hql.append(" OR dp.id = :keywordId");
                 hql.append(" OR EXISTS (SELECT card.id FROM TheThanhVien card JOIN card.khachHang owner WHERE (LOWER(card.maQr) LIKE :kw");
                 if (keywordId != null) hql.append(" OR card.id = :keywordId");
-                hql.append(") AND (owner.id = kh.id OR owner.id = cardKh.id))");
+                hql.append(") AND owner.id = kh.id)");
                 hql.append(")");
             }
             if (phuongThuc != null && !phuongThuc.isBlank()) {
@@ -47,8 +47,9 @@ public class ThanhToanRepository {
             }
             Long memberId = parseLong(idTheOrQr);
             if (idTheOrQr != null && !idTheOrQr.isBlank()) {
-                if (memberId != null) hql.append(" AND (tv.id = :memberId OR LOWER(tv.maQr) LIKE :cardKw)");
-                else hql.append(" AND LOWER(tv.maQr) LIKE :cardKw");
+                hql.append(" AND EXISTS (SELECT card.id FROM TheThanhVien card WHERE card.khachHang.id = kh.id AND (");
+                if (memberId != null) hql.append("card.id = :memberId OR ");
+                hql.append("LOWER(card.maQr) LIKE :cardKw))");
             }
             if (idDatPhong != null) hql.append(" AND dp.id = :bookingId");
             hql.append(" ORDER BY tt.thoiGianThanhToan DESC, tt.id DESC");
@@ -80,7 +81,7 @@ public class ThanhToanRepository {
     public ThanhToan findById(Long id) {
         try (Session session = getSession()) {
             List<ThanhToan> rs = session.createQuery(
-                            "SELECT tt FROM ThanhToan tt LEFT JOIN FETCH tt.datPhong dp LEFT JOIN FETCH dp.khachHang LEFT JOIN FETCH tt.theThanhVien tv LEFT JOIN FETCH tv.hangThanhVien WHERE tt.id = :id",
+                            "SELECT tt FROM ThanhToan tt LEFT JOIN FETCH tt.datPhong dp LEFT JOIN FETCH dp.khachHang WHERE tt.id = :id",
                             ThanhToan.class)
                     .setParameter("id", id)
                     .list();
@@ -341,8 +342,6 @@ public class ThanhToanRepository {
             if (tt == null) {
                 throw new NghiepVuException("Không tìm thấy giao dịch thanh toán.");
             }
-            if (tt.getTheThanhVien() != null)
-                throw new NghiepVuException("Giao dịch gắn với số dư thẻ không thể sửa trạng thái thủ công.");
             if ("Thành công".equalsIgnoreCase(trangThaiMoi) || "THANH_CONG".equalsIgnoreCase(trangThaiMoi))
                 kiemTraHanThanhToan(session, tt.getDatPhong());
             tt.setTrangThai(trangThaiMoi);
@@ -368,8 +367,6 @@ public class ThanhToanRepository {
             transaction = session.beginTransaction();
             ThanhToan tt = session.find(ThanhToan.class, id);
             if (tt != null) {
-                if (tt.getTheThanhVien() != null)
-                    throw new NghiepVuException("Không thể xóa giao dịch làm thay đổi số dư thẻ thành viên.");
                 Long idDatPhong = tt.getDatPhong().getId();
                 session.remove(tt);
                 session.flush();
@@ -419,7 +416,6 @@ public class ThanhToanRepository {
             ThanhToan tt = new ThanhToan();
             tt.setDatPhong(dp);
             String effectiveStatus = trangThai == null ? "Thành công" : trangThai;
-            tt.setTheThanhVien(null);
             tt.setPhuongThucThanhToan(phuongThuc);
             tt.setTienThanhToan(soTienThucThu);
             tt.setTrangThai(effectiveStatus);
