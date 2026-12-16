@@ -157,10 +157,6 @@
     function render() {
         updatePeriod(); updateClock();
         root.querySelectorAll('[data-calendar-view]').forEach((button) => button.classList.toggle('active', button.dataset.calendarView === view));
-        if (!reservations.length) {
-            board.innerHTML = '<div class="room-calendar-empty">Phòng chưa có lịch đặt phòng để hiển thị.</div>';
-            return;
-        }
         if (view === 'week') renderSchedule(7);
         else if (view === 'day') renderSchedule(1);
         else if (view === 'year') renderYear();

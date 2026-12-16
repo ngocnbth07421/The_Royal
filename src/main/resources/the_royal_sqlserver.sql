@@ -924,7 +924,11 @@ END;
 
 -- Migrate bảng thu chi hiện hữu sang một sổ giao dịch dùng chung.
 IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name='CK_bang_thu_chi_loai_giao_dich')
-    ALTER TABLE dbo.bang_thu_chi ADD CONSTRAINT CK_bang_thu_chi_loai_giao_dich CHECK (loai_giao_dich IN ('THU','CHI'));
+    EXEC sys.sp_executesql N'ALTER TABLE dbo.bang_thu_chi ADD CONSTRAINT CK_bang_thu_chi_loai_giao_dich CHECK (loai_giao_dich IN (''THU'',''CHI''));';
+
+-- Đảm bảo cột id_dat_phong_chi_tiet trên danh_gia tồn tại trước batch migration bên dưới.
+IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL AND COL_LENGTH('dbo.danh_gia','id_dat_phong_chi_tiet') IS NULL
+    ALTER TABLE dbo.danh_gia ADD id_dat_phong_chi_tiet BIGINT NULL;
 
 IF NOT EXISTS (SELECT 1 FROM dbo.danh_muc_chi WHERE ten_danh_muc=N'Doanh thu khác')
     INSERT INTO dbo.danh_muc_chi(ten_danh_muc,loai_chi_phi)
@@ -1013,8 +1017,6 @@ IF COL_LENGTH('dbo.nhiem_vu_don_phong','id_phong') IS NOT NULL ALTER TABLE dbo.n
 
 -- A review now points to one room line. Both booking and room are reached
 -- through dat_phong_chi_tiet, avoiding duplicate/independent foreign keys.
-IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL AND COL_LENGTH('dbo.danh_gia','id_dat_phong_chi_tiet') IS NULL
-    ALTER TABLE dbo.danh_gia ADD id_dat_phong_chi_tiet BIGINT NULL;
 IF OBJECT_ID('dbo.danh_gia','U') IS NOT NULL
    AND COL_LENGTH('dbo.danh_gia','id_dat_phong') IS NOT NULL
    AND COL_LENGTH('dbo.danh_gia','id_phong') IS NOT NULL

@@ -154,10 +154,10 @@
                     <td><span class="review-phone"><c:out value="${not empty dg.khachHang.soDienThoai ? dg.khachHang.soDienThoai : '—'}"/></span></td>
                     <td class="text-nowrap"><c:out value="${dg.ngayDanhGiaHienThi}"/></td>
                     <td align="center"><span class="badge bg-warning text-dark">${dg.diemDanhGia} ★</span></td>
-                    <td>
-                        <div><c:out value="${dg.binhLuan}"/></div>
+                    <td style="min-width:260px; max-width:380px; white-space:normal; word-break:break-word; overflow-wrap:anywhere; text-align:left; vertical-align:middle;">
+                        <div style="white-space:normal; word-break:break-word; overflow-wrap:anywhere;"><c:out value="${dg.binhLuan}"/></div>
                         <c:if test="${not empty dg.phanHoi}">
-                            <div class="mt-2 p-2 rounded bg-light border-start border-3 border-success small">
+                            <div class="mt-2 p-2 rounded bg-light border-start border-3 border-success small" style="white-space:normal; word-break:break-word; overflow-wrap:anywhere; text-align:left;">
                                 <strong class="text-success">Phản hồi khách sạn:</strong> <c:out value="${dg.phanHoi}"/>
                             </div>
                         </c:if>

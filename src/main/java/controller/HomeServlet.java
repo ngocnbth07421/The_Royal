@@ -122,8 +122,12 @@ public class HomeServlet extends HttpServlet {
                 } else {
                     selectedCheckIn = LocalDate.parse(checkInDate);
                     selectedCheckOut = LocalDate.parse(checkOutDate);
-                    if (!selectedCheckOut.isAfter(selectedCheckIn)) {
-                        filterError = "Ngày trả phải sau ngày nhận phòng.";
+                    if (selectedCheckIn.isBefore(LocalDate.now())) {
+                        filterError = "Ngày nhận phòng không được ở trong quá khứ.";
+                        selectedCheckIn = null;
+                        selectedCheckOut = null;
+                    } else if (!selectedCheckOut.isAfter(selectedCheckIn)) {
+                        filterError = "Ngày trả phòng phải sau ngày nhận phòng ít nhất 1 ngày.";
                         selectedCheckIn = null;
                         selectedCheckOut = null;
                     }
@@ -132,6 +136,17 @@ public class HomeServlet extends HttpServlet {
                 filterError = "Ngày nhận hoặc ngày trả không hợp lệ.";
                 selectedCheckIn = null;
                 selectedCheckOut = null;
+            }
+        }
+        Set<Long> bookableRoomIds = null;
+        if (selectedCheckIn != null && selectedCheckOut != null) {
+            try {
+                bookableRoomIds = datPhongRepository
+                        .traCuuPhongTrong(selectedCheckIn, selectedCheckOut, null, null, 1, session.getId())
+                        .stream().map(Phong::getId).collect(java.util.stream.Collectors.toSet());
+            } catch (NghiepVuException e) {
+                filterError = e.getMessage();
+                bookableRoomIds = Set.of();
             }
         }
         Map<Long, String> bookingRoomStatuses = selectedCheckIn != null
@@ -200,6 +215,10 @@ public class HomeServlet extends HttpServlet {
 
             // Lọc tòa nhà
             if (selectedBuildingId != null && !selectedBuildingId.equals(t.getIdToaNha())) {
+                continue;
+            }
+            // Khi lọc theo khoảng ngày nhận/trả: chỉ giữ các phòng thực sự đặt được trong khoảng ngày đó.
+            if (bookableRoomIds != null && !bookableRoomIds.contains(p.getId())) {
                 continue;
             }
 

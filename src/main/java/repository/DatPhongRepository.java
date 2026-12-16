@@ -221,7 +221,7 @@ public class DatPhongRepository {
     public List<DatPhong> timKiem(Session s, String maDatPhong, String tuKhoaKhach, String trangThai,
                                   LocalDate tuNgay, LocalDate denNgay) {
         StringBuilder hql = new StringBuilder(
-                "select distinct d from DatPhong d join fetch d.khachHang k left join fetch d.chiTiet c where 1 = 1");
+                "select distinct d from DatPhong d join fetch d.khachHang k left join fetch d.chiTiet c left join fetch c.phong where 1 = 1");
         if (maDatPhong != null)  hql.append(" and lower(d.maDatPhong) like :ma");
         if (tuKhoaKhach != null) hql.append(" and (lower(k.hoTen) like :kh or k.soDienThoai like :kh)");
         boolean waitingForStaff = "CHO_XAC_NHAN".equals(trangThai);

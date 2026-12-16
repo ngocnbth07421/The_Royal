@@ -123,7 +123,7 @@
                 </div>
             </form>
             <c:if test="${not empty rangeError}"><div class="alert alert-warning py-2" role="alert"><c:out value="${rangeError}"/></div></c:if>
-            <div class="dashboard-revenue-canvas-wrap"><canvas id="dashboardRevenueChart" role="img" aria-label="Biểu đồ cột doanh thu theo đơn đặt phòng, trục tung chia mỗi 10 triệu đồng"></canvas></div>
+            <div class="dashboard-revenue-canvas-wrap" style="position:relative;"><canvas id="dashboardRevenueChart" role="img" aria-label="Biểu đồ cột doanh thu theo đơn đặt phòng"></canvas><div id="dashboardRevenueTooltip" style="display:none;position:absolute;z-index:10;pointer-events:none;background:#1f2d27;color:#fff;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:600;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.18);transform:translate(-50%,-110%);"></div></div>
             <div id="dashboardRevenueData" hidden><c:forEach var="point" items="${revenueRows}"><span data-label="${fn:escapeXml(point.label)}" data-value="${point.value}"></span></c:forEach></div>
         </article>
 
@@ -247,6 +247,9 @@
     }));
     const money = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
     const ctx = canvas.getContext('2d');
+    const tooltip = document.getElementById('dashboardRevenueTooltip');
+    let barRects = [];
+    let hoveredIndex = -1;
 
     function drawRevenueChart() {
         const rect = canvas.getBoundingClientRect();
@@ -260,13 +263,14 @@
         const left = 112, right = 20, top = 14, bottom = 68;
         const plotWidth = Math.max(0, rect.width - left - right);
         const plotHeight = Math.max(0, rect.height - top - bottom);
-        const step = 10000000;
         const highestValue = Math.max(0, ...points.map(point => point.value));
+        const step = highestValue > 100000000 ? 100000000 : 10000000;
         const maxY = Math.max(step, Math.ceil(highestValue / step) * step);
         const styles = getComputedStyle(document.body);
         const textColor = styles.getPropertyValue('--text-muted').trim() || '#6b7a70';
         const gridColor = styles.getPropertyValue('--border-light').trim() || '#e5ebe7';
         const barColor = styles.getPropertyValue('--color-primary').trim() || '#6d9886';
+        const barHoverColor = '#4f7a68';
 
         ctx.font = '11px "DM Sans", sans-serif';
         ctx.textBaseline = 'middle';
@@ -283,6 +287,7 @@
             ctx.fillText(money.format(tick) + ' ₫', left - 10, y);
         }
 
+        barRects = [];
         if (!points.length) {
             ctx.textAlign = 'center';
             ctx.fillStyle = textColor;
@@ -296,8 +301,20 @@
             const x = left + slotWidth * index + (slotWidth - barWidth) / 2;
             const barHeight = Math.max(0, (point.value / maxY) * plotHeight);
             const y = top + plotHeight - barHeight;
-            ctx.fillStyle = barColor;
+            ctx.fillStyle = index === hoveredIndex ? barHoverColor : barColor;
             ctx.fillRect(x, y, barWidth, barHeight);
+            barRects.push({
+                x: x,
+                y: y,
+                width: barWidth,
+                height: barHeight,
+                slotX: left + slotWidth * index,
+                slotWidth: slotWidth,
+                top: top,
+                bottom: top + plotHeight,
+                label: point.label,
+                value: point.value
+            });
 
             ctx.save();
             ctx.translate(left + slotWidth * (index + 0.5), top + plotHeight + 12);
@@ -309,6 +326,44 @@
             ctx.restore();
         });
     }
+
+    canvas.addEventListener('mousemove', event => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = event.clientX - rect.left;
+        const my = event.clientY - rect.top;
+        let hitIndex = -1;
+        for (let i = 0; i < barRects.length; i++) {
+            const b = barRects[i];
+            if (mx >= b.slotX && mx <= b.slotX + b.slotWidth && my >= b.top && my <= b.bottom) {
+                hitIndex = i;
+                break;
+            }
+        }
+        if (hitIndex !== hoveredIndex) {
+            hoveredIndex = hitIndex;
+            drawRevenueChart();
+        }
+        if (hitIndex >= 0 && tooltip) {
+            const b = barRects[hitIndex];
+            tooltip.textContent = b.label + ': ' + money.format(b.value) + ' ₫';
+            tooltip.style.left = (b.x + b.width / 2) + 'px';
+            tooltip.style.top = Math.max(24, b.y) + 'px';
+            tooltip.style.display = 'block';
+            canvas.style.cursor = 'pointer';
+        } else if (tooltip) {
+            tooltip.style.display = 'none';
+            canvas.style.cursor = 'default';
+        }
+    });
+
+    canvas.addEventListener('mouseleave', () => {
+        if (hoveredIndex !== -1) {
+            hoveredIndex = -1;
+            drawRevenueChart();
+        }
+        if (tooltip) tooltip.style.display = 'none';
+        canvas.style.cursor = 'default';
+    });
 
     if ('ResizeObserver' in window) new ResizeObserver(drawRevenueChart).observe(canvas.parentElement);
     window.addEventListener('resize', drawRevenueChart);

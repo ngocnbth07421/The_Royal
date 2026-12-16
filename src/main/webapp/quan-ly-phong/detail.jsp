@@ -348,6 +348,6 @@
             <jsp:include page="/layout/footer.jsp" />
         </main>
     </div>
-    <script src="${pageContext.request.contextPath}/js/room-booking-calendar.js?v=20261213-1"></script>
+    <script src="${pageContext.request.contextPath}/js/room-booking-calendar.js?v=20261216-2"></script>
 </body>
 </html>

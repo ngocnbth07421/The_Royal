@@ -944,20 +944,46 @@
                         <div class="filter-grid">
                             <div class="filter-group">
                                 <label><i class='bx bx-calendar-event'></i> Ngày nhận (Check-in)</label>
-                                <input type="date" name="checkInDate" class="form-input-sm" value="${checkInDate}">
+                                <input type="date" id="filterCheckInDate" name="checkInDate" class="form-input-sm" value="${checkInDate}">
                             </div>
 
                             <div class="filter-group">
                                 <label><i class='bx bx-calendar-check'></i> Ngày trả (Check-out)</label>
-                                <input type="date" name="checkOutDate" class="form-input-sm" value="${checkOutDate}">
+                                <input type="date" id="filterCheckOutDate" name="checkOutDate" class="form-input-sm" value="${checkOutDate}">
                             </div>
+                            <script>
+                            (function() {
+                                const inEl = document.getElementById('filterCheckInDate');
+                                const outEl = document.getElementById('filterCheckOutDate');
+                                if (!inEl || !outEl) return;
+                                const pad = n => String(n).padStart(2, '0');
+                                const toIso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+                                const addDays = (iso, days) => {
+                                    const d = new Date(iso + 'T00:00:00');
+                                    d.setDate(d.getDate() + days);
+                                    return toIso(d);
+                                };
+                                const today = toIso(new Date());
+                                inEl.min = today;
+                                function syncOutMin() {
+                                    const base = inEl.value && inEl.value >= today ? inEl.value : today;
+                                    const minOut = addDays(base, 1);
+                                    outEl.min = minOut;
+                                    if (inEl.value && (!outEl.value || outEl.value <= inEl.value)) {
+                                        outEl.value = minOut;
+                                    }
+                                }
+                                inEl.addEventListener('change', syncOutMin);
+                                syncOutMin();
+                            })();
+                            </script>
 
                             <div class="filter-group">
                                 <label>Tầng</label>
                                 <select name="tang" class="form-select">
                                     <option value="ALL">Tất cả tầng</option>
                                     <c:forEach items="${selectedBuildingFloors}" var="tg">
-                                        <option value="${tg}" ${filterTang == tg ? 'selected' : ''}>Tầng ${tg}</option>
+                                        <option value="${tg}" ${not empty filterTang and filterTang ne 'ALL' and filterTang == tg ? 'selected' : ''}>Tầng ${tg}</option>
                                     </c:forEach>
                                 </select>
                             </div>
@@ -967,7 +993,7 @@
                                 <select name="loaiPhong" class="form-select">
                                     <option value="ALL">Tất cả loại phòng</option>
                                     <c:forEach items="${listLoaiPhong}" var="lp">
-                                        <option value="${lp.idLoaiPhong}" ${filterLoaiPhong == lp.idLoaiPhong ? 'selected' : ''}>${lp.ten}</option>
+                                        <option value="${lp.idLoaiPhong}" ${not empty filterLoaiPhong and filterLoaiPhong ne 'ALL' and filterLoaiPhong == lp.idLoaiPhong ? 'selected' : ''}>${lp.ten}</option>
                                     </c:forEach>
                                 </select>
                             </div>
@@ -1773,7 +1799,12 @@
                             <button type="button" class="btn" style="padding:10px;font-size:13px;font-weight:700;background:#1565c0;color:#fff;border:1px solid #1565c0;border-radius:8px;" onclick="submitStatusChange('DANG_O')"><i class='bx bx-log-in-circle'></i> Khách đến nhận phòng (Check-in)</button>
                             <button type="button" class="btn btn-ghost" style="padding:10px;font-size:13px;font-weight:700;color:#c62828;border:1px solid #ef9a9a;border-radius:8px;" onclick="if(confirm('Hủy giữ chỗ và trả phòng về trạng thái Sẵn sàng?')) submitStatusChange('SAN_SANG')"><i class='bx bx-x-circle'></i> Hủy giữ chỗ</button>`;
                     } else if (isOccupiedRoom) {
-                        actionBtns.innerHTML = `<button type="button" class="btn btn-warning" style="padding:10px;font-size:13px;font-weight:700;" onclick="submitStatusChange('CAN_DON')"><i class='bx bx-log-out-circle'></i> Khách trả phòng (Check-out)</button>`;
+                        const payHref = room.dataset.roomBookingId
+                            ? '${pageContext.request.contextPath}/hoa-don?id=' + encodeURIComponent(room.dataset.roomBookingId)
+                            : '${pageContext.request.contextPath}/thanh-toan';
+                        actionBtns.innerHTML =
+                            '<a href="' + payHref + '" class="btn btn-success" style="padding:10px;font-size:13px;font-weight:700;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;"><i class=\'bx bx-credit-card\'></i> Thanh toán hóa đơn</a>' +
+                            '<button type="button" class="btn btn-warning" style="padding:10px;font-size:13px;font-weight:700;" onclick="submitStatusChange(\'CAN_DON\')"><i class=\'bx bx-log-out-circle\'></i> Khách trả phòng (Check-out)</button>';
                     } else if (['CAN_DON', 'CHO_DON', 'CHO_DON_DEP'].includes(roomState)) {
                         actionBtns.innerHTML = `<button type="button" class="btn btn-success" style="padding:10px;font-size:13px;font-weight:700;" onclick="submitStatusChange('SAN_SANG')"><i class='bx bx-check-double'></i> Đã dọn phòng xong</button>`;
                     } else {
@@ -1815,11 +1846,16 @@
                 bookingSection.style.display = 'none';
                 otherSection.style.display = 'block';
                 otherMsg.innerHTML = "<b>Phòng đang có khách lưu trú.</b> Bạn có thể thực hiện trả phòng (Check-out) để chuyển trạng thái sang Chờ dọn phòng:";
-                actionBtns.innerHTML = `
-                    <button type="button" class="btn btn-warning" style="padding:10px; font-size:13px; font-weight:700;" onclick="submitStatusChange('CAN_DON')">
-                        <i class='bx bx-log-out-circle'></i> Khách Trả Phòng (Check-out) -> Cần Dọn
-                    </button>
-                `;
+                const payHref = room.dataset.roomBookingId
+                    ? '${pageContext.request.contextPath}/hoa-don?id=' + encodeURIComponent(room.dataset.roomBookingId)
+                    : '${pageContext.request.contextPath}/thanh-toan';
+                actionBtns.innerHTML =
+                    '<a href="' + payHref + '" class="btn btn-success" style="padding:10px; font-size:13px; font-weight:700; text-align:center; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px;">' +
+                        '<i class=\'bx bx-credit-card\'></i> Thanh toán hóa đơn' +
+                    '</a>' +
+                    '<button type="button" class="btn btn-warning" style="padding:10px; font-size:13px; font-weight:700;" onclick="submitStatusChange(\'CAN_DON\')">' +
+                        '<i class=\'bx bx-log-out-circle\'></i> Khách Trả Phòng (Check-out) -> Cần Dọn' +
+                    '</button>';
             } else if (['CAN_DON', 'CHO_DON', 'CHO_DON_DEP'].includes(roomState)) {
                 badgeEl.innerHTML = '<span class="badge" style="background:#fff8e1; color:#f57f17; padding:4px 10px; border-radius:12px; font-weight:700;">Chờ dọn phòng</span>';
                 bookingSection.style.display = 'none';

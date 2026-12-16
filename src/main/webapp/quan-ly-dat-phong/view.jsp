@@ -66,11 +66,21 @@
         <c:otherwise>
             <div class="table-scroll">
                 <table>
-                    <thead><tr><th>Mã đặt</th><th>Khách hàng</th><th>Số điện thoại</th><th>Nhận phòng</th><th>Trả phòng</th><th class="num">Số đêm</th><th class="num">Tổng tiền</th><th>Trạng thái</th><th class="booking-actions-cell">Hành động</th></tr></thead>
+                    <thead><tr><th>Mã đặt</th><th>Phòng</th><th>Khách hàng</th><th>Số điện thoại</th><th>Nhận phòng</th><th>Trả phòng</th><th class="num">Số đêm</th><th class="num">Tổng tiền</th><th>Trạng thái</th><th class="booking-actions-cell">Hành động</th></tr></thead>
                     <tbody>
                     <c:forEach var="d" items="${dsDatPhong}">
                         <tr>
                             <td><a href="${ctx}/dat-phong?action=chiTiet&id=${d.id}"><b><c:out value="${d.maDatPhong}"/></b></a></td>
+                            <td>
+                                <c:choose>
+                                    <c:when test="${empty d.chiTiet}">—</c:when>
+                                    <c:otherwise>
+                                        <c:forEach var="ct" items="${d.chiTiet}" varStatus="st">
+                                            <c:if test="${not st.first}">, </c:if><b><c:out value="${ct.phong.maPhong}"/></b>
+                                        </c:forEach>
+                                    </c:otherwise>
+                                </c:choose>
+                            </td>
                             <td><c:out value="${d.khachHang.hoTen}"/></td>
                             <td><c:out value="${d.khachHang.soDienThoai}"/></td>
                             <td><c:out value="${d.nhanPhongHienThi}"/></td>
