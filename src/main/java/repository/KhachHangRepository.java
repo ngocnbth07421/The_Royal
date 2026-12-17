@@ -15,16 +15,26 @@ import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Repository quản lý hồ sơ khách hàng ({@link KhachHang}), liên kết tài khoản đăng nhập ({@link NguoiDung})
+ * và vòng đời thẻ thành viên ({@link TheThanhVien}).
+ */
 public class KhachHangRepository {
 
+    /** Lấy toàn bộ danh sách khách hàng, mới tạo nhất lên đầu. */
     public List<KhachHang> getAll() {
         return search(null, null);
     }
 
+    /** Tìm kiếm khách hàng theo từ khóa và trạng thái. */
     public List<KhachHang> search(String tuKhoa, String trangThai) {
         return search(tuKhoa, trangThai, null);
     }
 
+    /**
+     * Tìm kiếm khách hàng theo từ khóa (họ tên, SĐT, email), trạng thái hoạt động/bị khóa
+     * và bộ lọc hạng thẻ thành viên ("NONE" = chưa có hạng, hoặc ID hạng cụ thể).
+     */
     public List<KhachHang> search(String tuKhoa, String trangThai, String hangFilter) {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             StringBuilder hql = new StringBuilder(
@@ -72,6 +82,7 @@ public class KhachHangRepository {
         }
     }
 
+    /** Lấy chi tiết một khách hàng theo ID (fetch sẵn tài khoản {@link NguoiDung}). */
     public KhachHang getOne(Long id) {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             List<KhachHang> list = session.createQuery(
@@ -82,6 +93,7 @@ public class KhachHangRepository {
         }
     }
 
+    /** Tìm khách hàng theo email chính xác. */
     public KhachHang findByEmail(String email) {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             return session.createQuery("FROM KhachHang WHERE email = :email", KhachHang.class)
@@ -90,6 +102,7 @@ public class KhachHangRepository {
         }
     }
 
+    /** Tìm khách hàng theo số điện thoại chính xác. */
     public KhachHang findBySoDienThoai(String soDienThoai) {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             return session.createQuery("FROM KhachHang WHERE soDienThoai = :soDienThoai", KhachHang.class)
@@ -98,6 +111,7 @@ public class KhachHangRepository {
         }
     }
 
+    /** Lấy lịch sử đơn đặt phòng (kèm chi tiết phòng) của một khách hàng, mới nhất lên đầu. */
     public List<DatPhong> layLichSuDatPhong(Long idKhachHang) {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             return session.createQuery(
@@ -108,6 +122,7 @@ public class KhachHangRepository {
         }
     }
 
+    /** Lấy thẻ thành viên (kèm thông tin hạng hiện tại) của một khách hàng. */
     public TheThanhVien layTheThanhVien(Long idKhachHang) {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             List<TheThanhVien> rs = session.createQuery(
@@ -119,6 +134,7 @@ public class KhachHangRepository {
         }
     }
 
+    /** Trả về map {@code idKhachHang -> tên hạng thành viên} cho các thẻ đang hoạt động. */
     public Map<Long, String> layTenHangHienTaiTheoKhachHang() {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             List<Object[]> rows = session.createQuery("""
@@ -137,6 +153,7 @@ public class KhachHangRepository {
             return tiers;
         }
     }
+    /** Trả về map {@code idKhachHang -> idHangThanhVien} cho các thẻ đang hoạt động. */
     public Map<Long, Long> layHangHienTaiTheoKhachHang() {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             List<Object[]> rows = session.createQuery("""
@@ -152,6 +169,7 @@ public class KhachHangRepository {
         }
     }
 
+    /** Cấp mới thẻ thành viên (kèm mã QR ngẫu nhiên) cho khách hàng chưa có thẻ. */
     public TheThanhVien taoTheThanhVien(Long idKhachHang) {
         if (idKhachHang == null) throw new NghiepVuException("Thiếu ID khách hàng.");
         Transaction tx = null;
@@ -179,7 +197,10 @@ public class KhachHangRepository {
         }
     }
 
-    /** status=LOCK locks an active card; status=ACTIVATE reopens only a temporary lock. */
+    /**
+     * Tạm khóa hoặc mở khóa lại thẻ thành viên (có khóa ghi {@code PESSIMISTIC_WRITE}).
+     * {@code action="LOCK"} tạm khóa thẻ đang hoạt động; {@code action="ACTIVATE"} chỉ mở lại được thẻ tạm khóa (chưa bị hủy vĩnh viễn).
+     */
     public void capNhatTrangThaiThe(Long idKhachHang, String action) {
         if (idKhachHang == null) throw new NghiepVuException("Thiếu ID khách hàng.");
         Transaction tx = null;
@@ -193,7 +214,7 @@ public class KhachHangRepository {
                 if (!TheThanhVien.HOAT_DONG.equals(card.getTrangThai()) && !"HOAT_DONG".equalsIgnoreCase(card.getTrangThai()))
                     throw new NghiepVuException("Thẻ hiện không ở trạng thái hoạt động.");
                 card.setTrangThai(TheThanhVien.NGUNG_HOAT_DONG);
-                card.setDongTheLuc(null); // null distinguishes temporary lock from canceled/refunded card
+                card.setDongTheLuc(null); // Giữ dongTheLuc = null để phân biệt tạm khóa với thẻ đã hủy vĩnh viễn.
             } else if ("ACTIVATE".equals(action)) {
                 if (!TheThanhVien.NGUNG_HOAT_DONG.equals(card.getTrangThai()) || card.getDongTheLuc() != null)
                     throw new NghiepVuException("Chỉ có thể kích hoạt lại thẻ đang tạm khóa; thẻ đã hủy không thể mở lại.");
@@ -234,11 +255,15 @@ public class KhachHangRepository {
         }
     }
 
+    /** Thêm khách hàng mới với mật khẩu mặc định tự sinh. */
     public void add(KhachHang kh) {
         add(kh, null);
     }
 
-    /** Adds a customer, optionally setting the password only on a newly generated account. */
+    /**
+     * Thêm khách hàng mới, kiểm tra trùng SĐT (với cả khách và nhân viên) và trùng email,
+     * đồng thời liên kết hoặc tạo mới tài khoản {@link NguoiDung} (chỉ gán mật khẩu mặc định cho tài khoản tạo mới).
+     */
     public void add(KhachHang kh, String matKhauMacDinhTaiKhoanMoi) {
         chuanHoaVaKiemTraKhachMoi(kh);
         Transaction transaction = null;
@@ -276,7 +301,7 @@ public class KhachHangRepository {
         }
     }
 
-    /** Creates the customer login and profile atomically during self-registration. */
+    /** Tạo đồng thời tài khoản đăng nhập (vai trò {@code KHACH_HANG}) và hồ sơ khách hàng trong luồng tự đăng ký. */
     public void dangKyKhachHang(KhachHang customer, NguoiDung account) {
         chuanHoaVaKiemTraKhachMoi(customer);
         if (account == null || account.getEmail() == null || account.getEmail().isBlank())
@@ -321,7 +346,7 @@ public class KhachHangRepository {
         }
     }
 
-    /** Backfills only an exact, unique email match to an unused KHACH_HANG account. */
+    /** Tự động liên kết các hồ sơ khách hàng chưa có tài khoản với tài khoản {@code KHACH_HANG} trùng email duy nhất chưa được gắn. */
     public int boSungTaiKhoanKhachHangTheoEmail() {
         Transaction tx = null;
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
@@ -347,7 +372,7 @@ public class KhachHangRepository {
         }
     }
 
-    /** Ensures every newly created guest profile is linked to a unique customer login account. */
+    /** Đảm bảo mỗi hồ sơ khách hàng mới đều gắn với một tài khoản {@code KHACH_HANG} duy nhất (tái sử dụng nếu có hoặc tạo mới). */
     public static void ganHoacTaoTaiKhoanKhachHang(Session session, KhachHang customer) {
         if (customer == null || customer.getNguoiDung() != null) return;
         String email = customer.getEmail() == null ? "" : customer.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
@@ -378,6 +403,7 @@ public class KhachHangRepository {
         customer.setNguoiDung(newAccount);
     }
 
+    /** Tìm tài khoản {@code KHACH_HANG} chưa liên kết nhân viên/khách hàng nào khớp đúng 1 bản ghi theo email. */
     private static NguoiDung timTaiKhoanKhachHangChuaLienKet(Session session, String email) {
         if (email == null || email.isBlank()) return null;
         List<NguoiDung> accounts = session.createQuery("""
@@ -391,6 +417,7 @@ public class KhachHangRepository {
         return accounts.size() == 1 ? accounts.get(0) : null;
     }
 
+    /** Chuẩn hóa khoảng trắng/chữ thường và kiểm tra tính hợp lệ của họ tên, SĐT, email khách hàng mới. */
     private void chuanHoaVaKiemTraKhachMoi(KhachHang kh) {
         if (kh.getHoTen() == null || kh.getHoTen().isBlank())
             throw new NghiepVuException("Họ tên khách hàng không được để trống.");
@@ -411,6 +438,7 @@ public class KhachHangRepository {
         kh.setEmail(email);
     }
 
+    /** Rollback giao dịch an toàn và gắn lỗi rollback (nếu có) vào suppressed để giữ nguyên ngoại lệ gốc. */
     private void rollbackSafely(Transaction transaction, RuntimeException original) {
         if (transaction == null) return;
         try {
@@ -420,6 +448,7 @@ public class KhachHangRepository {
         }
     }
 
+    /** Cập nhật thông tin hồ sơ khách hàng và đảm bảo hồ sơ đã có tài khoản {@link NguoiDung} liên kết. */
     public void update(KhachHang kh) {
         if (kh.getHoTen() == null || kh.getHoTen().isBlank()) {
             throw new NghiepVuException("Họ tên khách hàng không được để trống.");
@@ -458,6 +487,7 @@ public class KhachHangRepository {
         }
     }
 
+    /** Cập nhật trạng thái khách hàng ({@code HOAT_DONG} hoặc {@code BI_KHOA}) với khóa ghi {@code PESSIMISTIC_WRITE}. */
     public void capNhatTrangThai(Long id, String status) {
         if (id == null || !("HOAT_DONG".equals(status) || "BI_KHOA".equals(status)))
             throw new NghiepVuException("Trạng thái khách hàng không hợp lệ.");

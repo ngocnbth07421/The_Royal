@@ -24,12 +24,19 @@ import java.util.Map;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 
+/**
+ * Servlet quản lý tài chính khách sạn (chỉ dành cho ADMIN, QUAN_LY, KE_TOAN):
+ * báo cáo tổng quan doanh thu/chi phí (/quan-ly-tai-chinh),
+ * sổ thu chi thủ công (/quan-ly-tai-chinh/so-thu-chi)
+ * và quản lý/tổng kết bảng lương (/quan-ly-tai-chinh/bang-luong).
+ */
 @WebServlet(urlPatterns = {"/quan-ly-tai-chinh", "/quan-ly-tai-chinh/so-thu-chi", "/quan-ly-tai-chinh/bang-luong"})
 public class QuanLyTaiChinhServlet extends HttpServlet {
     private static final LocalDate MIN_REPORT_DATE = LocalDate.of(2026, 1, 1);
     private static final ZoneId HOTEL_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private final QuanLyTaiChinhRepository repository = new QuanLyTaiChinhRepository();
 
+    /** Kiểm tra quyền truy cập phân hệ tài chính (ADMIN, QUAN_LY, KE_TOAN). */
     private boolean allowed(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         Object role = req.getSession(false) == null ? null : req.getSession(false).getAttribute("currentRole");
         String code = role instanceof entity.VaiTro r ? r.getMaVaiTro() : "";
@@ -38,6 +45,7 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
         return false;
     }
 
+    /** Điều phối hiển thị 3 màn hình: sổ thu chi, bảng lương và báo cáo tài chính tổng hợp. */
     @Override protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         if (!allowed(req, resp)) return;
         FlashMessage.nap(req);
@@ -92,6 +100,10 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
         req.getRequestDispatcher("/quan-ly-tai-chinh/view.jsp").forward(req, resp);
     }
 
+    /**
+     * Xử lý các thao tác ghi nhận tài chính: nhập/cập nhật bảng lương, tổng kết lương vào sổ thu chi,
+     * tạo giao dịch thu chi thủ công, tạo danh mục và ghi nhận chi phí theo tháng.
+     */
     @Override protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         req.setCharacterEncoding("UTF-8");
         if (!allowed(req, resp)) return;
@@ -124,7 +136,7 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
             } else if ("taoThuChi".equals(action)) {
                 Long categoryId = RequestUtil.soLong(req, "idDanhMuc");
                 String type = RequestUtil.chuoi(req, "loaiGiaoDich");
-                // Use the hotel's actual local time, not a browser-supplied date or the server's UTC zone.
+                // Dùng giờ địa phương thực tế của khách sạn thay vì giờ từ trình duyệt hay múi giờ UTC của máy chủ.
                 LocalDateTime time = LocalDateTime.now(HOTEL_ZONE).withSecond(0).withNano(0);
                 BigDecimal amount = parseAmount(RequestUtil.chuoi(req, "soTien"));
                 repository.taoGiaoDichThuChi(categoryId, type, time, amount, RequestUtil.chuoi(req, "ghiChu"));
@@ -158,6 +170,10 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
 
     private record ReportPeriod(String type, String label, LocalDate start, LocalDate endExclusive) {}
 
+    /**
+     * Phân tích tham số kỳ báo cáo (ALL, DAY, MONTH, QUARTER, YEAR, CUSTOM),
+     * chặn mốc trước năm 2026 hoặc ở tương lai và cắt cận trên tại ngày hiện tại.
+     */
     private ReportPeriod parsePeriod(HttpServletRequest req) {
         String type = req.getParameter("ky");
         if (type == null || type.isBlank())
@@ -202,6 +218,7 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
         return new ReportPeriod(period.type(), period.label(), period.start(), endExclusive);
     }
 
+    /** Nạp các chỉ số doanh thu, thu nhập/chi phí thủ công, lương đã xác nhận và thống kê thanh toán cho kỳ báo cáo. */
     private void loadReport(HttpServletRequest req, ReportPeriod period) {
         req.setAttribute("kyBaoCao", period.type());
         req.setAttribute("kyBaoCaoLabel", period.label());
@@ -221,6 +238,7 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
         req.setAttribute("quyHienTai", (today.getMonthValue() - 1) / 3 + 1);
     }
 
+    /** Nạp dữ liệu bảng lương tháng, tách nhóm chờ xác nhận / đã chi trả và tính tổng quỹ lương đã chi. */
     private void loadSalaryReport(HttpServletRequest req, ReportPeriod period) {
         LocalDate today = LocalDate.now(HOTEL_ZONE);
         YearMonth month = YearMonth.from(period.start());
@@ -256,6 +274,7 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
         req.setAttribute("quyHienTai", (today.getMonthValue() - 1) / 3 + 1);
     }
 
+    /** Kiểm tra trạng thái bảng lương đã được xác nhận chi trả hay chưa (hỗ trợ có/không dấu). */
     private boolean isPaidPayroll(String status) {
         if (status == null) return false;
         String normalized = status.trim().replaceAll("[\\s_-]+", "");
@@ -281,6 +300,7 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
         return value == null || value.isBlank() ? fallback : Integer.parseInt(value);
     }
 
+    /** Chuyển chuỗi số tiền thu chi sang BigDecimal dương (loại bỏ dấu phân cách hàng nghìn). */
     private BigDecimal parseAmount(String value) {
         if (value == null || value.isBlank() || !value.trim().matches("[0-9][0-9.,\\s\\u00A0\\u202F]*"))
             throw new NghiepVuException("Vui lòng nhập số tiền hợp lệ bằng đồng.");
@@ -294,6 +314,7 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
         catch (RuntimeException e) { throw new NghiepVuException("Số tiền không hợp lệ."); }
     }
 
+    /** Chuyển chuỗi tiền lương/phụ cấp/khấu trừ sang BigDecimal và kiểm tra giới hạn lưu trữ (tối đa 14 chữ số). */
     private BigDecimal parsePayrollAmount(String value, boolean required) {
         if (value == null || value.isBlank()) {
             if (required) throw new NghiepVuException("Vui lòng nhập lương cơ bản.");
@@ -313,6 +334,10 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
         }
     }
 
+    /**
+     * Tải danh sách giao dịch sổ thu chi theo bộ lọc ngày, từ khóa, loại thu/chi, danh mục và phân trang;
+     * nếu bộ lọc không hợp lệ thì tự động quay về dữ liệu mặc định theo kỳ báo cáo.
+     */
     private void loadTransactionList(HttpServletRequest req, ReportPeriod report) {
         try {
             LocalDate start = req.getParameter("tuNgayThuChi") == null || req.getParameter("tuNgayThuChi").isBlank()
@@ -386,6 +411,7 @@ public class QuanLyTaiChinhServlet extends HttpServlet {
         }
     }
 
+    /** Tạo URL phân trang cho sổ thu chi mà vẫn giữ nguyên toàn bộ tham số lọc hiện tại. */
     private String pageUrl(HttpServletRequest req, int page) {
         String[] names = {"ky", "ngay", "thang", "quy", "namQuy", "nam", "tuNgay", "denNgay",
                 "tuKhoaThuChi", "loaiGiaoDichLoc", "danhMucLoc", "tuNgayThuChi", "denNgayThuChi"};

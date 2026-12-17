@@ -19,6 +19,11 @@ import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
+/**
+ * Servlet quản lý hồ sơ nhân viên và tài khoản đăng nhập đi kèm:
+ * xem danh sách có lọc/phân trang, xem chi tiết, thêm mới, cập nhật và khóa/mở khóa nhân viên.
+ * Áp dụng phân cấp quyền: ẩn tài khoản ADMIN và không cho QUAN_LY tác động lên QUAN_LY khác.
+ */
 @WebServlet(name = "controller.NhanVienServlet", value = {
         "/quan-ly-nhan-vien/view",
         "/quan-ly-nhan-vien/detail",
@@ -33,6 +38,7 @@ public class NhanVienServlet extends HttpServlet {
     private final NguoiDungRepository nguoiDungRepository = new NguoiDungRepository();
     private final SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
 
+    /** Điều phối các yêu cầu GET sau khi kiểm tra quyền quản trị/quản lý. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
@@ -52,11 +58,16 @@ public class NhanVienServlet extends HttpServlet {
         }
     }
 
+    /** Hiển thị form thêm nhân viên mới kèm danh sách vai trò được phép gán. */
     private void addForm(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         prepareMasterData(req);
         req.getRequestDispatcher("/quan-ly-nhan-vien/add.jsp").forward(req, resp);
     }
 
+    /**
+     * Nạp danh sách và map vai trò được phép thao tác theo cấp bậc người dùng hiện tại
+     * (luôn loại ADMIN; nếu là QUAN_LY thì loại thêm QUAN_LY).
+     */
     private void prepareMasterData(HttpServletRequest req) {
         List<VaiTro> listVaiTro = vaiTroRepository.getAll();
         boolean laQuanLy = "QUAN_LY".equalsIgnoreCase(maVaiTroHienTai(req));
@@ -69,6 +80,7 @@ public class NhanVienServlet extends HttpServlet {
         req.setAttribute("mapVaiTro", mapVaiTro);
     }
 
+    /** Hiển thị danh sách nhân viên theo bộ lọc từ khóa, vai trò, trạng thái và phân trang. */
     private void view(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         prepareMasterData(req);
         @SuppressWarnings("unchecked")
@@ -140,6 +152,7 @@ public class NhanVienServlet extends HttpServlet {
         return value != null && value.toLowerCase(Locale.ROOT).contains(keyword);
     }
 
+    /** Chuẩn hóa kích thước trang hợp lệ (10, 50 hoặc 100 dòng; mặc định 10). */
     private int kichThuocTrang(String value) {
         try {
             int size = Integer.parseInt(value);
@@ -149,6 +162,7 @@ public class NhanVienServlet extends HttpServlet {
         }
     }
 
+    /** Hiển thị chi tiết một nhân viên nếu thuộc phạm vi quyền quản lý của người dùng hiện tại. */
     private void detail(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String idParam = req.getParameter("id");
         if (idParam == null || idParam.isEmpty()) {
@@ -170,6 +184,7 @@ public class NhanVienServlet extends HttpServlet {
         req.getRequestDispatcher("/quan-ly-nhan-vien/detail.jsp").forward(req, resp);
     }
 
+    /** Nạp hồ sơ nhân viên và email tài khoản liên kết để hiển thị màn hình cập nhật. */
     private void viewUpdate(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String idParam = req.getParameter("id");
         if (idParam == null || idParam.isEmpty()) {
@@ -196,6 +211,7 @@ public class NhanVienServlet extends HttpServlet {
         req.getRequestDispatcher("/quan-ly-nhan-vien/view-update.jsp").forward(req, resp);
     }
 
+    /** Điều phối các yêu cầu POST: thêm mới, cập nhật hồ sơ và bật/tắt trạng thái hoạt động. */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
@@ -218,6 +234,7 @@ public class NhanVienServlet extends HttpServlet {
         }
     }
 
+    /** Đảo trạng thái Hoạt động / Bị khóa của nhân viên (đồng bộ với tài khoản đăng nhập). */
     private void toggleStatus(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         Long id;
         try { id = Long.valueOf(req.getParameter("id")); }
@@ -247,6 +264,10 @@ public class NhanVienServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view?page=" + page);
     }
 
+    /**
+     * Kiểm tra dữ liệu đầu vào (lương chia hết cho 1.000, mã NV, email, SĐT không trùng, vai trò hợp lệ)
+     * rồi tạo mới đồng thời hồ sơ nhân viên và tài khoản đăng nhập.
+     */
     private void add(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String maNhanVien = req.getParameter("maNhanVien");
         String hoTen = req.getParameter("hoTen");
@@ -331,6 +352,7 @@ public class NhanVienServlet extends HttpServlet {
         nv.setKhauTru(parseBigDecimal(khauTruStr, BigDecimal.ZERO));
         nv.setTrangThai(trangThai);
 
+        // Mật khẩu mặc định khi tạo nhân viên mới mà không nhập mật khẩu
         if (matKhau == null || matKhau.trim().isEmpty()) matKhau = "123456";
         NguoiDung account = new NguoiDung();
         account.setEmail(email);
@@ -341,6 +363,7 @@ public class NhanVienServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + "/quan-ly-nhan-vien/view?success=add");
     }
 
+    /** Kiểm tra quyền, dữ liệu nhập và cập nhật hồ sơ nhân viên kèm email/trạng thái tài khoản. */
     private void update(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String idParam = req.getParameter("id");
         String maNhanVien = req.getParameter("maNhanVien");
@@ -434,6 +457,7 @@ public class NhanVienServlet extends HttpServlet {
         }
     }
 
+    /** Chuyển chuỗi số tiền (có hoặc không có dấu chấm phân cách nghìn) sang BigDecimal. */
     private BigDecimal parseBigDecimal(String val, BigDecimal defaultVal) {
         if (val == null || val.trim().isEmpty()) {
             return defaultVal;
@@ -446,6 +470,7 @@ public class NhanVienServlet extends HttpServlet {
         }
     }
 
+    /** Loại bỏ dấu chấm ngăn cách hàng nghìn để thu về chuỗi chữ số thuần túy. */
     private String chuanHoaSoTien(String value) {
         if (value == null || value.isBlank()) return null;
         String trimmed = value.trim();
@@ -454,6 +479,7 @@ public class NhanVienServlet extends HttpServlet {
         return null;
     }
 
+    /** Kiểm tra giá trị lương/phụ cấp/khấu trừ là số nguyên không âm và chia hết cho 1.000. */
     private boolean luongHopLe(String value, boolean batBuoc) {
         if (value == null || value.isBlank()) return !batBuoc;
         try {
@@ -493,6 +519,7 @@ public class NhanVienServlet extends HttpServlet {
         return role == null || role.getMaVaiTro() == null ? "" : role.getMaVaiTro();
     }
 
+    /** Kiểm tra người dùng hiện tại có thuộc vai trò ADMIN hoặc QUAN_LY; nếu không thì chuyển về trang chủ. */
     private boolean coQuyenQuanLy(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         String role = maVaiTroHienTai(req);
         if ("ADMIN".equalsIgnoreCase(role) || "QUAN_LY".equalsIgnoreCase(role)) return true;
@@ -500,6 +527,7 @@ public class NhanVienServlet extends HttpServlet {
         return false;
     }
 
+    /** Trả về true nếu nhân viên mục tiêu nằm ngoài phạm vi quản lý (ADMIN, hoặc QUAN_LY khi người thao tác là QUAN_LY). */
     private boolean khongDuocQuanLyNhanVien(HttpServletRequest req, NhanVien nhanVien) {
         if (laNhanVienAdmin(nhanVien)) return true;
         return "QUAN_LY".equalsIgnoreCase(maVaiTroHienTai(req)) && laNhanVienQuanLy(nhanVien);

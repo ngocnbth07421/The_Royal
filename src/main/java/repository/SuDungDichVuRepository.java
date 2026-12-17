@@ -23,16 +23,23 @@ import java.time.ZoneId;
 import java.math.BigDecimal;
 import java.util.Locale;
 
+/**
+ * Repository quản lý lượt sử dụng dịch vụ ({@link SuDungDichVu}) của các đơn đang lưu trú:
+ * tra cứu/lọc lịch sử, ghi nhận dịch vụ kèm áp dụng mã giảm giá dịch vụ,
+ * tự động sinh nhiệm vụ dọn phòng khi gọi dịch vụ buồng phòng và đồng bộ lại tài chính đơn đặt phòng.
+ */
 public class SuDungDichVuRepository {
 
+    /** Danh sách biến thể trạng thái "đang lưu trú" (tiếng Việt và mã chuẩn) để lọc nhất quán. */
     private static final List<String> IN_STAY_STATUSES = List.of(
             "Khách đang ở", "Đang ở", "Đang lưu trú", "Khách đang lưu trú",
             "KHACH_DANG_O", "DANG_LUU_TRU", "DANG_O", "KHACH_DANG_LUU_TRU"
     );
     private static final List<String> ACTIVE_CARD_STATUSES = List.of("Hoạt động", "HOAT_DONG");
 
+    /** Lấy danh sách các đơn đặt phòng đang lưu trú để hiển thị trong ô chọn khi thêm dịch vụ. */
     public List<DatPhong> getBookingOptions() {
-        // Bind status lists as parameters so SQL Server compares NVARCHAR values accurately.
+        // Truyền danh sách trạng thái qua parameter để SQL Server so sánh chuỗi NVARCHAR có dấu chính xác
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             return session.createQuery("""
                     SELECT DISTINCT dp FROM DatPhong dp
@@ -50,6 +57,7 @@ public class SuDungDichVuRepository {
         }
     }
 
+    /** Lấy toàn bộ lịch sử sử dụng dịch vụ kèm thông tin dịch vụ, đơn đặt và khách hàng. */
     public List<SuDungDichVu> getAll() {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             return session.createQuery(
@@ -59,6 +67,7 @@ public class SuDungDichVuRepository {
         }
     }
 
+    /** Đếm tổng số bản ghi lịch sử sử dụng dịch vụ khớp bộ lọc (phục vụ phân trang). */
     public long countUsageHistory(String keyword, Long serviceId, String status,
                                   LocalDate fromDate, LocalDate toDate) {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
@@ -70,6 +79,10 @@ public class SuDungDichVuRepository {
         }
     }
 
+    /**
+     * Tìm kiếm và phân trang lịch sử sử dụng dịch vụ theo từ khóa, dịch vụ, trạng thái và khoảng ngày;
+     * sau đó truy vấn bổ sung mã phòng hiện tại của từng đơn để hiển thị trên bảng.
+     */
     public List<SuDungDichVu> searchUsageHistory(String keyword, Long serviceId, String status,
                                                   LocalDate fromDate, LocalDate toDate,
                                                   int page, int pageSize) {
@@ -83,6 +96,7 @@ public class SuDungDichVuRepository {
                     .setMaxResults(pageSize).getResultList();
             if (results.isEmpty()) return results;
 
+            // Nạp gộp mã các phòng đang gắn với từng lượt sử dụng trong 1 truy vấn để tránh N+1
             List<Long> usageIds = results.stream()
                     .map(SuDungDichVu::getId_su_dung_dich_vu)
                     .toList();
@@ -113,6 +127,7 @@ public class SuDungDichVuRepository {
         }
     }
 
+    /** Nối điều kiện lọc động vào câu HQL lịch sử sử dụng dịch vụ. */
     private void appendUsageFilters(StringBuilder hql, String keyword, Long serviceId, String status,
                                     LocalDate fromDate, LocalDate toDate) {
         if (keyword != null && !keyword.isBlank())
@@ -123,6 +138,7 @@ public class SuDungDichVuRepository {
         if (toDate != null) hql.append(" and s.thoi_gian_su_dung<:toDateExclusive");
     }
 
+    /** Gán giá trị tham số tương ứng với các bộ lọc đã nối vào câu HQL. */
     private void bindUsageFilters(org.hibernate.query.Query<?> query, String keyword, Long serviceId,
                                   String status, LocalDate fromDate, LocalDate toDate) {
         if (keyword != null && !keyword.isBlank()) query.setParameter("keyword", "%" + keyword.trim().toLowerCase(java.util.Locale.ROOT) + "%");
@@ -132,6 +148,7 @@ public class SuDungDichVuRepository {
         if (toDate != null) query.setParameter("toDateExclusive", toDate.plusDays(1).atStartOfDay());
     }
 
+    /** Lấy danh sách lượt sử dụng dịch vụ của một đơn đặt phòng cụ thể, mới nhất trước. */
     public List<SuDungDichVu> getBookingServiceHistory(Long idDatPhong) {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             return session.createQuery("""
@@ -146,20 +163,28 @@ public class SuDungDichVuRepository {
         }
     }
 
+    /** Tìm một lượt sử dụng dịch vụ theo mã định danh. */
     public SuDungDichVu getOne(Long id) {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             return session.find(SuDungDichVu.class, id);
         }
     }
 
+    /** Thêm lượt sử dụng dịch vụ (không áp mã giảm giá và không ràng buộc phòng cụ thể). */
     public void add(SuDungDichVu sddv) {
         add(sddv, null);
     }
 
+    /** Thêm lượt sử dụng dịch vụ có thể kèm mã giảm giá dịch vụ. */
     public void add(SuDungDichVu sddv, String maGiamGiaDichVu) {
         add(sddv, maGiamGiaDichVu, null);
     }
 
+    /**
+     * Ghi nhận lượt sử dụng dịch vụ cho đơn đang lưu trú trong một transaction:
+     * khóa bi quan đơn đặt phòng, kiểm tra điều kiện lưu trú (và đúng phòng nếu gọi từ sơ đồ phòng),
+     * áp mã giảm giá dịch vụ (nếu có), đồng bộ tài chính đơn, và tự tạo/phân công nhiệm vụ dọn phòng nếu là dịch vụ buồng phòng.
+     */
     public void add(SuDungDichVu sddv, String maGiamGiaDichVu, Long requiredRoomId) {
         Transaction transaction = null;
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
@@ -192,7 +217,9 @@ public class SuDungDichVuRepository {
                 applyServiceCoupon(session, booking, sddv, maGiamGiaDichVu.trim());
             }
             session.persist(sddv);
+            // Đồng bộ lại tổng tiền và số tiền còn phải thanh toán của đơn đặt phòng
             TaiChinhDatPhong.dongBo(session, booking.getId());
+            // Nếu là dịch vụ dọn phòng thì tự động tạo nhiệm vụ buồng phòng và phân công nhân viên ít việc nhất
             if (cleaningRequest) {
                 String detailHql = """
                                 select distinct c from DatPhongChiTiet c left join fetch c.lichSuPhong ls left join fetch ls.phong
@@ -224,6 +251,11 @@ public class SuDungDichVuRepository {
         }
     }
 
+    /**
+     * Kiểm tra và áp dụng mã giảm giá phạm vi {@code TIEN_DICH_VU} với khóa bi quan trên mã giảm giá:
+     * xác thực hiệu lực, lượt dùng, giới hạn 1 lần/khách, điều kiện đối tượng (tài khoản mới/hạng/cấp riêng),
+     * giá trị đơn tối thiểu; chỉ trừ lượt nếu mức giảm của mã cao hơn ưu đãi hạng thành viên.
+     */
     private void applyServiceCoupon(Session session, DatPhong booking, SuDungDichVu usage, String code) {
         LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
         MaGiamGia coupon = session.createQuery("""
@@ -322,12 +354,13 @@ public class SuDungDichVuRepository {
         if (couponDiscount.signum() <= 0)
             throw new IllegalArgumentException("Dịch vụ này không còn số tiền để áp dụng giảm giá.");
 
-        // Do not stack tier discount and coupon; keep whichever saves the customer more.
+        // Không cộng dồn ưu đãi hạng thành viên và mã giảm giá; giữ lại mức giảm có lợi hơn cho khách
         if (couponDiscount.compareTo(tierDiscount) <= 0) {
             usage.setTien_giam_gia(tierDiscount);
             return;
         }
 
+        // Trừ lượt sử dụng nguyên tử trong SQL và tự chuyển sang 'Ngưng' nếu dùng hết lượt cuối
         int updated = session.createNativeQuery("""
                         UPDATE dbo.ma_giam_gia
                         SET so_luot_con_dung=so_luot_con_dung-1,
@@ -344,6 +377,7 @@ public class SuDungDichVuRepository {
         usage.setTien_giam_gia(couponDiscount);
     }
 
+    /** Nhận diện dịch vụ thuộc nhóm dọn phòng/buồng phòng dựa trên mã, tên hoặc danh mục dịch vụ. */
     private boolean laDichVuDonPhong(DichVu service) {
         String code = service.getMa_dich_vu() == null ? "" : service.getMa_dich_vu().toUpperCase(java.util.Locale.ROOT);
         String name = service.getTen_dich_vu() == null ? "" : service.getTen_dich_vu().toLowerCase(java.util.Locale.ROOT);
@@ -352,6 +386,10 @@ public class SuDungDichVuRepository {
                 || category.contains("buồng phòng") || category.contains("buong phong");
     }
 
+    /**
+     * Cập nhật lượt sử dụng dịch vụ và đồng bộ lại tài chính của đơn đặt phòng liên quan;
+     * không cho phép đổi sang đơn khác nếu lượt dịch vụ đã gắn với nhiệm vụ dọn phòng.
+     */
     public void update(SuDungDichVu sddv) {
         Transaction transaction = null;
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
@@ -382,6 +420,7 @@ public class SuDungDichVuRepository {
         }
     }
 
+    /** Xóa lượt sử dụng dịch vụ và đồng bộ lại tài chính của đơn đặt phòng. */
     public void delete(Long id) {
         Transaction transaction = null;
         try (Session session = HibernateConfig.getFACTORY().openSession()) {

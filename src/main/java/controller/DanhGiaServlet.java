@@ -11,6 +11,10 @@ import repository.DanhGiaRepository;
 
 import java.io.IOException;
 
+/**
+ * Servlet quản lý đánh giá của khách hàng: xem danh sách, xem chi tiết,
+ * gửi đánh giá sau khi trả phòng, ẩn/hiện đánh giá và phản hồi từ quản trị.
+ */
 @WebServlet(name = "danh_giaServlet",value = {
         "/quan-ly-danh-gia/view",
         "/quan-ly-danh-gia/add",
@@ -21,6 +25,10 @@ import java.io.IOException;
 public class DanhGiaServlet extends HttpServlet {
     DanhGiaRepository DanhGiaRepository = new DanhGiaRepository();
 
+    /**
+     * Điều phối các yêu cầu GET: xem danh sách/chi tiết (nhân viên quản trị)
+     * hoặc mở form gửi đánh giá (khách hàng đã đăng nhập).
+     */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
@@ -42,20 +50,25 @@ public class DanhGiaServlet extends HttpServlet {
             detail(req,resp);
         }
     }
+    /**
+     * Hiển thị danh sách đánh giá có tìm kiếm theo từ khóa, lọc theo số sao và phân trang.
+     */
     private void view(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String tuKhoa = util.RequestUtil.chuoi(req, "tuKhoa");
-        String diemStr = util.RequestUtil.chuoi(req, "diem");
+        String tuKhoa = util.RequestUtil.chuoi(req, "tuKhoa"); // Từ khóa tìm kiếm (có thể null/rỗng).
+        String diemStr = util.RequestUtil.chuoi(req, "diem");// Điểm lọc, dạng chuỗi lấy từ request.
         Integer diem = null;
         if (diemStr != null) {
             try { diem = Integer.valueOf(diemStr); } catch (NumberFormatException ignored) {}
         }
-        int pageSize = 10;
+        int pageSize = 10;// Số đánh giá hiển thị mỗi trang (cố định = 10).
         int page = 1;
         try { page = Math.max(1, Integer.parseInt(req.getParameter("page"))); }
         catch (RuntimeException ignored) { }
         long totalReviews = DanhGiaRepository.countSearch(tuKhoa, diem);
+        // Math.max(1, ...) đảm bảo luôn có ít nhất 1 trang, kể cả khi không có dữ liệu.
         int totalPages = Math.max(1, (int) ((totalReviews + pageSize - 1) / pageSize));
         page = Math.min(page, totalPages);
+        // Nếu người dùng truyền page vượt quá số trang thực tế -> ghim về trang cuối.
         req.setAttribute("tuKhoa", tuKhoa);
         req.setAttribute("diem", diem);
         req.setAttribute("listdanh_gia", DanhGiaRepository.search(tuKhoa, diem, page, pageSize));
@@ -68,7 +81,7 @@ public class DanhGiaServlet extends HttpServlet {
         req.getRequestDispatcher("/quan-ly-danh-gia/view.jsp").forward(req,resp);
     }
 
-
+    /** Xử lý endpoint "detail": hiển thị chi tiết đầy đủ của 1 đánh giá theo id truyền vào trên URL. */
     private void detail(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         Integer id = Integer.parseInt(req.getParameter("id"));
         DanhGia dg = DanhGiaRepository.getOne(id);
@@ -78,18 +91,24 @@ public class DanhGiaServlet extends HttpServlet {
         req.getRequestDispatcher("/quan-ly-danh-gia/detail.jsp").forward(req,resp);
     }
 
+    /**
+     * Lưu đánh giá mới từ khách hàng (hoặc do nhân viên quản trị nhập thay trên trang quản lý).
+     */
     private void add(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         Long idPhong = util.RequestUtil.soLong(req, "idPhong");
         Long idDatPhongChiTiet = util.RequestUtil.soLong(req, "idDatPhongChiTiet");
         KhachHang sessionCustomer = (KhachHang) req.getSession().getAttribute("currentKhachHang");
-        boolean staff = laNhanVienQuanTri(req.getSession(false));
+        boolean staff = laNhanVienQuanTri(req.getSession(false)); // Kiểm tra người đang thao tác có phải nhân viên không.
+
         Long customerId = staff && util.RequestUtil.soLong(req, "idKhachHang") != null
                 ? util.RequestUtil.soLong(req, "idKhachHang")
                 : (sessionCustomer != null ? sessionCustomer.getId() : null);
+
         if (customerId == null) {
             resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Chỉ khách hàng đã đăng nhập hoặc nhân viên mới được tạo đánh giá.");
             return;
         }
+
         Integer idKhachHang = Math.toIntExact(customerId);
         Integer diemDanhGia = Integer.parseInt(req.getParameter("diemDanhGia"));
         String binhLuan = req.getParameter("binhLuan");
@@ -113,7 +132,11 @@ public class DanhGiaServlet extends HttpServlet {
             resp.sendRedirect(req.getContextPath() + "/quan-ly-phong/detail?id=" + idPhong + "&review=success");
         }
     }
-
+    /**
+     * Hiển thị FORM thêm đánh giá (GET /quan-ly-danh-gia/add?idPhong=...).
+     * Chỉ cho xem form nếu khách đã đăng nhập VÀ thực sự đã từng ở + trả phòng đó
+     * (kiểm tra qua coLichSuTraPhong) -> tránh khách đánh giá "khống" phòng chưa từng ở.
+     */
     private void showAddForm(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         KhachHang customer = (KhachHang) req.getSession().getAttribute("currentKhachHang");
         String roomParam = req.getParameter("idPhong");
@@ -129,7 +152,11 @@ public class DanhGiaServlet extends HttpServlet {
     }
 
 
-
+    /**
+     * Xử lý các request POST: add (lưu đánh giá), hide (ẩn/hiện), reply (phản hồi).
+     * Toàn bộ logic được bọc trong 1 try/catch DÙNG CHUNG: nếu bất kỳ bước nào ném lỗi (validate, DB, ...),
+     * sẽ nhảy xuống catch để lưu FlashMessage lỗi rồi redirect về trang phù hợp, tránh hiện trang lỗi 500 xấu xí.
+     */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
@@ -162,17 +189,24 @@ public class DanhGiaServlet extends HttpServlet {
                 resp.sendRedirect(req.getContextPath() + "/quan-ly-danh-gia/view");
         }
     }
-
+    /**
+     * Kiểm tra quyền quản trị (dùng cho GET view/detail và POST hide/reply).
+     * Trả về true nếu có quyền (cho phép tiếp tục xử lý).
+     * Trả về false nếu KHÔNG có quyền -- đồng thời đã TỰ gửi response (redirect hoặc lỗi 403) bên trong hàm này,
+     * nên nơi gọi hàm chỉ cần "return" ngay khi nhận false, không cần tự xử lý response thêm.
+     */
     private boolean coQuyenQuanTri(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        jakarta.servlet.http.HttpSession session = req.getSession(false);
+        jakarta.servlet.http.HttpSession session = req.getSession(false);// false = không tự tạo session mới nếu chưa có.
         if (session == null) {
+            // Chưa có session nghĩa là chưa từng đăng nhập -> đưa về trang chủ.
             resp.sendRedirect(req.getContextPath() + "/");
             return false;
         }
         Object roleValue = session.getAttribute("currentRole");
         if (!(roleValue instanceof entity.VaiTro role)) {
-            // A restart/redeploy can invalidate the old login session. Send the
-            // user to the home page instead of showing a misleading 403 page.
+            // Trường hợp đặc biệt: session tồn tại nhưng không có "currentRole" hợp lệ.
+            // Comment gốc giải thích: có thể do server bị restart/redeploy làm session cũ không còn hợp lệ hoàn toàn.
+            // Xử lý: đưa về trang chủ thay vì báo lỗi 403 (tránh gây hiểu lầm khó chịu cho người dùng).
             resp.sendRedirect(req.getContextPath() + "/");
             return false;
         }
@@ -180,7 +214,10 @@ public class DanhGiaServlet extends HttpServlet {
         resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Bạn không có quyền quản lý đánh giá.");
         return false;
     }
-
+    /**
+     * Kiểm tra xem session hiện tại có thuộc về 1 trong các vai trò nhân viên quản trị không
+     * (ADMIN, QUAN_LY - quản lý, hoặc LE_TAN - lễ tân). So sánh không phân biệt hoa/thường.
+     */
     private boolean laNhanVienQuanTri(jakarta.servlet.http.HttpSession session) {
         if (session == null) return false;
         Object roleValue = session.getAttribute("currentRole");

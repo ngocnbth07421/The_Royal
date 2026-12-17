@@ -21,13 +21,20 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** Sandbox checkout entry point and signed VNPay return/IPN handlers. */
+/**
+ * Servlet tích hợp cổng thanh toán VNPay Sandbox: khởi tạo URL thanh toán (/vnpay/create),
+ * xử lý trang kết quả trả về cho người dùng (/vnpay/return) và webhook IPN (/vnpay/ipn).
+ */
 @WebServlet(urlPatterns = {"/vnpay/create", "/vnpay/return", "/vnpay/ipn"})
 public class VnPayServlet extends HttpServlet {
     private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final DateTimeFormatter VNPAY_TIME = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
     private final ThanhToanRepository payments = new ThanhToanRepository();
 
+    /**
+     * Xử lý yêu cầu POST: tiếp nhận IPN hoặc khởi tạo giao dịch VNPay cho đơn đặt phòng
+     * sau khi kiểm tra đăng nhập và quyền sở hữu đơn.
+     */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
@@ -74,6 +81,7 @@ public class VnPayServlet extends HttpServlet {
         }
     }
 
+    /** Xử lý yêu cầu GET cho callback kết quả người dùng (/vnpay/return) và IPN (/vnpay/ipn). */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
@@ -87,6 +95,10 @@ public class VnPayServlet extends HttpServlet {
         }
     }
 
+    /**
+     * Xây dựng URL thanh toán VNPay có chữ ký HMAC-SHA512 cho giao dịch.
+     * Lưu ý: VNPay yêu cầu số tiền nhân 100 (đơn vị xu) và thời hạn thanh toán 15 phút theo giờ Việt Nam.
+     */
     public static String createPaymentUrl(HttpServletRequest req, VnPayConfig config, ThanhToan payment) {
         LocalDateTime now = LocalDateTime.now(VN_ZONE);
         Map<String, String> fields = new TreeMap<>();
@@ -106,6 +118,7 @@ public class VnPayServlet extends HttpServlet {
         return VnPayUtil.createPaymentUrl(config.paymentUrl(), fields, config.hashSecret());
     }
 
+    /** Xác thực callback khi trình duyệt quay về từ VNPay và hiển thị trang kết quả thanh toán. */
     private void handleReturn(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         CallbackResult result = processCallback(req);
         req.setAttribute("paymentResult", result.message());
@@ -114,6 +127,7 @@ public class VnPayServlet extends HttpServlet {
         req.getRequestDispatcher("/vnpay-result.jsp").forward(req, resp);
     }
 
+    /** Xử lý thông báo IPN server-to-server từ VNPay và trả JSON đúng chuẩn RspCode/Message. */
     private void handleIpn(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         CallbackResult result = processCallback(req);
         String code = result.responseCode();
@@ -123,8 +137,13 @@ public class VnPayServlet extends HttpServlet {
         resp.getWriter().write("{\"RspCode\":\"" + json(code) + "\",\"Message\":\"" + json(message) + "\"}");
     }
 
+    /**
+     * Xác thực toàn bộ dữ liệu callback từ VNPay (tham số đơn trị, chữ ký, mã merchant,
+     * mã giao dịch, số tiền) rồi cập nhật trạng thái thanh toán vào cơ sở dữ liệu.
+     */
     private CallbackResult processCallback(HttpServletRequest req) {
         Map<String, String> fields = new HashMap<>();
+        // Từ chối tham số lặp lại để tránh sai lệch khi kiểm tra chữ ký
         for (Map.Entry<String, String[]> entry : req.getParameterMap().entrySet()) {
             if (entry.getValue() == null || entry.getValue().length != 1) {
                 return new CallbackResult(false, "Dữ liệu trả về không hợp lệ.", null, "97");
@@ -154,10 +173,12 @@ public class VnPayServlet extends HttpServlet {
         ThanhToan payment = payments.findById(paymentId);
         if (payment == null) return new CallbackResult(false, "Không tìm thấy giao dịch thanh toán.", paymentId, "01");
 
+        // Đối chiếu số tiền nhân 100 theo quy ước của VNPay trước khi chốt giao dịch
         String amount = fields.get("vnp_Amount");
         String expectedAmount = payment.getTienThanhToan().multiply(BigDecimal.valueOf(100)).toBigIntegerExact().toString();
         if (!expectedAmount.equals(amount)) return new CallbackResult(false, "Số tiền trả về không khớp giao dịch.", paymentId, "04");
 
+        // Chỉ coi là thanh toán thành công khi cả mã phản hồi và trạng thái giao dịch đều là "00"
         boolean paid = "00".equals(fields.get("vnp_ResponseCode"))
                 && "00".equals(fields.get("vnp_TransactionStatus"));
         boolean applied;
@@ -172,15 +193,18 @@ public class VnPayServlet extends HttpServlet {
         return new CallbackResult(false, "Thanh toán chưa thành công (mã " + fields.getOrDefault("vnp_ResponseCode", "99") + ").", paymentId, "00");
     }
 
+    /** Chuyển chuỗi thời gian thanh toán định dạng yyyyMMddHHmmss của VNPay sang LocalDateTime. */
     private LocalDateTime parsePayDate(String value) {
         try { return value == null ? null : LocalDateTime.parse(value, VNPAY_TIME); }
         catch (RuntimeException ignored) { return null; }
     }
 
+    /** Điều hướng về chi tiết đơn đặt phòng (hoặc danh sách đơn nếu thiếu id). */
     private void redirectToBooking(HttpServletRequest req, HttpServletResponse resp, Long id) throws IOException {
         resp.sendRedirect(req.getContextPath() + (id == null ? "/dat-phong" : "/dat-phong?action=chiTiet&id=" + id));
     }
 
+    /** Escape ký tự đặc biệt để ghép chuỗi an toàn vào phản hồi JSON cho VNPay IPN. */
     private String json(String value) {
         return value == null ? "" : value.replace("\\", "\\\\").replace("\"", "\\\"")
                 .replace("\r", " ").replace("\n", " ");

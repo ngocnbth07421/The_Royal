@@ -9,23 +9,31 @@ import util.HibernateConfig;
 
 import java.util.List;
 
+/**
+ * Repository quản lý khu vực lưu trú gồm tòa nhà và tầng.
+ * Hỗ trợ tra cứu, thêm/sửa và xóa có kiểm tra ràng buộc dữ liệu con.
+ */
 public class KhuVucRepository {
+    /** Lấy toàn bộ danh sách tòa nhà, sắp xếp theo tên và mã ID. */
     public List<ToaNha> layToaNha() {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             return s.createQuery("from ToaNha t order by t.ten, t.idToaNha", ToaNha.class).list();
         }
     }
 
+    /** Lấy toàn bộ danh sách tầng kèm thông tin tòa nhà để hiển thị ngoài session. */
     public List<Tang> layTang() {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             return s.createQuery("select t from Tang t join fetch t.toaNha order by t.toaNha.ten, t.soTang", Tang.class).list();
         }
     }
 
+    /** Tìm một tòa nhà theo ID. */
     public ToaNha layToa(Long id) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) { return s.find(ToaNha.class, id); }
     }
 
+    /** Tìm một tầng theo ID kèm tòa nhà trực thuộc. */
     public Tang layTang(Long id) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             List<Tang> rows = s.createQuery("select t from Tang t join fetch t.toaNha where t.idTang=:id", Tang.class)
@@ -34,6 +42,10 @@ public class KhuVucRepository {
         }
     }
 
+    /**
+     * Thêm mới hoặc cập nhật tòa nhà.
+     * Chuẩn hóa mã tòa in hoa, kiểm tra độ dài và chống trùng mã trong DB.
+     */
     public void luuToa(Long id, String ma, String ten) {
         ma = ma == null ? "" : ma.trim().toUpperCase(java.util.Locale.ROOT);
         ten = ten == null ? "" : ten.trim();
@@ -55,6 +67,10 @@ public class KhuVucRepository {
         catch (RuntimeException e) { rollbackQuietly(tx); throw new NghiepVuException("Không lưu được tòa nhà. Hãy kiểm tra mã tòa và thử lại."); }
     }
 
+    /**
+     * Thêm mới hoặc cập nhật tầng thuộc một tòa nhà.
+     * Kiểm tra số tầng hợp lệ (0-200) và không trùng số tầng trong cùng tòa.
+     */
     public void luuTang(Long id, Long idToa, Integer soTang) {
         if (idToa == null || soTang == null || soTang < 0 || soTang > 200)
             throw new NghiepVuException("Hãy chọn tòa và nhập tầng từ 0 đến 200.");
@@ -76,6 +92,10 @@ public class KhuVucRepository {
         catch (RuntimeException e) { rollbackQuietly(tx); throw new NghiepVuException("Không lưu được tầng. Hãy kiểm tra tòa nhà và số tầng rồi thử lại."); }
     }
 
+    /**
+     * Xóa tầng hoặc tòa nhà theo loại ("tang" hoặc "toa").
+     * Chặn xóa nếu tầng vẫn còn phòng hoặc tòa nhà vẫn còn tầng trực thuộc.
+     */
     public void xoa(String loai, Long id) {
         if (id == null) throw new NghiepVuException("Thiếu ID khu vực.");
         Transaction tx = null;
@@ -101,8 +121,9 @@ public class KhuVucRepository {
         catch (RuntimeException e) { rollbackQuietly(tx); throw new NghiepVuException("Không xóa được khu vực. Có thể khu vực đang được phòng sử dụng."); }
     }
 
+    /** Rollback giao dịch an toàn, tránh che khuất ngoại lệ nghiệp vụ gốc. */
     private void rollbackQuietly(Transaction tx) {
         if (tx == null || !tx.isActive()) return;
-        try { tx.rollback(); } catch (RuntimeException ignored) { /* Keep the user-facing operation error. */ }
+        try { tx.rollback(); } catch (RuntimeException ignored) { /* Giữ nguyên thông báo lỗi thao tác cho người dùng. */ }
     }
 }

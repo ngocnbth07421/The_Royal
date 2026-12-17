@@ -12,11 +12,15 @@ import util.RequestUtil;
 import java.io.IOException;
 import java.math.BigDecimal;
 
+/**
+ * Servlet quản lý tra cứu giao dịch thanh toán và xác nhận thu tiền cọc bằng tiền mặt tại quầy.
+ */
 @WebServlet("/thanh-toan")
 public class ThanhToanServlet extends HttpServlet {
     private static final String VIEW = "/quan-ly-thanh-toan/";
     private final ThanhToanRepository service = new ThanhToanRepository();
 
+    /** Nạp thông báo flash và hiển thị danh sách giao dịch thanh toán theo bộ lọc. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
@@ -25,6 +29,10 @@ public class ThanhToanServlet extends HttpServlet {
         hienDanhSach(req, resp);
     }
 
+    /**
+     * Xử lý yêu cầu POST: chỉ cho phép nhân viên xác nhận thu tiền cọc tiền mặt;
+     * các thao tác thanh toán khác phải thực hiện trong chi tiết đơn đặt phòng.
+     */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
@@ -54,6 +62,10 @@ public class ThanhToanServlet extends HttpServlet {
                 "Giao dịch thanh toán chỉ được tra cứu tại đây. Hãy thao tác thanh toán trong chi tiết đơn đặt phòng.");
     }
 
+    /**
+     * Kiểm tra phiên hiện tại có quyền xác nhận thu tiền cọc tại quầy hay không
+     * (nhân viên đang đăng nhập hoặc vai trò thuộc ADMIN, QUAN_LY, LE_TAN, KE_TOAN).
+     */
     private boolean coQuyenThuTienMat(jakarta.servlet.http.HttpSession session) {
         if (session == null) return false;
         if (session.getAttribute("currentUser") instanceof entity.NhanVien) return true;
@@ -67,6 +79,7 @@ public class ThanhToanServlet extends HttpServlet {
                 .contains(role.getMaVaiTro().trim().toUpperCase(java.util.Locale.ROOT));
     }
 
+    /** Truy vấn danh sách giao dịch thanh toán theo từ khóa, phương thức, trạng thái và chuyển tiếp sang JSP. */
     private void hienDanhSach(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String tuKhoa = RequestUtil.chuoi(req, "tuKhoa");
         String phuongThuc = RequestUtil.chuoi(req, "phuongThucLoc");

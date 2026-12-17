@@ -19,11 +19,17 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * Servlet quản lý khu vực khách sạn ({@code /quan-ly-khu-vuc}) bao gồm tòa nhà và tầng:
+ * hiển thị danh sách gộp có tìm kiếm/lọc/phân trang, thêm/cập nhật/xóa tòa nhà và tầng.
+ * Chỉ dành cho vai trò {@code ADMIN} và {@code QUAN_LY}.
+ */
 @WebServlet("/quan-ly-khu-vuc")
 public class KhuVucServlet extends HttpServlet {
     private final KhuVucRepository repo = new KhuVucRepository();
     private static final java.util.logging.Logger LOGGER = java.util.logging.Logger.getLogger(KhuVucServlet.class.getName());
 
+    /** Dòng dữ liệu hiển thị chung cho cả bản ghi tòa nhà ({@code toa}) và tầng ({@code tang}) trên bảng khu vực. */
     public static class DongKhuVuc {
         private final String loai;
         private final Long id;
@@ -38,6 +44,10 @@ public class KhuVucServlet extends HttpServlet {
         public String getMaToa(){return maToa;} public String getTenToa(){return tenToa;} public Integer getSoTang(){return soTang;}
     }
 
+    /**
+     * Hiển thị danh sách tòa nhà và tầng đã gộp, lọc theo từ khóa/loại/tòa/số tầng và phân trang (10 dòng/trang);
+     * đồng thời nạp đối tượng đang sửa nếu có tham số {@code editType} và {@code editId}.
+     */
     @Override protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         if (!coQuyen(req.getSession(false))) { resp.sendError(403); return; }
         req.setCharacterEncoding("UTF-8"); FlashMessage.nap(req);
@@ -83,6 +93,9 @@ public class KhuVucServlet extends HttpServlet {
         req.getRequestDispatcher("/quan-ly-khu-vuc/view.jsp").forward(req, resp);
     }
 
+    /**
+     * Xử lý các thao tác POST: lưu tòa nhà ({@code luuToa}), lưu tầng ({@code luuTang}) hoặc xóa khu vực ({@code xoa}).
+     */
     @Override protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         if (!coQuyen(req.getSession(false))) { resp.sendError(403); return; }
         req.setCharacterEncoding("UTF-8");
@@ -104,6 +117,7 @@ public class KhuVucServlet extends HttpServlet {
         resp.sendRedirect(back);
     }
 
+    /** Kiểm tra quyền quản lý khu vực (chỉ ADMIN và QUAN_LY). */
     private boolean coQuyen(HttpSession session) {
         if (session == null) return false;
         Object v = session.getAttribute("currentRole");

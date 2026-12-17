@@ -17,6 +17,11 @@ import repository.VaiTroRepository;
 
 import java.io.IOException;
 
+/**
+ * Servlet xử lý xác thực và quản lý tài khoản cá nhân: đăng nhập, đăng xuất,
+ * đăng ký tài khoản khách hàng, đổi mật khẩu, cập nhật thông tin cá nhân
+ * và quy trình quên mật khẩu 3 bước bằng mã OTP.
+ */
 @WebServlet(name = "controller.AuthServlet", value = {
         "/login",
         "/logout",
@@ -33,6 +38,10 @@ public class AuthServlet extends HttpServlet {
     private final VaiTroRepository vaiTroRepository = new VaiTroRepository();
     private final KhachHangRepository khachHangRepository = new KhachHangRepository();
 
+    /**
+     * Xử lý yêu cầu GET: đăng xuất (hủy session và vô hiệu hóa cache trình duyệt)
+     * hoặc chuyển hướng về trang đăng nhập mặc định.
+     */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String uri = req.getRequestURI();
@@ -41,6 +50,7 @@ public class AuthServlet extends HttpServlet {
             if (session != null) {
                 session.invalidate();
             }
+            // Ngăn trình duyệt hiển thị lại trang cũ từ cache khi nhấn nút Back sau khi đăng xuất.
             resp.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
             resp.setHeader("Pragma", "no-cache");
             resp.setDateHeader("Expires", 0);
@@ -52,6 +62,9 @@ resp.setCharacterEncoding("UTF-8");
 resp.sendRedirect(req.getContextPath() + "/index.jsp");
     }
 
+    /**
+     * Điều phối các yêu cầu POST theo URI tương ứng với từng luồng xác thực và tài khoản.
+     */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
@@ -152,6 +165,7 @@ resp.sendRedirect(req.getContextPath() + "/index.jsp");
         session.setAttribute("currentRole", vaiTro);
 
         if (currentKh != null) {
+            // Nếu khách đang đặt phòng dở trước khi bị yêu cầu đăng nhập thì quay lại đúng form đặt phòng đó.
             Object pendingBooking = session.getAttribute("pendingCustomerBooking");
             if (pendingBooking instanceof String target && target.startsWith("/dat-phong?action=formDat&")) {
                 session.removeAttribute("pendingCustomerBooking");

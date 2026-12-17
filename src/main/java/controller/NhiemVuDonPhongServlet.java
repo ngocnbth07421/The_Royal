@@ -23,6 +23,10 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 
+/**
+ * Servlet quản lý nhiệm vụ dọn phòng cho quản trị/quản lý và nhân viên buồng phòng:
+ * lọc, sắp xếp ưu tiên, xem chi tiết, phân công/cập nhật và đổi trạng thái nhiệm vụ.
+ */
 @WebServlet(name = "controller.NhiemVuDonPhongServlet", value = {
         "/quan-ly-nhiem-vu-don-phong",
         "/quan-ly-nhiem-vu-don-phong/view",
@@ -40,11 +44,16 @@ public class NhiemVuDonPhongServlet extends HttpServlet {
     private static final List<String> STATUSES = List.of("CHO_XU_LY", "DANG_LAM", "HOAN_THANH");
     private final NhiemVuDonPhongRepository repository = new NhiemVuDonPhongRepository();
 
+    /**
+     * Xử lý các yêu cầu GET: hiển thị danh sách nhiệm vụ có lọc/sắp xếp/phân trang,
+     * xem chi tiết hoặc mở form cập nhật (nhân viên buồng phòng chỉ xem được nhiệm vụ của mình).
+     */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
         if (!requireStaff(req, resp)) return;
         String path = req.getServletPath();
+        // Khóa thao tác tạo/xóa thủ công vì nhiệm vụ được sinh tự động theo quy trình check-out / yêu cầu khách
         if (path.endsWith("/add") || path.endsWith("/delete")) {
             resp.sendRedirect(req.getContextPath() + BASE + "/view?error=disabled");
             return;
@@ -96,6 +105,7 @@ public class NhiemVuDonPhongServlet extends HttpServlet {
                     return (fromDate == null || !date.isBefore(fromDate)) && (toDate == null || !date.isAfter(toDate));
                 }).toList();
 
+                // Sắp xếp ưu tiên: yêu cầu dọn phòng từ khách trước, sau đó theo thứ tự trạng thái xử lý và mã nhiệm vụ
                 LocalDateTime sortNow = LocalDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
                 tasks = tasks.stream().sorted(java.util.Comparator
                         .comparingInt((NhiemVuDonPhong task) -> "YEU_CAU_DON_PHONG".equalsIgnoreCase(task.getLoaiNhiemVu()) ? 0 : 1)
@@ -145,6 +155,10 @@ public class NhiemVuDonPhongServlet extends HttpServlet {
         }
     }
 
+    /**
+     * Xử lý các yêu cầu POST: cập nhật trạng thái nhiệm vụ (/status) hoặc chỉnh sửa phân công (/update).
+     * Nhân viên buồng phòng chỉ được phép đổi trạng thái, không được chỉnh sửa cấu trúc nhiệm vụ.
+     */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
@@ -200,6 +214,7 @@ public class NhiemVuDonPhongServlet extends HttpServlet {
         }
     }
 
+    /** Kiểm tra phiên đăng nhập thuộc nhóm quản trị/quản lý hoặc nhân viên buồng phòng. */
     private boolean requireStaff(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         HttpSession session = req.getSession(false);
         Object user = session == null ? null : session.getAttribute("currentUser");
@@ -216,11 +231,13 @@ public class NhiemVuDonPhongServlet extends HttpServlet {
         return true;
     }
 
+    /** Kiểm tra người dùng hiện tại có vai trò nhân viên buồng phòng (BUONG_PHONG) hay không. */
     private boolean isHousekeeping(HttpServletRequest req) {
         Object role = req.getSession(false) == null ? null : req.getSession(false).getAttribute("currentRole");
         return role instanceof VaiTro vaiTro && "BUONG_PHONG".equals(vaiTro.getMaVaiTro());
     }
 
+    /** Kiểm tra người dùng hiện tại có quyền quản lý/phân công nhiệm vụ (ADMIN hoặc QUAN_LY) hay không. */
     private boolean canManageTasks(HttpServletRequest req) {
         Object role = req.getSession(false) == null ? null : req.getSession(false).getAttribute("currentRole");
         if (!(role instanceof VaiTro vaiTro)) return false;
@@ -228,11 +245,13 @@ public class NhiemVuDonPhongServlet extends HttpServlet {
         return "ADMIN".equalsIgnoreCase(code) || "QUAN_LY".equalsIgnoreCase(code);
     }
 
+    /** Lấy đối tượng NhanVien đang đăng nhập trong phiên hiện tại (nếu có). */
     private NhanVien currentEmployee(HttpServletRequest req) {
         Object user = req.getSession(false) == null ? null : req.getSession(false).getAttribute("currentUser");
         return user instanceof NhanVien employee ? employee : null;
     }
 
+    /** Nạp dữ liệu danh mục cho form nhiệm vụ (chi tiết đặt phòng, nhân viên, danh sách trạng thái). */
     private void prepareForm(HttpServletRequest req) {
         req.setAttribute("bookingDetails", repository.getBookingDetails());
         req.setAttribute("employees", repository.getEmployees());
@@ -240,6 +259,7 @@ public class NhiemVuDonPhongServlet extends HttpServlet {
         req.setAttribute("menu", "nhiem-vu-don-phong");
     }
 
+    /** Tải thông tin một nhiệm vụ theo id, kiểm tra phạm vi xem của buồng phòng rồi chuyển tiếp sang JSP. */
     private void showTask(HttpServletRequest req, HttpServletResponse resp, String page) throws ServletException, IOException {
         Long id = parseId(req.getParameter("id"));
         NhiemVuDonPhong task = id == null ? null : repository.getOne(id);
@@ -259,6 +279,7 @@ public class NhiemVuDonPhongServlet extends HttpServlet {
         req.getRequestDispatcher(BASE + "/" + page).forward(req, resp);
     }
 
+    /** Đọc và kiểm tra hợp lệ dữ liệu nhiệm vụ từ form gửi lên (chi tiết đặt phòng, trạng thái, nhân viên). */
     private NhiemVuDonPhong readTask(HttpServletRequest req, Long id) {
         Long detailId = parseId(req.getParameter("idDatPhongChiTiet"));
         DatPhongChiTiet detail = detailId == null ? null : repository.getBookingDetail(detailId);
@@ -289,6 +310,7 @@ public class NhiemVuDonPhongServlet extends HttpServlet {
         return value == null || value.isBlank() ? null : value.trim();
     }
 
+    /** Chuẩn hóa mã trạng thái tiếng Việt hoặc legacy về 3 mã chuẩn: CHO_XU_LY, DANG_LAM, HOAN_THANH. */
     private static String normalizeStatus(String value) {
         if (value == null) return "";
         return switch (value.trim().toUpperCase(java.util.Locale.ROOT)) {
@@ -304,6 +326,7 @@ public class NhiemVuDonPhongServlet extends HttpServlet {
         catch (DateTimeParseException ignored) { return null; }
     }
 
+    /** Xác định thời điểm phát sinh nhiệm vụ (ưu tiên thời gian yêu cầu, fallback check-out hoặc thời gian dùng dịch vụ cũ). */
     private static LocalDateTime requestTime(NhiemVuDonPhong task) {
         if (task.getThoiGianYeuCau() != null) return task.getThoiGianYeuCau();
         if (task.getDatPhongChiTiet() != null && task.getDatPhongChiTiet().getThoiGianCheckOut() != null)
@@ -313,6 +336,10 @@ public class NhiemVuDonPhongServlet extends HttpServlet {
         return legacyServiceTime != null && !legacyServiceTime.isAfter(LocalDateTime.now()) ? legacyServiceTime : null;
     }
 
+    /**
+     * Tính trọng số sắp xếp trạng thái nhiệm vụ: Đang làm (0) -> Chờ xử lý quá 24h (1)
+     * -> Chờ xử lý trong 24h (2) -> Hoàn thành (3) -> Khác (4).
+     */
     private static int taskStatusOrder(NhiemVuDonPhong task, LocalDateTime now) {
         String status = normalizeStatus(task.getTrangThai());
         if ("DANG_LAM".equals(status)) return 0;

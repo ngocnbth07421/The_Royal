@@ -12,7 +12,11 @@ import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 
+/**
+ * Repository quản lý lịch sử cấp quyền và thu hồi mã giảm giá riêng cho từng khách hàng.
+ */
 public class KhachHangMaGiamGiaRepository {
+    /** Lấy toàn bộ danh sách lượt cấp mã kèm khách hàng, mã giảm giá và hạng thành viên. */
     public List<KhachHangMaGiamGia> getAll() {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             return session.createQuery("""
@@ -25,6 +29,10 @@ public class KhachHangMaGiamGiaRepository {
         }
     }
 
+    /**
+     * Tra cứu lịch sử cấp mã giảm giá riêng (chỉ mã có cờ {@code chiDanhChoKhachDuocCap = true}).
+     * Hỗ trợ lọc theo từ khóa khách hàng, mã giảm giá, hạng thẻ hiện tại, trạng thái và khoảng ngày cấp.
+     */
     public List<KhachHangMaGiamGia> searchHistory(String customerKeyword, String couponKeyword,
                                                    String tierFilter, String status,
                                                    LocalDate fromDate, LocalDate toDate) {
@@ -42,6 +50,7 @@ public class KhachHangMaGiamGiaRepository {
             if (couponKeyword != null && !couponKeyword.isBlank()) hql.append(" AND m.maGiamGia = :couponKeyword");
             if (status != null && !status.isBlank()) hql.append(" AND g.trangThai = :status");
             if (tierFilter != null && !tierFilter.isBlank()) {
+                // "NONE" lọc khách chưa có thẻ thành viên đang hoạt động hoặc chưa có hạng.
                 if ("NONE".equals(tierFilter)) {
                     hql.append(" AND NOT EXISTS (SELECT tv.id FROM TheThanhVien tv WHERE tv.khachHang.id = kh.id AND tv.trangThai IN ('Hoạt động', 'HOAT_DONG') AND tv.hangThanhVien.idHangThanhVien IS NOT NULL)");
                 } else {
@@ -63,10 +72,15 @@ public class KhachHangMaGiamGiaRepository {
         }
     }
 
+    /** Cấp quyền sử dụng một mã giảm giá cho một khách hàng. */
     public void capQuyen(Long idKhachHang, Long idMaGiamGia) {
         capQuyen(List.of(idKhachHang), idMaGiamGia);
     }
 
+    /**
+     * Cấp quyền sử dụng một mã giảm giá cho nhiều khách hàng trong cùng một giao dịch.
+     * Nếu khách đã từng được cấp và bị thu hồi thì kích hoạt lại; chặn cấp lại nếu khách đã dùng mã.
+     */
     public void capQuyen(Collection<Long> idKhachHangs, Long idMaGiamGia) {
         if (idKhachHangs == null || idKhachHangs.isEmpty())
             throw new NghiepVuException("Cần chọn ít nhất một khách hàng.");
@@ -102,6 +116,7 @@ public class KhachHangMaGiamGiaRepository {
         }
     }
 
+    /** Thu hồi lượt cấp mã giảm giá; không cho phép thu hồi nếu mã đã được khách sử dụng. */
     public void thuHoi(Long id) {
         Transaction tx = null;
         try (Session session = HibernateConfig.getFACTORY().openSession()) {

@@ -22,6 +22,11 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 
+/**
+ * Servlet quản lý mã giảm giá ({@code /ma-giam-gia}):
+ * tra cứu/lọc mã giảm giá, tạo mã mới, bật/tắt trạng thái, cấp mã riêng cho khách hàng,
+ * xem lịch sử cấp quyền và thu hồi quyền sử dụng mã.
+ */
 @WebServlet("/ma-giam-gia")
 public class MaGiamGiaServlet extends HttpServlet {
     private static final String VIEW = "/quan-ly-ma-giam-gia/";
@@ -31,6 +36,10 @@ public class MaGiamGiaServlet extends HttpServlet {
     private final KhachHangMaGiamGiaRepository capQuyenRepo = new KhachHangMaGiamGiaRepository();
     private final VaiTroRepository vaiTroRepo = new VaiTroRepository();
 
+    /**
+     * Điều phối yêu cầu GET sau khi kiểm tra quyền quản trị:
+     * xem danh sách mã (mặc định), mở form tạo mã, mở form cấp quyền hoặc xem lịch sử cấp quyền.
+     */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
@@ -46,6 +55,10 @@ public class MaGiamGiaServlet extends HttpServlet {
         }
     }
 
+    /**
+     * Xử lý yêu cầu POST: tạo mã mới ({@code luu}), đổi trạng thái ({@code doiTrangThai}),
+     * cấp quyền cho khách ({@code capQuyen}), thu hồi ({@code thuHoi}) hoặc chặn xóa ({@code xoa}).
+     */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
@@ -67,6 +80,9 @@ public class MaGiamGiaServlet extends HttpServlet {
         }
     }
 
+    /**
+     * Hiển thị danh sách mã giảm giá có lọc theo từ khóa, trạng thái, hạng thành viên và khoảng ngày hiệu lực.
+     */
     private void hienDanhSach(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String tuKhoa = RequestUtil.chuoi(req, "tuKhoa");
         String trangThai = RequestUtil.chuoi(req, "trangThai");
@@ -103,6 +119,7 @@ public class MaGiamGiaServlet extends HttpServlet {
         req.getRequestDispatcher(VIEW + "view.jsp").forward(req, resp);
     }
 
+    /** Hiển thị form cấp mã giảm giá riêng cho từng khách hàng kèm hạng thành viên hiện tại của khách. */
     private void hienFormCapQuyen(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setAttribute("dsMaGiamGia", service.findCurrentlyUsable());
         req.setAttribute("dsKhachHang", khachHangRepo.getAll());
@@ -111,6 +128,7 @@ public class MaGiamGiaServlet extends HttpServlet {
         req.getRequestDispatcher(VIEW + "view-cap-quyen.jsp").forward(req, resp);
     }
 
+    /** Hiển thị lịch sử cấp mã giảm giá riêng cho khách hàng có lọc theo khách, mã, hạng, trạng thái và ngày cấp. */
     private void hienLichSuCapQuyen(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String khach = RequestUtil.chuoi(req, "khach");
         String ma = RequestUtil.chuoi(req, "maGiamGia");
@@ -146,12 +164,17 @@ public class MaGiamGiaServlet extends HttpServlet {
         req.getRequestDispatcher(VIEW + "view-lich-su-cap-quyen.jsp").forward(req, resp);
     }
 
+    /** Hiển thị form tạo mã giảm giá mới với ngày tối thiểu tính theo múi giờ Việt Nam. */
     private void hienForm(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setAttribute("dsHangThanhVien", hangRepo.getAll());
         req.setAttribute("ngayToiThieu", LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).toString());
         req.getRequestDispatcher(VIEW + "view-update.jsp").forward(req, resp);
     }
 
+    /**
+     * Kiểm tra dữ liệu và tạo mới mã giảm giá (điều kiện áp dụng theo hạng, tài khoản mới hoặc cấp riêng).
+     * Mã giảm giá đã tạo không được chỉnh sửa để đảm bảo tính nhất quán với các đơn đã áp dụng.
+     */
     private void luu(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         Long id = RequestUtil.soLong(req, "id");
         if (id != null) throw new NghiepVuException("Mã giảm giá đã tạo chỉ được xem, không thể chỉnh sửa.");
@@ -242,6 +265,7 @@ public class MaGiamGiaServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + "/ma-giam-gia");
     }
 
+    /** Kiểm tra quyền truy cập nghiệp vụ mã giảm giá (ADMIN, QUAN_LY, LE_TAN, KE_TOAN); trả 403 nếu không đủ quyền. */
     private boolean coQuyenQuanTri(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         var role = req.getSession().getAttribute("currentRole");
         String code = role instanceof entity.VaiTro vaiTro ? vaiTro.getMaVaiTro() : "";
@@ -250,6 +274,7 @@ public class MaGiamGiaServlet extends HttpServlet {
         return false;
     }
 
+    /** Cấp quyền sử dụng một mã giảm giá cho danh sách khách hàng được chọn (loại bỏ ID trùng lặp). */
     private void capQuyen(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         String[] selected = req.getParameterValues("idKhachHang");
         Long mgg = RequestUtil.soLong(req, "idMaGiamGia");
@@ -265,6 +290,7 @@ public class MaGiamGiaServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + "/ma-giam-gia");
     }
 
+    /** Thu hồi quyền sử dụng mã giảm giá đã cấp cho khách hàng theo {@code idCapQuyen}. */
     private void thuHoi(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         Long id = RequestUtil.soLong(req, "idCapQuyen");
         if (id == null) throw new NghiepVuException("Lượt cấp quyền không hợp lệ.");
@@ -273,6 +299,7 @@ public class MaGiamGiaServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + "/ma-giam-gia");
     }
 
+    /** Chuyển đổi trạng thái hoạt động/tạm ngưng của mã giảm giá theo {@code id}. */
     private void doiTrangThai(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         Long id = RequestUtil.soLong(req, "id");
         service.doiTrangThai(id);
@@ -280,6 +307,7 @@ public class MaGiamGiaServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + "/ma-giam-gia");
     }
 
+    /** Chính sách nghiệp vụ không cho phép xóa mã giảm giá; chỉ thông báo lỗi và quay lại danh sách. */
     private void xoa(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         FlashMessage.loi(req, "Mã giảm giá không thể xóa.");
         resp.sendRedirect(req.getContextPath() + "/ma-giam-gia");

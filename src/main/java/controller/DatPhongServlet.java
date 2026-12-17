@@ -20,6 +20,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
+ * Servlet trung tâm xử lý toàn bộ nghiệp vụ đặt phòng: tra cứu đơn, xem chi tiết,
+ * tìm phòng/chọn ngày, tạo đơn đặt phòng, xác nhận đơn, nhận/trả phòng, đổi phòng, gia hạn và hủy đơn.
+ *
  * URL: /dat-phong
  *   GET  ?action=danhSach (mặc định) [maDatPhong, tuKhoaKhach, trangThai, tuNgay, denNgay]  -> dat-phong/danh-sach.jsp   (TRA CỨU ĐẶT PHÒNG)
  *   GET  ?action=chiTiet&id=                                                                -> dat-phong/chi-tiet.jsp
@@ -36,6 +39,10 @@ public class DatPhongServlet extends HttpServlet {
     private final PhongRepository phongRepository = new PhongRepository();
     private final repository.HoaDonRepository hoaDonRepository = new repository.HoaDonRepository();
 
+    /**
+     * Điều phối các yêu cầu GET sau khi kiểm tra quyền truy cập theo từng hành động
+     * (khách vãng lai chỉ được tìm phòng/mở form đặt; khách đã đăng nhập được xem chi tiết đơn của mình; nhân viên được tra cứu).
+     */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
@@ -63,6 +70,11 @@ public class DatPhongServlet extends HttpServlet {
         }
     }
 
+    /**
+     * Điều phối các thao tác POST thay đổi trạng thái đơn đặt phòng và các endpoint kiểm tra AJAX.
+     * Khách hàng chỉ được phép tạo đơn ({@code dat}) và hủy đơn của chính mình ({@code huy});
+     * các thao tác vận hành còn lại yêu cầu quyền nhân viên.
+     */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
@@ -103,6 +115,9 @@ public class DatPhongServlet extends HttpServlet {
     }
 
     // ================================================================= TRA CỨU ĐẶT PHÒNG
+    /**
+     * Hiển thị danh sách đơn đặt phòng theo bộ lọc mã đơn, khách hàng, trạng thái và khoảng ngày.
+     */
     private void hienDanhSach(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setAttribute("laNhanVien", coQuyenNhanVien(req.getSession(false)));
         String ma = RequestUtil.chuoi(req, "maDatPhong");
@@ -122,6 +137,10 @@ public class DatPhongServlet extends HttpServlet {
         req.getRequestDispatcher(VIEW + "view.jsp").forward(req, resp);
     }
 
+    /**
+     * Hiển thị chi tiết một đơn đặt phòng: đồng bộ trạng thái phòng, giải phóng giữ chỗ quá hạn,
+     * tính toán tiền cọc còn thiếu, thời hạn thanh toán 30 phút, lịch sử dịch vụ, giao dịch và khả năng đổi/gia hạn/hủy.
+     */
     private void hienChiTiet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         try {
             phongRepository.dongBoTrangThaiPhong();
@@ -201,6 +220,10 @@ public class DatPhongServlet extends HttpServlet {
     }
 
     // ================================================================= TRA CỨU PHÒNG
+    /**
+     * Xử lý bước chọn phòng/chọn ngày trước khi mở form đặt phòng.
+     * Nếu có {@code idPhong} chỉ định thì kiểm tra phòng trống theo ngày đã chọn rồi chuyển sang {@code formDat}.
+     */
     private void hienTimPhong(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         if (!coQuyenNhanVien(req.getSession(false)) && RequestUtil.soLong(req, "idPhong") == null) {
             String query = req.getQueryString();
@@ -251,6 +274,10 @@ public class DatPhongServlet extends HttpServlet {
     }
 
     // ================================================================= ĐẶT PHÒNG
+    /**
+     * Hiển thị form đặt phòng sau khi xác thực người dùng, kiểm tra phòng trống và tạo giữ chỗ tạm thời theo session.
+     * Nếu khách chưa đăng nhập thì lưu lại đường dẫn đặt phòng vào session để tự động quay lại sau khi đăng nhập.
+     */
     private void hienFormDat(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         var session = req.getSession(false);
         if (session == null || (session.getAttribute("currentKhachHang") == null
@@ -312,6 +339,10 @@ public class DatPhongServlet extends HttpServlet {
         }
     }
 
+    /**
+     * Xác thực dữ liệu form (điều khoản, số phòng, thông tin giấy tờ từng khách lưu trú, thông tin người đặt)
+     * và tạo đơn đặt phòng mới; nếu lỗi nghiệp vụ thì giữ nguyên dữ liệu để hiển thị lại form.
+     */
     private void dat(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         try {
             if (!"true".equals(req.getParameter("xacNhanDieuKhoan")))
@@ -400,6 +431,9 @@ public class DatPhongServlet extends HttpServlet {
         return code != null && Set.of("ADMIN", "QUAN_LY", "LE_TAN").contains(code.trim().toUpperCase(java.util.Locale.ROOT));
     }
 
+    /**
+     * Kiểm tra quyền chỉ xem/tra cứu đơn đặt phòng (bao gồm nhân viên vận hành, buồng phòng và kế toán).
+     */
     private boolean coQuyenTraCuu(jakarta.servlet.http.HttpSession session) {
         if (coQuyenNhanVien(session)) return true;
         if (session == null) return false;
@@ -413,6 +447,9 @@ public class DatPhongServlet extends HttpServlet {
     }
 
     // ================================================================= HỦY PHÒNG
+    /**
+     * Hủy đơn đặt phòng và thông báo số tiền hoàn lại; khách hàng tự hủy luôn bị ép loại hủy là {@code KHACH_HUY}.
+     */
     private void huy(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         Long id = null;
         try {
@@ -430,6 +467,10 @@ public class DatPhongServlet extends HttpServlet {
                 ? "/dat-phong" : "/dat-phong?action=chiTiet&id=" + id));
     }
 
+    /**
+     * Thực hiện nhận phòng ({@code checkIn=true}) hoặc trả phòng ({@code checkIn=false}) cho từng phòng trong đơn.
+     * Khi tất cả phòng trong đơn đã hoàn tất trả phòng, hệ thống tự động gửi hóa đơn qua email cho khách.
+     */
     private void capNhatTrangThaiPhong(HttpServletRequest req, HttpServletResponse resp, boolean checkIn) throws IOException {
         Long id = null;
         try {
@@ -455,6 +496,9 @@ public class DatPhongServlet extends HttpServlet {
                 ? "/dat-phong" : "/dat-phong?action=chiTiet&id=" + id));
     }
 
+    /**
+     * Xác nhận đơn đặt phòng sau khi nhân viên kiểm tra thông tin và tiền cọc.
+     */
     private void xacNhanDon(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         Long id = null;
         try {
@@ -470,6 +514,9 @@ public class DatPhongServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + (id == null ? "/dat-phong" : "/dat-phong?action=chiTiet&id=" + id));
     }
 
+    /**
+     * Đổi phòng cho một chi tiết đặt phòng đang lưu trú và ghi nhận lịch sử kèm nhân viên thực hiện.
+     */
     private void doiPhong(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         Long bookingId = RequestUtil.soLong(req, "id");
         try {
@@ -486,6 +533,9 @@ public class DatPhongServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + (bookingId == null ? "/dat-phong" : "/dat-phong?action=chiTiet&id=" + bookingId));
     }
 
+    /**
+     * Gia hạn ngày trả phòng cho đơn đặt phòng và cộng thêm tiền phòng phát sinh vào hóa đơn.
+     */
     private void giaHan(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         Long bookingId = RequestUtil.soLong(req, "id");
         try {
@@ -498,6 +548,9 @@ public class DatPhongServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + (bookingId == null ? "/dat-phong" : "/dat-phong?action=chiTiet&id=" + bookingId));
     }
 
+    /**
+     * Endpoint AJAX kiểm tra phòng đích có còn trống để đổi phòng hay không, trả về JSON.
+     */
     private void kiemTraDoiPhong(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         try {
             service.kiemTraPhongDoi(RequestUtil.soLong(req, "idChiTiet"), RequestUtil.soLong(req, "idPhongMoi"));
@@ -506,6 +559,9 @@ public class DatPhongServlet extends HttpServlet {
         catch (RuntimeException e) { log("Không thể kiểm tra lịch đổi phòng", e); traJsonKiemTra(resp, false, loiGoc(e)); }
     }
 
+    /**
+     * Endpoint AJAX kiểm tra tất cả các phòng trong đơn có trống trong khoảng thời gian gia hạn hay không, trả về JSON.
+     */
     private void kiemTraGiaHan(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         try {
             service.kiemTraGiaHan(RequestUtil.soLong(req, "id"), RequestUtil.ngay(req, "ngayTraMoi"));
@@ -514,6 +570,9 @@ public class DatPhongServlet extends HttpServlet {
         catch (RuntimeException e) { log("Không thể kiểm tra lịch gia hạn", e); traJsonKiemTra(resp, false, loiGoc(e)); }
     }
 
+    /**
+     * Ghi phản hồi JSON {@code {"ok": ..., "message": ...}} cho các yêu cầu kiểm tra trước khi đổi phòng/gia hạn.
+     */
     private void traJsonKiemTra(HttpServletResponse resp, boolean ok, String message) throws IOException {
         resp.setStatus(ok ? HttpServletResponse.SC_OK : HttpServletResponse.SC_CONFLICT);
         resp.setContentType("application/json;charset=UTF-8");
@@ -521,12 +580,15 @@ public class DatPhongServlet extends HttpServlet {
         resp.getWriter().write("{\"ok\":" + ok + ",\"message\":\"" + escaped + "\"}");
     }
 
+    /**
+     * Trích xuất thông điệp lỗi gốc từ chuỗi ngoại lệ và rút gọn để hiển thị trong thông báo giao diện.
+     */
     private String loiGoc(Throwable error) {
         Throwable root = error;
         while (root.getCause() != null && root.getCause() != root) root = root.getCause();
         String message = root.getMessage();
         if (message == null || message.isBlank()) return "lỗi cơ sở dữ liệu không xác định.";
-        // Keep the inline diagnostic short enough for the alert while retaining SQL Server's reason.
+        // Rút gọn thông điệp lỗi để hiển thị gọn trên thông báo nhưng vẫn giữ nguyên lý do từ SQL Server.
         message = message.replaceAll("\\s+", " ").trim();
         return message.length() > 240 ? message.substring(0, 240) + "…" : message;
     }

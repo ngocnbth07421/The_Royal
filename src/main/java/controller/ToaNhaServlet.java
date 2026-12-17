@@ -9,6 +9,10 @@ import repository.ToaNhaRepository;
 
 import java.io.IOException;
 
+/**
+ * Servlet xử lý các đường dẫn liên quan đến tòa nhà; hiện nạp danh sách tòa nhà
+ * và chuyển tiếp sang màn hình quản lý phòng.
+ */
 @WebServlet(name = "controller.ToaNhaServlet", value = {
         "/toa-nha/view",
         "/toa-nha/detail",
@@ -20,6 +24,7 @@ import java.io.IOException;
 public class ToaNhaServlet extends HttpServlet {
     private final ToaNhaRepository toaNhaRepository = new ToaNhaRepository();
 
+    /** Nạp toàn bộ danh sách tòa nhà và chuyển tiếp tới trang hiển thị quản lý phòng. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");

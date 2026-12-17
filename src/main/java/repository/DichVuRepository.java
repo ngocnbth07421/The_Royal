@@ -10,18 +10,28 @@ import java.util.List;
 import java.math.BigDecimal;
 import java.util.UUID;
 
+/**
+ * Repository quản lý danh mục dịch vụ khách sạn ({@link DichVu}).
+ * Hỗ trợ tìm kiếm, thêm/sửa có bảo toàn lịch sử giá cũ và bật/tắt trạng thái hoạt động.
+ */
 public class DichVuRepository {
 
+    /** Lấy toàn bộ dịch vụ hiện hành (đã loại bỏ các bản sao lưu lịch sử mã {@code OLD-*}). */
     public List<DichVu> getAll() {
         return search(null, null);
     }
 
+    /** Lấy tất cả dịch vụ kể cả bản sao lưu {@code OLD-*} để hiển thị chính xác lịch sử sử dụng dịch vụ. */
     public List<DichVu> getAllForUsageHistory() {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             return session.createQuery("FROM DichVu d ORDER BY d.id_dich_vu DESC", DichVu.class).getResultList();
         }
     }
 
+    /**
+     * Tìm kiếm dịch vụ hiện hành theo từ khóa (mã, tên, danh mục) và trạng thái.
+     * Luôn ẩn các bản ghi lưu trữ có tiền tố {@code OLD-}.
+     */
     public List<DichVu> search(String tuKhoa, String trangThai) {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             StringBuilder hql = new StringBuilder("FROM DichVu d WHERE d.ma_dich_vu NOT LIKE 'OLD-%'");
@@ -49,12 +59,14 @@ public class DichVuRepository {
         }
     }
 
+    /** Tìm một dịch vụ theo ID. */
     public DichVu getOne(Long id) {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             return session.find(DichVu.class, id);
         }
     }
 
+    /** Thêm mới dịch vụ sau khi kiểm tra đơn giá hợp lệ. */
     public void add(DichVu dv) {
         validatePrice(dv);
         Transaction transaction = null;
@@ -68,6 +80,11 @@ public class DichVuRepository {
         }
     }
 
+    /**
+     * Cập nhật thông tin dịch vụ.
+     * Nếu dịch vụ đã có lượt sử dụng, tự động tạo bản sao lưu ({@code OLD-*}) ở trạng thái NGUNG
+     * và trỏ lịch sử sử dụng cũ sang bản sao này để không làm sai lệch hóa đơn/đơn giá cũ.
+     */
     public void update(DichVu dv) {
         validatePrice(dv);
         Transaction transaction = null;
@@ -110,6 +127,7 @@ public class DichVuRepository {
         }
     }
 
+    /** Sinh mã dịch vụ lưu trữ duy nhất có tiền tố {@code OLD-}. */
     private String createArchiveCode(Session session) {
         String code;
         do {
@@ -119,6 +137,7 @@ public class DichVuRepository {
         return code;
     }
 
+    /** Kiểm tra đơn giá dịch vụ phải không âm và là bội số của 1.000 đ. */
     private void validatePrice(DichVu dv) {
         BigDecimal price = dv == null ? null : dv.getDon_gia();
         if (price == null || price.signum() < 0) {
@@ -129,6 +148,7 @@ public class DichVuRepository {
         }
     }
 
+    /** Chuyển đổi qua lại giữa trạng thái {@code HOAT_DONG} và {@code NGUNG} của dịch vụ. */
     public void toggleStatus(Long id) {
         Transaction transaction = null;
         try (Session session = HibernateConfig.getFACTORY().openSession()) {

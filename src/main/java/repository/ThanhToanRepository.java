@@ -12,19 +12,30 @@ import java.math.BigInteger;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * Repository quản lý giao dịch thanh toán ({@link ThanhToan}):
+ * tra cứu/lọc giao dịch, thu tiền cọc tiền mặt tại quầy, khởi tạo và xác nhận callback VNPay,
+ * hết hạn giao dịch chờ quá 15 phút và luôn đồng bộ số liệu tài chính về {@link DatPhong}.
+ */
 public class ThanhToanRepository {
     private Session getSession() {
         return HibernateConfig.getFACTORY().openSession();
     }
 
+    /** Lấy toàn bộ danh sách giao dịch thanh toán, mới nhất trước. */
     public List<ThanhToan> findAll() {
         return search(null, null, null);
     }
 
+    /** Tìm kiếm giao dịch thanh toán theo từ khóa, phương thức và trạng thái. */
     public List<ThanhToan> search(String tuKhoa, String phuongThuc, String trangThai) {
         return search(tuKhoa, phuongThuc, trangThai, null, null);
     }
 
+    /**
+     * Tìm kiếm giao dịch thanh toán theo nhiều tiêu chí: từ khóa (mã đơn, khách hàng, thẻ thành viên/QR),
+     * phương thức thanh toán, trạng thái, mã thẻ/QR và mã đơn đặt phòng.
+     */
     public List<ThanhToan> search(String tuKhoa, String phuongThuc, String trangThai,
                                   String idTheOrQr, Long idDatPhong) {
         try (Session session = getSession()) {
@@ -73,11 +84,13 @@ public class ThanhToanRepository {
         }
     }
 
+    /** Chuyển chuỗi sang số nguyên {@link Long} an toàn để hỗ trợ tìm kiếm theo ID, trả về null nếu không phải số. */
     private Long parseLong(String value) {
         if (value == null || value.isBlank()) return null;
         try { return Long.valueOf(value.trim()); } catch (NumberFormatException ignored) { return null; }
     }
 
+    /** Tìm chi tiết một giao dịch thanh toán theo mã, nạp sẵn đơn đặt phòng và khách hàng. */
     public ThanhToan findById(Long id) {
         try (Session session = getSession()) {
             List<ThanhToan> rs = session.createQuery(
@@ -89,6 +102,7 @@ public class ThanhToanRepository {
         }
     }
 
+    /** Lấy danh sách giao dịch thanh toán của một đơn đặt phòng (trả về rỗng nếu id null). */
     public List<ThanhToan> layTheoDatPhong(Long idDatPhong) {
         if (idDatPhong == null) return List.of();
         try (Session session = getSession()) {
@@ -101,6 +115,7 @@ public class ThanhToanRepository {
         }
     }
 
+    /** Lấy danh sách giao dịch thanh toán theo mã đơn đặt phòng, mới nhất trước. */
     public List<ThanhToan> findByBookingId(Long bookingId) {
         try (Session session = getSession()) {
             return session.createQuery("""
@@ -111,11 +126,15 @@ public class ThanhToanRepository {
         }
     }
 
+    /** Đồng bộ tổng tiền, tiền cọc và số dư còn phải thu trên đơn đặt phòng. */
     private void dongBoTienThanhToanDatPhong(Session session, Long idDatPhong) {
         TaiChinhDatPhong.dongBo(session, idDatPhong);
     }
 
-    /** Ghi nhận nhân viên đã thu toàn bộ phần tiền cọc còn thiếu bằng tiền mặt tại quầy. */
+    /**
+     * Ghi nhận nhân viên đã thu toàn bộ phần tiền cọc còn thiếu bằng tiền mặt tại quầy;
+     * khóa bi quan đơn đặt phòng và chặn thu tiền mặt nếu đang có giao dịch VNPay chờ kết quả trong 15 phút gần nhất.
+     */
     public BigDecimal thuTienCocTienMat(Long idDatPhong) {
         if (idDatPhong == null) throw new NghiepVuException("Thiếu mã đơn đặt phòng.");
         new DatPhongRepository().giaiPhongDatChoHetHan();
@@ -167,6 +186,7 @@ public class ThanhToanRepository {
         }
     }
 
+    /** Kiểm tra đơn chưa xác nhận còn trong thời hạn thanh toán 30 phút kể từ lúc đặt phòng hay không. */
     private void kiemTraHanThanhToan(Session session, DatPhong booking) {
         if (booking == null || !DatPhong.CHUA_XAC_NHAN.equals(booking.getTrangThai())) return;
         LocalDateTime createdAt = session.createQuery(
@@ -176,7 +196,10 @@ public class ThanhToanRepository {
             throw new NghiepVuException("Đơn đã quá hạn thanh toán 30 phút và không thể nhận thêm thanh toán.");
     }
 
-    /** Creates a pending deposit transaction before sending the customer to the gateway. */
+    /**
+     * Tạo một giao dịch VNPay ở trạng thái "Chờ xử lý" cho phần tiền cọc còn thiếu trước khi chuyển khách sang cổng thanh toán;
+     * khóa bi quan đơn đặt phòng, chặn tạo trùng nếu đã có phiên VNPay trong 15 phút và tự đánh dấu thất bại các phiên quá 15 phút.
+     */
     public Long taoGiaoDichChoVnPay(Long idDatPhong) {
         if (idDatPhong == null) throw new NghiepVuException("Thiếu mã đơn đặt phòng.");
         new repository.DatPhongRepository().giaiPhongDatChoHetHan();
@@ -215,6 +238,7 @@ public class ThanhToanRepository {
                     .setParameter("id", idDatPhong).setParameter("cutoff", now.minusMinutes(15)).getSingleResult();
             if (dangCho > 0) throw new NghiepVuException("Đơn đang có giao dịch VNPay chờ xử lý. Vui lòng hoàn tất hoặc đợi giao dịch hết hạn rồi thử lại.");
 
+            // Đánh dấu thất bại các giao dịch VNPay chờ xử lý đã quá hạn 15 phút trước khi tạo giao dịch mới
             session.createQuery("""
                             UPDATE ThanhToan tt SET tt.trangThai = :failedStatus
                             WHERE tt.datPhong.id = :id AND tt.phuongThucThanhToan IN ('VNPay', 'VNPAY')
@@ -245,7 +269,11 @@ public class ThanhToanRepository {
         }
     }
 
-    /** Validates a callback amount against the stored transaction and applies it once. */
+    /**
+     * Xử lý kết quả callback/IPN từ VNPay theo cơ chế idempotent với khóa bi quan:
+     * đối chiếu số tiền (đơn vị VNPay = VND * 100), kiểm tra khung 15 phút của phiên VNPay và hạn 30 phút của đơn,
+     * chỉ cập nhật một lần và đồng bộ lại tài chính đơn đặt phòng khi thành công.
+     */
     public boolean capNhatKetQuaVnPay(Long idThanhToan, String amountVnp, boolean thanhCong,
                                       LocalDateTime thoiGianThanhToan) {
         if (idThanhToan == null || amountVnp == null) return false;
@@ -279,7 +307,7 @@ public class ThanhToanRepository {
 
             LocalDateTime initiatedAt = tt.getThoiGianThanhToan();
             LocalDateTime completedAt = thoiGianThanhToan == null ? LocalDateTime.now() : thoiGianThanhToan;
-            // Legacy top-up callbacks are no longer accepted; card balances have been removed.
+            // Bỏ qua callback nạp thẻ cũ do hệ thống đã bỏ cơ chế số dư thẻ thành viên
             if (tt.getDatPhong() == null) {
                 tx.rollback();
                 return false;
@@ -288,6 +316,7 @@ public class ThanhToanRepository {
             LocalDateTime bookingCreated = session.createQuery(
                             "select min(l.thoiGianDatPhong) from LichSuDatPhong l where l.datPhong.id = :id", LocalDateTime.class)
                     .setParameter("id", tt.getDatPhong().getId()).uniqueResult();
+            // Từ chối ghi nhận thành công nếu quá hạn 15 phút VNPay, quá hạn 30 phút của đơn, hoặc đơn không còn ở trạng thái cho phép thanh toán
             if (thanhCong && ((initiatedAt != null && !completedAt.isBefore(initiatedAt.plusMinutes(15)))
                     || (bookingCreated != null && !completedAt.isBefore(bookingCreated.plusMinutes(30)))
                     || (booking != null && !DatPhong.CHUA_XAC_NHAN.equals(booking.getTrangThai())
@@ -313,7 +342,7 @@ public class ThanhToanRepository {
         }
     }
 
-    /** Mark VNPay attempts failed after their 15-minute gateway window; the booking remains payable until its 30-minute deadline. */
+    /** Đánh dấu thất bại các giao dịch VNPay chờ xử lý quá 15 phút; đơn đặt phòng vẫn có thể thanh toán lại trong hạn 30 phút. */
     public int hetHanGiaoDichVnPay() {
         try (Session session = getSession()) {
             Transaction tx = session.beginTransaction();
@@ -331,6 +360,7 @@ public class ThanhToanRepository {
         }
     }
 
+    /** Cập nhật thủ công trạng thái một giao dịch thanh toán và đồng bộ lại số liệu tài chính đơn đặt phòng. */
     public void capNhatTrangThai(Long id, String trangThaiMoi) {
         if (trangThaiMoi == null || trangThaiMoi.isBlank()) {
             throw new NghiepVuException("Vui lòng chọn trạng thái mới.");
@@ -361,6 +391,7 @@ public class ThanhToanRepository {
         }
     }
 
+    /** Xóa một giao dịch thanh toán và đồng bộ lại tài chính của đơn đặt phòng tương ứng. */
     public void delete(Long id) {
         Transaction transaction = null;
         try (Session session = getSession()) {
@@ -379,8 +410,14 @@ public class ThanhToanRepository {
         }
     }
 
+    /** Tên gọi tương đương {@link #findAll()} dùng cho tầng controller tiếng Việt. */
     public List<ThanhToan> layDanhSach() { return findAll(); }
+    /** Tên gọi tương đương {@link #search(String, String, String)}. */
     public List<ThanhToan> layDanhSach(String tuKhoa, String phuongThuc, String trangThai) { return search(tuKhoa, phuongThuc, trangThai); }
+    /**
+     * Tạo mới giao dịch thanh toán (Tiền mặt hoặc VNPay) cho đơn đặt phòng với khóa bi quan;
+     * làm tròn lên bội số 1.000 đ đối với tiền mặt, kiểm tra không vượt số dư còn phải thu và đồng bộ tài chính đơn.
+     */
     public BigDecimal taoGiaoDichThanhToan(Long idDatPhong, String phuongThuc, BigDecimal soTien, String trangThai) {
         if (idDatPhong == null) {
             throw new NghiepVuException("Vui lòng chọn đơn đặt phòng cần thanh toán.");
@@ -436,6 +473,7 @@ public class ThanhToanRepository {
         }
     }
 
+    /** Tên gọi tương đương {@link #capNhatTrangThai(Long, String)}. */
     public void doiTrangThai(Long idThanhToan, String trangThaiMoi) {
         capNhatTrangThai(idThanhToan, trangThaiMoi);
     }

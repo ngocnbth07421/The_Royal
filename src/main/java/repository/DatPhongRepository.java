@@ -17,6 +17,11 @@ import java.time.Period;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 
+/**
+ * Repository trung tâm cho toàn bộ nghiệp vụ đặt phòng khách sạn:
+ * tra cứu phòng trống, giữ chỗ tạm 15 phút, tạo đơn đặt phòng, xác nhận, check-in/check-out,
+ * đổi phòng, gia hạn, hủy đơn/hoàn tiền và tự động giải phóng đơn quá hạn/không đến.
+ */
 public class DatPhongRepository {
 
     /** Trạng thái dat_phong_chi_tiet đang "chiếm" phòng (khớp với trigger trg_dat_phong_chi_tiet_overlap). */
@@ -43,6 +48,11 @@ public class DatPhongRepository {
         return timPhongTrong(s, nhan, tra, idHangPhong, idLoaiGiuong, soNguoiToiThieu, null);
     }
 
+    /**
+     * Tìm các phòng còn trống trong khoảng [nhan, tra), đáp ứng sức chứa tối thiểu,
+     * không trùng đơn đang chiếm phòng, không vướng 2 giờ dọn phòng sau check-out gần nhất
+     * và không bị phiên trình duyệt khác giữ chỗ tạm trong bảng {@code giu_cho_phong}.
+     */
     public List<Phong> timPhongTrong(Session s, LocalDate nhan, LocalDate tra,
                                      Long idHangPhong, Long idLoaiGiuong, int soNguoiToiThieu,
                                      String sessionToken) {
@@ -71,9 +81,8 @@ public class DatPhongRepository {
         hql.append(" order by lp.giaMoiDem, p.maPhong");
 
         var q = s.createQuery(hql.toString(), Phong.class)
-                // The room's current operational state is only a snapshot. A room marked
-                // held/occupied/dirty can still be booked for a different, non-overlapping
-                // date range. Maintenance remains unavailable regardless of dates.
+                // Trạng thái vận hành hiện tại của phòng chỉ là ảnh chụp tức thời; phòng đang giữ/đang ở/cần dọn
+                // vẫn có thể đặt cho khoảng ngày khác không giao nhau. Riêng phòng bảo trì luôn không đặt được.
                 .setParameter("trangThaiDatDuoc", List.of(Phong.SAN_SANG, Phong.GIU_CHO,
                         Phong.DANG_O, Phong.CAN_DON, "Chờ dọn phòng"))
                 .setParameter("soNguoi", soNguoiToiThieu)
@@ -99,6 +108,7 @@ public class DatPhongRepository {
         return rooms;
     }
 
+    /** Lấy danh sách phòng theo tập ID kèm loại phòng, hạng phòng và loại giường. */
     public List<Phong> timPhongTheoDanhSachId(Session s, List<Long> ids) {
         if (ids.isEmpty()) return List.of();
         return s.createQuery("""
@@ -117,6 +127,7 @@ public class DatPhongRepository {
         return s.find(Phong.class, idPhong, LockModeType.PESSIMISTIC_WRITE);
     }
 
+    /** Kiểm tra phòng có bị trùng lịch với đơn đặt phòng nào đang chiếm phòng trong khoảng [nhan, tra) không. */
     public boolean phongBiTrung(Session s, Long idPhong, LocalDate nhan, LocalDate tra) {
         Long dem = s.createQuery("""
                         select count(distinct d.id) from LichSuDoiPhong ls join ls.datPhongChiTiet d
@@ -132,7 +143,7 @@ public class DatPhongRepository {
         return dem > 0;
     }
 
-    /** Leaves a 2-hour housekeeping window after the most recent actual check-out. */
+    /** Đảm bảo khoảng đệm 2 giờ dọn phòng sau lần check-out thực tế gần nhất trước giờ nhận phòng mới. */
     private boolean phongDangTrongThoiGianDon(Session s, Long idPhong, LocalDateTime checkIn) {
         if (idPhong == null || checkIn == null) return false;
         Long recentCheckout = s.createQuery("""
@@ -158,6 +169,7 @@ public class DatPhongRepository {
 
     // ------------------------------------------------------------------ KHÁCH HÀNG (chỉ để chọn khi đặt)
 
+    /** Tìm tối đa 50 khách hàng đang hoạt động theo tên hoặc số điện thoại để chọn khi tạo đơn. */
     public List<KhachHang> timKhachHang(Session s, String tuKhoa) {
         boolean coLoc = tuKhoa != null && !tuKhoa.isBlank();
         String hql = "select k from KhachHang k left join fetch k.nguoiDung nd where (nd is null or nd.trangThai in :activeStatuses)"
@@ -205,6 +217,7 @@ public class DatPhongRepository {
         return tienTo + String.format("%03d", tiepTheo);
     }
 
+    /** Lưu đơn đặt phòng và ghi nhận bản ghi khởi tạo đầu tiên vào {@link LichSuDatPhong}. */
     public void luuDatPhong(Session s, DatPhong dp) {
         s.persist(dp);
         s.flush();
@@ -262,6 +275,7 @@ public class DatPhongRepository {
         return results;
     }
 
+    /** Loại bỏ trùng lặp phần tử {@code chiTiet} phát sinh do nhiều LEFT JOIN FETCH (chiTiet -> lichSuPhong -> phong). */
     private void deduplicateDetails(Session s, DatPhong dp) {
         if (dp == null || dp.getChiTiet() == null || dp.getChiTiet().size() <= 1) return;
         Map<Long, DatPhongChiTiet> unique = new LinkedHashMap<>();
@@ -272,6 +286,7 @@ public class DatPhongRepository {
         dp.setChiTiet(new ArrayList<>(unique.values()));
     }
 
+    /** Quy đổi mã trạng thái từ bộ lọc UI/mã cũ sang chuỗi trạng thái chuẩn lưu trong DB. */
     private String chuanHoaTrangThai(String tt) {
         if (tt == null) return null;
         return switch (tt) {
@@ -310,6 +325,7 @@ public class DatPhongRepository {
 
     // ------------------------------------------------------------------ HỦY PHÒNG
 
+    /** Khóa bi quan ({@code PESSIMISTIC_WRITE}) bản ghi {@link DatPhong} trước khi cập nhật trạng thái/tài chính. */
     public DatPhong timVaKhoaDatPhong(Session s, Long id) {
         return s.find(DatPhong.class, id, LockModeType.PESSIMISTIC_WRITE);
     }
@@ -348,6 +364,10 @@ public class DatPhongRepository {
         return traCuuPhongTrong(nhan, tra, idHangPhong, idLoaiGiuong, soNguoi, null);
     }
 
+    /**
+     * Tra cứu phòng trống (mở session riêng): kiểm tra khoảng ngày, giải phóng giữ chỗ/đơn quá hạn
+     * và cập nhật đơn không đến trước khi truy vấn.
+     */
     public List<Phong> traCuuPhongTrong(LocalDate nhan, LocalDate tra, Long idHangPhong,
                                         Long idLoaiGiuong, int soNguoi, String sessionToken) {
         kiemTraKhoangNgay(nhan, tra);
@@ -387,6 +407,7 @@ public class DatPhongRepository {
         return phongDatDuoc(idPhong, nhan, tra, null);
     }
 
+    /** Kiểm tra nhanh một phòng có đặt được trong khoảng [nhan, tra) (không bảo trì, không trùng lịch, không bị phiên khác giữ). */
     public boolean phongDatDuoc(Long idPhong, LocalDate nhan, LocalDate tra, String maPhienGiuCho) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             Phong phong = s.find(Phong.class, idPhong);
@@ -404,7 +425,7 @@ public class DatPhongRepository {
         }
     }
 
-    /** Creates a durable 15-minute room hold while the booking form is being completed. */
+    /** Tạo bản ghi giữ chỗ tạm 15 phút trong {@code giu_cho_phong} (khóa phòng theo thứ tự ID tăng dần để tránh deadlock). */
     public LocalDateTime taoGiuChoPhong(String sessionToken, List<Long> roomIds, LocalDate checkIn, LocalDate checkOut) {
         if (sessionToken == null || sessionToken.isBlank()) throw new NghiepVuException("Phiên giữ phòng không hợp lệ.");
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
@@ -446,7 +467,7 @@ public class DatPhongRepository {
         }
     }
 
-    /** Releases the temporary holds owned by one browser session. */
+    /** Hủy giữ chỗ tạm thuộc một phiên trình duyệt (toàn bộ hoặc theo một phòng cụ thể). */
     public void huyGiuChoPhong(String sessionToken, Long roomId) {
         if (sessionToken == null || sessionToken.isBlank()) return;
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
@@ -463,7 +484,7 @@ public class DatPhongRepository {
         }
     }
 
-    /** Delete expired 15-minute holds before rendering the room map. */
+    /** Xóa các bản ghi giữ chỗ tạm 15 phút đã quá hạn trước khi hiển thị sơ đồ phòng. */
     public int giaiPhongGiuChoHetHan() {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             if (!bangGiuChoPhongTonTai(s)) return 0;
@@ -480,7 +501,7 @@ public class DatPhongRepository {
         }
     }
 
-    /** Active temporary holds belonging to the current browser session. */
+    /** Lấy tập ID phòng đang được giữ chỗ tạm còn hiệu lực của phiên trình duyệt hiện tại. */
     public Set<Long> layPhongGiuChoTheoPhien(String sessionToken) {
         if (sessionToken == null || sessionToken.isBlank()) return Set.of();
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
@@ -493,6 +514,11 @@ public class DatPhongRepository {
         }
     }
 
+    /**
+     * Tạo đơn đặt phòng mới trong một giao dịch nguyên tử:
+     * kiểm tra đầu vào, giải phóng đơn hết hạn, xác nhận giữ chỗ 15 phút (nếu có),
+     * khóa phòng, tính tiền phòng/phụ thu/giảm giá hạng thẻ, lưu chi tiết, lịch sử phòng và danh sách khách lưu trú.
+     */
     public DatPhong datPhong(YeuCauDatPhong yc) {
         kiemTraYeuCau(yc);
         Transaction tx = null;
@@ -529,7 +555,7 @@ public class DatPhongRepository {
         }
     }
 
-    /** Keep rollback failures from hiding the database error that caused the booking to fail. */
+    /** Rollback an toàn để lỗi rollback không che mất lỗi DB/nghiệp vụ gốc làm thất bại thao tác đặt phòng. */
     private void rollbackDatPhongSafely(Transaction tx, RuntimeException original) {
         if (tx == null || !tx.isActive()) return;
         try {
@@ -539,8 +565,9 @@ public class DatPhongRepository {
         }
     }
 
+    /** Thực thi lõi nghiệp vụ tạo đơn đặt phòng bên trong transaction đang mở. */
     private DatPhong thucHienDatPhong(Session s, YeuCauDatPhong yc) {
-        // Recheck after opening the transaction to close the race at the scheduled 14:00 boundary.
+        // Kiểm tra lại mốc 14:00 sau khi mở transaction để tránh race condition sát giờ nhận phòng.
         kiemTraKhoangNgay(yc.ngayNhan(), yc.ngayTra());
         KhachHang kh = yc.idKhachHang() == null ? taoKhachHangMoi(s, yc) : s.find(KhachHang.class, yc.idKhachHang());
         if (kh == null || ("BI_KHOA".equals(kh.getTrangThai()) || "Bị khóa".equals(kh.getTrangThai())))
@@ -688,6 +715,11 @@ public class DatPhongRepository {
         return dp;
     }
 
+    /**
+     * Hủy đơn đặt phòng đang ở trạng thái 'Chưa xác nhận' hoặc 'Đã xác nhận'.
+     * Tính và ghi nhận hoàn tiền theo chính sách hủy (khách sạn hủy hoàn 100%; khách hủy hoàn 100%/50%/0% theo mốc 48h/24h),
+     * đồng thời cập nhật trạng thái chi tiết phòng và lưu lý do vào {@link LichSuDatPhong}.
+     */
     public LichSuDatPhong huyDatPhong(Long idDatPhong, String loaiHuy, String ghiChu) {
         String loaiHuyChuanHoa = loaiHuy == null ? "" : loaiHuy.trim().toUpperCase(Locale.ROOT);
         if (!"KHACH_HUY".equals(loaiHuyChuanHoa) && !"KHACH_SAN_HUY".equals(loaiHuyChuanHoa))
@@ -710,8 +742,8 @@ public class DatPhongRepository {
             dp.setTrangThai(DatPhong.DA_HUY);
             danhDauHuyChiTiet(s, dp.getId());
 
-            // Booking history is unique per booking; locate it by FK directly instead of
-            // filtering through the entity's derived/cascaded status during cancellation.
+            // Mỗi đơn chỉ có 1 bản ghi lịch sử đặt phòng; truy vấn trực tiếp theo khóa ngoại idDatPhong
+            // thay vì lọc theo trạng thái dẫn xuất của entity trong lúc đang hủy đơn.
             LichSuDatPhong ls = s.createQuery(
                             "from LichSuDatPhong l where l.idDatPhong=:id", LichSuDatPhong.class)
                     .setParameter("id", dp.getId()).setMaxResults(1).uniqueResult();
@@ -737,6 +769,7 @@ public class DatPhongRepository {
         }
     }
 
+    /** Tính số tiền hoàn lại dựa trên tổng đã thu và chính sách hủy (khách sạn hủy: 100%; khách hủy: >=48h hoàn 100%, >=24h hoàn 50%, <24h hoàn 0%). */
     BigDecimal tinhTienHoan(Session s, DatPhong dp, String loaiHuy) {
         BigDecimal daThu = s.createQuery("""
                         select coalesce(sum(t.tienThanhToan), 0) from ThanhToan t
@@ -755,6 +788,7 @@ public class DatPhongRepository {
         return BigDecimal.ZERO;
     }
 
+    /** Ghi nhận giao dịch hoàn tiền mặt (trạng thái 'Đã hoàn') vào bảng {@link ThanhToan}. */
     private void ghiNhanHoanTien(Session session, DatPhong booking, BigDecimal amount) {
         if (amount == null || amount.signum() <= 0) return;
         ThanhToan refund = new ThanhToan();
@@ -766,6 +800,7 @@ public class DatPhongRepository {
         session.persist(refund);
     }
 
+    /** Tra cứu danh sách đơn đặt phòng sau khi đồng bộ đơn quá hạn, đơn không đến và hiệu chỉnh số liệu đơn đã trả phòng. */
     public List<DatPhong> traCuuDatPhong(String maDatPhong, String tuKhoaKhach, String trangThai,
                                          LocalDate tuNgay, LocalDate denNgay) {
         if (tuNgay != null && denNgay != null && denNgay.isBefore(tuNgay))
@@ -778,7 +813,7 @@ public class DatPhongRepository {
         }
     }
 
-    /** One-time, idempotent repair for completed stays recorded before actual-night billing was enabled. */
+    /** Hiệu chỉnh idempotent tiền phòng theo số đêm lưu trú thực tế cho các đơn đã trả phòng trước khi bật tính tiền theo đêm thực tế. */
     private void suaSoLieuDonDaTraPhongTheoThoiGianThucTe() {
         Transaction tx = null;
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
@@ -911,7 +946,7 @@ public class DatPhongRepository {
         }
     }
 
-    /** Guest identity declarations are stored separately from booking-room counts. */
+    /** Lấy danh sách hồ sơ khách lưu trú đã kê khai cho từng phòng thuộc đơn đặt phòng. */
     public List<KhachLuuTruChiTiet> layKhachLuuTruTheoDatPhong(Long idDatPhong) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             return s.createQuery("""
@@ -963,6 +998,7 @@ public class DatPhongRepository {
         return holds.longValue() > 0;
     }
 
+    /** Lấy danh sách các phòng khả dụng có thể đổi sang cho một chi tiết đặt phòng đang lưu trú. */
     public List<Phong> layPhongCoTheDoi(Long idChiTiet) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             DatPhongChiTiet ct = s.find(DatPhongChiTiet.class, idChiTiet);
@@ -1011,6 +1047,11 @@ public class DatPhongRepository {
         }
     }
 
+    /**
+     * Thực hiện đổi phòng cho khách đang lưu trú trong giao dịch có khóa ghi (chi tiết, đơn, phòng mới):
+     * kiểm tra sức chứa, trùng lịch/2h dọn phòng, đóng bản ghi {@link LichSuDoiPhong} cũ, mở bản ghi mới,
+     * cộng chênh lệch giá vào tiền phòng và đồng bộ lại tài chính đơn.
+     */
     public void doiPhong(Long idChiTiet, Long idPhongMoi, Long idNhanVien, String lyDo) {
         if (lyDo == null || lyDo.isBlank() || lyDo.length() > 255)
             throw new NghiepVuException("Vui lòng nhập lý do đổi phòng (tối đa 255 ký tự).");
@@ -1065,6 +1106,11 @@ public class DatPhongRepository {
         catch (RuntimeException e) { if (tx != null && tx.isActive()) tx.rollback(); throw new RuntimeException("Không thể đổi phòng.", e); }
     }
 
+    /**
+     * Gia hạn ngày trả phòng cho đơn đang có khách lưu trú (tổng thời gian lưu trú không quá 30 đêm).
+     * Kiểm tra toàn bộ phòng trong đơn đã check-in và không trùng đơn/giữ chỗ khác trong khoảng gia hạn,
+     * sau đó cộng tiền đêm phát sinh và đồng bộ lại tài chính.
+     */
     public void giaHanDatPhong(Long idDatPhong, LocalDate ngayTraMoi) {
         if (ngayTraMoi == null) throw new NghiepVuException("Vui lòng chọn ngày trả phòng mới.");
         Transaction tx = null;
@@ -1114,6 +1160,7 @@ public class DatPhongRepository {
         catch (RuntimeException e) { if (tx != null && tx.isActive()) tx.rollback(); throw new RuntimeException("Không thể gia hạn đặt phòng.", e); }
     }
 
+    /** Kiểm tra trước (read-only) điều kiện gia hạn đơn đặt phòng để phản hồi nhanh cho UI. */
     public void kiemTraGiaHan(Long idDatPhong, LocalDate ngayTraMoi) {
         if (ngayTraMoi == null) throw new NghiepVuException("Vui lòng chọn ngày trả phòng mới.");
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
@@ -1255,7 +1302,7 @@ public class DatPhongRepository {
                 for (LichSuDoiPhong ls : ct.getLichSuPhong()) {
                     if (ls.getKetThucLuc() == null) ls.setKetThucLuc(now);
                 }
-                // A checked-out booking detail is the source of truth even if the room status drifted earlier.
+                // Chi tiết đặt phòng đã check-out luôn đặt lại trạng thái phòng thành Cần dọn, kể cả khi trạng thái phòng bị lệch trước đó.
                 if (ct.getPhong() != null) ct.getPhong().setTrangThai(Phong.CAN_DON);
                 Long existingCleaningTask = s.createQuery("""
                                 select count(nv.idNhiemVu) from NhiemVuDonPhong nv
@@ -1303,7 +1350,10 @@ public class DatPhongRepository {
         }
     }
 
-    /** Staff explicitly confirms a booking only after the deposit and guest records are complete. */
+    /**
+     * Nhân viên xác nhận đơn đặt phòng sau khi đã thanh toán đủ cọc (>= 30% tiền phòng)
+     * và hồ sơ kê khai thông tin/giấy tờ của toàn bộ khách lưu trú đều đầy đủ, hợp lệ.
+     */
     public void xacNhanDonSauKiemTra(Long idDatPhong) {
         if (idDatPhong == null) throw new NghiepVuException("Thiếu mã đơn đặt phòng.");
         Transaction tx = null;
@@ -1366,15 +1416,20 @@ public class DatPhongRepository {
         }
     }
 
+    /** Rollback nhẹ nếu giao dịch chưa commit, tránh che mất lỗi gốc khi kết nối JDBC đã đóng. */
     private void rollbackQuietly(Transaction tx, boolean alreadyCommitted) {
         if (alreadyCommitted || tx == null) return;
         try {
             if (tx.isActive()) tx.rollback();
         } catch (RuntimeException ignored) {
-            // Preserve the original booking/SQL error if the JDBC connection has already closed.
+            // Giữ nguyên lỗi đặt phòng/SQL ban đầu nếu kết nối JDBC đã đóng.
         }
     }
 
+    /**
+     * Tính phụ thu nhận phòng sớm hoặc trả phòng muộn theo bậc thời gian chênh lệch:
+     * <= 60 phút miễn phí; <= 2h tính 10%; <= 6h tính 30%; <= 9h tính 50%; > 9h tính tròn theo số đêm.
+     */
     private BigDecimal tinhPhuThuThoiGian(DatPhong dp, DatPhongChiTiet ct, LocalDateTime actual, boolean checkIn) {
         LocalDateTime standard = checkIn ? dp.getThoiGianNhanPhong() : dp.getThoiGianTraPhong();
         if (standard == null || actual == null) return BigDecimal.ZERO;
@@ -1393,7 +1448,7 @@ public class DatPhongRepository {
         return nightly.multiply(BigDecimal.valueOf(nights));
     }
 
-    /** Reduces only the room nights no longer used, based on this room's actual check-in and checkout dates. */
+    /** Giảm trừ tiền phòng, giảm giá theo tỷ lệ và phụ thu trẻ em cho các đêm chưa sử dụng khi khách trả phòng sớm. */
     private boolean capTienPhongTheoThoiGianLuuTruThucTe(DatPhong booking, DatPhongChiTiet detail, LocalDateTime actualCheckout) {
         if (detail.getThoiGianCheckIn() == null || actualCheckout == null) return false;
         int bookedNights = detail.getThoiGianLuuTru() == null
@@ -1426,7 +1481,7 @@ public class DatPhongRepository {
         return true;
     }
 
-    /** Records overpayment refunds against the booking; member cards no longer store wallet balances. */
+    /** Ghi nhận hoàn tiền phần thu dư (nếu tổng đã thu vượt tổng chi phí thực tế của đơn). */
     private void hoanPhanThuDuNeuCo(Session session, DatPhong booking) {
         BigDecimal services = session.createQuery("""
                         select coalesce(sum(sd.thanh_tien - coalesce(sd.tien_giam_gia, 0)), 0)
@@ -1597,6 +1652,7 @@ public class DatPhongRepository {
         return exists.intValue() == 1;
     }
 
+    /** Chuyển các đơn đã xác nhận nhưng quá hạn nhận phòng 1 giờ (sau 15:00) sang trạng thái 'Không đến' và trả phòng về 'Sẵn sàng'. */
     public int capNhatDonKhongDen() {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             Transaction tx = s.beginTransaction();
@@ -1646,6 +1702,7 @@ public class DatPhongRepository {
         return soTien.multiply(BigDecimal.valueOf(phanTram)).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
     }
 
+    /** Chuyển thông báo lỗi từ SQL Server trigger (trùng phòng / vượt sức chứa) sang {@link NghiepVuException} thân thiện. */
     private RuntimeException chuyenLoiTrigger(RuntimeException e) {
         for (Throwable t = e; t != null; t = t.getCause()) {
             String m = t.getMessage();

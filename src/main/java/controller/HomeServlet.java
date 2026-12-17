@@ -16,6 +16,11 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.*;
 
+/**
+ * Servlet điều hành sơ đồ phòng trực quan ({@code /so-do-phong}):
+ * hiển thị ma trận phòng theo tòa nhà/tầng, lọc phòng trống theo ngày, giữ/hủy giữ chỗ nhanh (AJAX),
+ * tạo đặt phòng nhanh, kiểm tra khách hàng theo số điện thoại và đổi trạng thái phòng (check-in/check-out/dọn phòng).
+ */
 @WebServlet(name = "controller.HomeServlet", value = {
         "/so-do-phong",
         "/so-do-phong/dat-phong",
@@ -32,11 +37,15 @@ public class HomeServlet extends HttpServlet {
     private final DatPhongRepository datPhongRepository = new DatPhongRepository();
     private final KhachHangRepository khachHangRepository = new KhachHangRepository();
 
+    /**
+     * Nạp dữ liệu sơ đồ phòng theo tòa nhà và bộ lọc ngày nhận/trả,
+     * hoặc xử lý endpoint AJAX kiểm tra hồ sơ khách hàng theo số điện thoại.
+     */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
         resp.setCharacterEncoding("UTF-8");
-        // The room map must always reflect the latest room, amenity, and booking state.
+        // Sơ đồ phòng luôn phải phản ánh trạng thái phòng, tiện nghi và đơn đặt mới nhất (không cache).
         resp.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
         resp.setHeader("Pragma", "no-cache");
         resp.setDateHeader("Expires", 0);
@@ -56,8 +65,7 @@ public class HomeServlet extends HttpServlet {
         }
         FlashMessage.nap(req);
 
-        // Remove expired holds before the map is rendered, then expose ownership so
-        // the same staff session can resume its own pending booking.
+        // Giải phóng các phiên giữ chỗ quá hạn trước khi vẽ sơ đồ, đồng thời đánh dấu phòng đang được phiên hiện tại giữ.
         datPhongRepository.giaiPhongGiuChoHetHan();
         phongRepository.dongBoTrangThaiPhong();
         Map<Long, Boolean> sessionHoldRoomIds = new HashMap<>();
@@ -299,6 +307,10 @@ public class HomeServlet extends HttpServlet {
         req.getRequestDispatcher("/trang-chu/home.jsp").forward(req, resp);
     }
 
+    /**
+     * Điều phối các yêu cầu POST từ sơ đồ phòng: giữ/hủy giữ chỗ tạm (JSON),
+     * đặt phòng nhanh và cập nhật trạng thái phòng.
+     */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
@@ -348,12 +360,14 @@ public class HomeServlet extends HttpServlet {
         }
     }
 
+    /**
+     * Kiểm tra phiên hiện tại có quyền giữ chỗ và đặt phòng nhanh trên sơ đồ (ADMIN, QUAN_LY, LE_TAN) hay không.
+     */
     private boolean coQuyenDatPhongNhanh(HttpSession session) {
         Object roleValue = session == null ? null : session.getAttribute("currentRole");
         if (roleValue instanceof VaiTro role && laVaiTroDatPhongNhanh(role)) return true;
 
-        // Recover role from the authenticated user for sessions created before the
-        // currentRole session attribute was populated or refreshed.
+        // Dự phòng đọc vai trò từ tài khoản/nhân viên nếu thuộc tính currentRole trong session chưa được nạp lại.
         Object userValue = session == null ? null : session.getAttribute("currentNguoiDung");
         if (userValue instanceof NguoiDung user && laVaiTroDatPhongNhanh(user.getVaiTro())) return true;
 
@@ -361,6 +375,9 @@ public class HomeServlet extends HttpServlet {
         return employeeValue instanceof NhanVien employee && laVaiTroDatPhongNhanh(employee.getVaiTro());
     }
 
+    /**
+     * Kiểm tra phiên đăng nhập có thuộc tài khoản nhân viên nội bộ (không phải KHACH_HANG) hay không.
+     */
     private boolean laNhanVienDaDangNhap(HttpSession session) {
         if (session == null) return false;
         Object account = session.getAttribute("currentNguoiDung");
@@ -371,6 +388,9 @@ public class HomeServlet extends HttpServlet {
         return !"KHACH_HANG".equalsIgnoreCase(role.getMaVaiTro());
     }
 
+    /**
+     * Kiểm tra đối tượng vai trò có thuộc nhóm được phép đặt phòng nhanh (ADMIN, QUAN_LY, LE_TAN) hay không.
+     */
     private boolean laVaiTroDatPhongNhanh(VaiTro role) {
         if (role == null) return false;
         String code = role.getMaVaiTro();
@@ -380,6 +400,9 @@ public class HomeServlet extends HttpServlet {
                 || (name != null && allowed.contains(name.trim().toUpperCase(Locale.ROOT)));
     }
 
+    /**
+     * Tạo phiên giữ phòng tạm thời trên sơ đồ cho session nhân viên hiện tại và trả về thời điểm hết hạn dạng JSON.
+     */
     private void taoGiuChoNhanh(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         resp.setCharacterEncoding("UTF-8");
         resp.setContentType("application/json;charset=UTF-8");
@@ -400,11 +423,15 @@ public class HomeServlet extends HttpServlet {
         }
     }
 
+    /** Ghi phản hồi JSON báo lỗi với thông điệp đã được escape ký tự đặc biệt. */
     private void ghiJsonLoi(HttpServletResponse resp, String message) throws IOException {
         String safe = message.replace("\\", "\\\\").replace("\"", "\\\"").replace("\r", " ").replace("\n", " ");
         resp.getWriter().write("{\"ok\":false,\"message\":\"" + safe + "\"}");
     }
 
+    /**
+     * Giải phóng phiên giữ chỗ tạm thời của session hiện tại cho một phòng (hoặc toàn bộ phòng đang giữ) và trả JSON.
+     */
     private void huyGiuChoNhanh(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         resp.setCharacterEncoding("UTF-8");
         resp.setContentType("application/json;charset=UTF-8");
@@ -420,6 +447,9 @@ public class HomeServlet extends HttpServlet {
         }
     }
 
+    /**
+     * Tạo đơn đặt phòng nhanh trực tiếp từ sơ đồ phòng; tự động tạo hồ sơ khách hàng mới nếu số điện thoại chưa tồn tại.
+     */
     private void datPhongNhanh(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         String building = req.getParameter("building");
         try {
@@ -485,6 +515,9 @@ public class HomeServlet extends HttpServlet {
         redirectToMap(resp, req, building);
     }
 
+    /**
+     * Endpoint AJAX kiểm tra số điện thoại đã có hồ sơ khách hàng hay chưa để tự động điền email trên modal đặt phòng nhanh.
+     */
     private void kiemTraKhachHangTheoSoDienThoai(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         resp.setCharacterEncoding("UTF-8");
         resp.setContentType("application/json;charset=UTF-8");
@@ -497,22 +530,31 @@ public class HomeServlet extends HttpServlet {
         resp.getWriter().write("{\"exists\":" + (customer != null) + ",\"email\":" + email + "}");
     }
 
+    /** Escape các ký tự đặc biệt trước khi ghép chuỗi vào JSON thủ công. */
     private String escapeJson(String value) {
         return value.replace("\\", "\\\\").replace("\"", "\\\"")
                 .replace("\r", "\\r").replace("\n", "\\n").replace("\t", "\\t");
     }
 
+    /** Chuyển chuỗi sang số nguyên, trả về giá trị mặc định nếu chuỗi rỗng. */
     private int parseInt(String value, int fallback) {
         try { return value == null || value.isBlank() ? fallback : Integer.parseInt(value); }
         catch (NumberFormatException e) { throw e; }
     }
 
+    /** Chuyển hướng quay lại sơ đồ phòng và giữ nguyên tòa nhà đang xem (nếu có). */
     private void redirectToMap(HttpServletResponse resp, HttpServletRequest req, String building) throws IOException {
         String target = req.getContextPath() + "/so-do-phong";
         if (building != null && !building.isBlank()) target += "?building=" + java.net.URLEncoder.encode(building, java.nio.charset.StandardCharsets.UTF_8);
         resp.sendRedirect(target);
     }
 
+    /**
+     * Cập nhật nhanh trạng thái phòng từ sơ đồ:
+     * - Chuyển sang {@code DANG_O} sẽ tự động check-in đơn đã xác nhận (nếu có).
+     * - Chuyển sang {@code CAN_DON}/{@code SAN_SANG} khi phòng đang có khách sẽ thực hiện check-out.
+     * - Chuyển sang {@code SAN_SANG} sẽ tự động hoàn tất các nhiệm vụ dọn phòng đang mở.
+     */
     private void doiTrangThaiPhong(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         String idPhongStr = req.getParameter("idPhong");
         String trangThaiMoi = req.getParameter("trangThaiMoi");

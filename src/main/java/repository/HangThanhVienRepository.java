@@ -10,24 +10,30 @@ import java.util.List;
 import controller.NghiepVuException;
 import org.hibernate.Transaction;
 
+/**
+ * Repository quản lý hạng thành viên ({@link HangThanhVien}) và logic tự động xét hạng theo năm.
+ */
 public class HangThanhVienRepository {
     private static final List<String> ACTIVE_CARD_STATUSES = List.of("Hoạt động", "HOAT_DONG");
     private static final List<String> CHECKED_OUT_STATUSES = List.of("Đã trả phòng", "DA_TRA_PHONG");
     private static final List<String> PAID_STATUSES = List.of("Thành công", "THANH_CONG");
     private static final List<String> COMPLETED_SERVICE_STATUSES = List.of("DA_HOAN_THANH", "Đã hoàn thành");
 
+    /** Lấy danh sách tất cả hạng thành viên, sắp xếp tăng dần theo số đêm tối thiểu. */
     public List<HangThanhVien> getAll() {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             return session.createQuery("FROM HangThanhVien h ORDER BY h.soDemToiThieu", HangThanhVien.class).list();
         }
     }
 
+    /** Tìm một hạng thành viên theo ID. */
     public HangThanhVien getOne(Long id) {
         try (Session session = HibernateConfig.getFACTORY().openSession()) {
             return session.find(HangThanhVien.class, id);
         }
     }
 
+    /** Thêm mới hoặc cập nhật thông tin một hạng thành viên. */
     public void luuHang(HangThanhVien input) {
         if (input == null) throw new NghiepVuException("Thiếu thông tin hạng thành viên.");
         Transaction tx = null;
@@ -59,6 +65,7 @@ public class HangThanhVienRepository {
             HangThanhVien tier = session.find(HangThanhVien.class, idHang);
             if (tier == null) throw new NghiepVuException("Không tìm thấy hạng thành viên cần xóa.");
 
+            // Gỡ liên kết khóa ngoại ở thẻ thành viên và mã giảm giá trước khi xóa hạng.
             List<Long> affectedIds = session.createQuery(
                             "select t.id from TheThanhVien t where t.hangThanhVien.id=:tierId", Long.class)
                     .setParameter("tierId", idHang).getResultList();
@@ -75,6 +82,7 @@ public class HangThanhVienRepository {
             session.remove(tier);
             session.flush();
 
+            // Xét lại hạng theo năm cho các thẻ bị ảnh hưởng; nếu chưa đủ điều kiện thì hạ về hạng thấp nhất còn lại.
             List<HangThanhVien> remainingTiers = session.createQuery(
                     "from HangThanhVien h order by h.soDemToiThieu desc", HangThanhVien.class).list();
             HangThanhVien nearestFallback = remainingTiers.isEmpty()
@@ -94,6 +102,10 @@ public class HangThanhVienRepository {
         }
     }
 
+    /**
+     * Lấy phần trăm giảm giá dịch vụ theo hạng thẻ thành viên đang hoạt động của khách.
+     * Tự động xét lại hạng theo năm hiện tại trước khi đọc mức ưu đãi.
+     */
     public int phanTramGiamDichVuCuaKhach(Long idKhachHang) {
         if (idKhachHang == null) return 0;
         try (Session session = HibernateConfig.getFACTORY().openSession()) {

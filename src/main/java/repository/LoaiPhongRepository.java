@@ -11,7 +11,11 @@ import util.HibernateConfig;
 import java.math.BigDecimal;
 import java.util.List;
 
+/**
+ * Repository quản lý loại phòng ({@link LoaiPhong}), hạng phòng và danh mục loại giường chuẩn.
+ */
 public class LoaiPhongRepository {
+    /** Lấy toàn bộ danh sách hạng phòng, sắp xếp theo ID. */
     public List<HangPhong> getHangPhong() {
         try (Session session = getSession()) {
             return session.createQuery("from HangPhong order by id", HangPhong.class).getResultList();
@@ -22,14 +26,17 @@ public class LoaiPhongRepository {
         return HibernateConfig.getFACTORY().openSession();
     }
 
+    /** Lấy toàn bộ danh sách loại phòng kèm hạng phòng và loại giường. */
     public List<LoaiPhong> findAll() {
         return search(null);
     }
 
+    /** Tìm kiếm loại phòng theo từ khóa. */
     public List<LoaiPhong> search(String tuKhoa) {
         return search(tuKhoa, null, null);
     }
 
+    /** Tìm kiếm loại phòng theo từ khóa (tên loại phòng, mô tả hạng phòng, tên giường), hạng phòng và loại giường. */
     public List<LoaiPhong> search(String tuKhoa, Long idHangPhong, Long idLoaiGiuong) {
         try (Session session = getSession()) {
             StringBuilder hql = new StringBuilder(
@@ -54,6 +61,7 @@ public class LoaiPhongRepository {
         return findAll();
     }
 
+    /** Tìm chi tiết một loại phòng theo ID (fetch sẵn hạng phòng và loại giường). */
     public LoaiPhong findById(Long id) {
         try (Session session = getSession()) {
             List<LoaiPhong> rs = session.createQuery(
@@ -72,12 +80,17 @@ public class LoaiPhongRepository {
     public void add(LoaiPhong lp) { saveOrUpdate(lp); }
     public void update(LoaiPhong lp) { saveOrUpdate(lp); }
 
+    /** Lấy toàn bộ hạng phòng để hiển thị bộ lọc/form cấu hình. */
     public List<HangPhong> findAllHangPhong() {
         try (Session session = getSession()) {
             return session.createQuery("FROM HangPhong ORDER BY id", HangPhong.class).list();
         }
     }
 
+    /**
+     * Đồng bộ danh mục 7 loại giường chuẩn vào bảng {@code loai_giuong} (quy đổi mã cũ {@code FAMILY} sang {@code QUAD_MIX})
+     * và trả về danh sách các loại giường hợp lệ.
+     */
     public List<LoaiGiuong> findAllLoaiGiuong() {
         try (Session session = getSession()) {
             Transaction transaction = session.beginTransaction();
@@ -119,6 +132,7 @@ public class LoaiPhongRepository {
         }
     }
 
+    /** Tìm loại phòng theo cặp (hạng phòng, loại giường) để chống trùng tổ hợp. */
     public LoaiPhong findByHangVaGiuong(Long idHangPhong, Long idLoaiGiuong) {
         try (Session session = getSession()) {
             return session.createQuery(
@@ -129,6 +143,7 @@ public class LoaiPhongRepository {
         }
     }
 
+    /** Thêm mới hoặc cập nhật thực thể {@link LoaiPhong} trong một giao dịch. */
     public void saveOrUpdate(LoaiPhong lp) {
         Transaction transaction = null;
         try (Session session = getSession()) {
@@ -145,6 +160,12 @@ public class LoaiPhongRepository {
         }
     }
 
+    /**
+     * Xóa một loại phòng và chuyển các phòng đang gắn loại này về trạng thái chưa phân loại ('Bảo trì')
+     * để không vi phạm ràng buộc khóa ngoại và tránh cho đặt nhầm.
+     *
+     * @return số phòng đã chuyển sang chưa phân loại
+     */
     public int delete(Long id) {
         try (Session session = getSession()) {
             Transaction transaction = session.beginTransaction();
@@ -183,6 +204,11 @@ public class LoaiPhongRepository {
     public List<HangPhong> layDanhSachHangPhong() { return findAllHangPhong(); }
     public List<LoaiGiuong> layDanhSachLoaiGiuong() { return findAllLoaiGiuong(); }
 
+    /**
+     * Validate và lưu loại phòng mới hoặc cập nhật loại phòng hiện có.
+     * Tự động ghép tên theo "Hạng phòng - Loại giường" nếu người dùng để trống, kiểm tra giá > 0 chia hết cho 1.000 đ
+     * và đảm bảo mỗi tổ hợp (hạng phòng, loại giường) là duy nhất.
+     */
     public void luuLoaiPhong(Long id, String ten, BigDecimal giaMoiDem, String moTa, Long idHangPhong, Long idLoaiGiuong) {
         if (idHangPhong == null || idLoaiGiuong == null) {
             throw new NghiepVuException("Vui lòng chọn hạng phòng và loại giường.");
@@ -223,6 +249,7 @@ public class LoaiPhongRepository {
         saveOrUpdate(lp);
     }
 
+    /** Tự động ghép tên loại phòng theo định dạng "{Tên hạng phòng} - {Tên loại giường}". */
     private String taoTenLoaiPhong(Long idHangPhong, Long idLoaiGiuong) {
         try (Session session = getSession()) {
             List<Object[]> ketQua = session.createQuery(

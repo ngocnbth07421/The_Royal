@@ -12,11 +12,18 @@ import util.RequestUtil;
 import java.io.IOException;
 import java.math.BigDecimal;
 
+/**
+ * Servlet quản lý danh mục loại phòng ({@code /loai-phong}):
+ * tra cứu/lọc theo từ khóa, hạng phòng, loại giường và thực hiện thêm, cập nhật, xóa loại phòng.
+ */
 @WebServlet("/loai-phong")
 public class LoaiPhongServlet extends HttpServlet {
     private static final String VIEW = "/quan-ly-loai-phong/";
     private final LoaiPhongRepository service = new LoaiPhongRepository();
 
+    /**
+     * Điều phối yêu cầu GET: hiển thị danh sách loại phòng (mặc định), trang thêm mới hoặc form chỉnh sửa.
+     */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
@@ -30,6 +37,9 @@ resp.setCharacterEncoding("UTF-8");
         }
     }
 
+    /**
+     * Xử lý yêu cầu POST lưu ({@code luu}) hoặc xóa ({@code xoa}) loại phòng.
+     */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
@@ -47,6 +57,7 @@ resp.setCharacterEncoding("UTF-8");
         }
     }
 
+    /** Hiển thị danh sách loại phòng theo bộ lọc từ khóa, hạng phòng và loại giường. */
     private void hienDanhSach(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String tuKhoa = RequestUtil.chuoi(req, "tuKhoa");
         Long idHangPhong = RequestUtil.soLong(req, "idHangPhong");
@@ -60,6 +71,7 @@ resp.setCharacterEncoding("UTF-8");
         req.getRequestDispatcher(VIEW + "view.jsp").forward(req, resp);
     }
 
+    /** Hiển thị form chỉnh sửa loại phòng theo {@code id} cùng danh mục hạng phòng và loại giường. */
     private void hienForm(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         Long id = RequestUtil.soLong(req, "id");
         if (id != null) {
@@ -70,12 +82,14 @@ resp.setCharacterEncoding("UTF-8");
         req.getRequestDispatcher(VIEW + "view-update.jsp").forward(req, resp);
     }
 
+    /** Hiển thị trang thêm mới loại phòng kèm danh mục hạng phòng và loại giường. */
     private void hienTrangThem(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setAttribute("dsHangPhong", service.layDanhSachHangPhong());
         req.setAttribute("dsLoaiGiuong", service.layDanhSachLoaiGiuong());
         req.getRequestDispatcher(VIEW + "add.jsp").forward(req, resp);
     }
 
+    /** Kiểm tra giá mỗi đêm hợp lệ và lưu mới hoặc cập nhật thông tin loại phòng. */
     private void luu(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         Long id = RequestUtil.soLong(req, "id");
         String ten = RequestUtil.chuoi(req, "ten");
@@ -96,6 +110,9 @@ resp.setCharacterEncoding("UTF-8");
         resp.sendRedirect(req.getContextPath() + "/loai-phong");
     }
 
+    /**
+     * Xóa loại phòng theo {@code id} và thông báo số phòng bị ảnh hưởng được chuyển sang trạng thái chưa phân loại.
+     */
     private void xoa(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         Long id = RequestUtil.soLong(req, "id");
         int soPhongChuyenChuaPhanLoai = service.xoaLoaiPhong(id);

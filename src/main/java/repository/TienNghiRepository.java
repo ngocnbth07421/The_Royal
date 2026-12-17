@@ -12,14 +12,20 @@ import util.HibernateConfig;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * Repository quản lý kho tiện nghi ({@link TienNghi}) và phân bổ số lượng tiện nghi cho từng phòng ({@link TienNghiPhong});
+ * đảm bảo ràng buộc tồn kho bằng khóa bi quan và tương thích ngược với CSDL cũ chưa có cột {@code so_luong}.
+ */
 public class TienNghiRepository {
 
+    /** Tìm kiếm danh sách tiện nghi theo từ khóa (tên tiện nghi). */
     public List<TienNghi> danhSach(String tuKhoa) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             return timTatCa(s, tuKhoa);
         }
     }
 
+    /** Lấy chi tiết một tiện nghi theo mã, ném {@link NghiepVuException} nếu không tồn tại. */
     public TienNghi layTheoId(Long id) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             TienNghi t = timTheoId(s, id);
@@ -28,6 +34,7 @@ public class TienNghiRepository {
         }
     }
 
+    /** Thêm mới tiện nghi vào kho sau khi kiểm tra hợp lệ và chống trùng tên. */
     public TienNghi them(String ten, Integer soLuong) {
         String tenSach = kiemTraDauVao(ten, soLuong);
         Transaction tx = null;
@@ -46,6 +53,7 @@ public class TienNghiRepository {
         }
     }
 
+    /** Cập nhật tên và số lượng tồn kho của tiện nghi; không cho phép giảm tồn kho thấp hơn số đang gán cho các phòng. */
     public TienNghi capNhat(Long id, String ten, Integer soLuong) {
         String tenSach = kiemTraDauVao(ten, soLuong);
         Transaction tx = null;
@@ -70,14 +78,14 @@ public class TienNghiRepository {
         }
     }
 
+    /** Xóa tiện nghi khỏi kho; chỉ cho phép xóa khi không còn phòng nào đang sử dụng tiện nghi đó. */
     public void xoa(Long id) {
         Transaction tx = null;
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             tx = s.beginTransaction();
             TienNghi t = timTheoId(s, id);
             if (t == null) throw new NghiepVuException("Tiện nghi không tồn tại (có thể đã bị xóa).");
-            // Do not read so_luong here: deletion only needs to know whether any room link exists,
-            // and older databases may not have been migrated with that quantity column yet.
+            // Chỉ đếm dòng liên kết thay vì đọc cột so_luong để an toàn với CSDL cũ chưa migrate cột số lượng
             Number linkedRooms = (Number) s.createNativeQuery(
                             "select count(*) from tien_nghi_phong where id_tien_nghi = :id")
                     .setParameter("id", id).getSingleResult();
@@ -97,6 +105,7 @@ public class TienNghiRepository {
         }
     }
 
+    /** Lấy danh sách tất cả phòng kèm tầng, tòa nhà và tiện nghi để phục vụ màn hình phân bổ. */
     public List<Phong> danhSachPhong() {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             return s.createQuery("select distinct p from Phong p join fetch p.tang t join fetch t.toaNha "
@@ -104,12 +113,14 @@ public class TienNghiRepository {
         }
     }
 
+    /** Lấy toàn bộ danh sách tiện nghi sắp xếp theo tên tăng dần. */
     public List<TienNghi> danhSachTatCa() {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             return s.createQuery("from TienNghi t order by t.tenTienNghi", TienNghi.class).getResultList();
         }
     }
 
+    /** Thống kê tổng số lượng đã phân bổ cho các phòng theo từng mã tiện nghi (có fallback khi thiếu cột so_luong). */
     public Map<Long, Long> thongKeSoPhongDaGan() {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             Map<Long, Long> counts = new HashMap<>();
@@ -127,6 +138,7 @@ public class TienNghiRepository {
         }
     }
 
+    /** Tính tổng số đơn vị của một tiện nghi đang được gán cho các phòng. */
     public long soLuongDaGan(Long idTienNghi) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             Long total = s.createQuery("select coalesce(sum(tnp.soLuong), 0) from TienNghiPhong tnp where tnp.idTienNghi=:id", Long.class)
@@ -142,6 +154,7 @@ public class TienNghiRepository {
         }
     }
 
+    /** Trả về map {@code idPhong -> soLuong} các phòng đang gắn một tiện nghi cụ thể. */
     public Map<Long, Integer> soLuongTheoPhong(Long idTienNghi) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             Map<Long, Integer> result = new HashMap<>();
@@ -160,6 +173,7 @@ public class TienNghiRepository {
         }
     }
 
+    /** Trả về map {@code idTienNghi -> soLuong} các tiện nghi đang có trong một phòng cụ thể. */
     public Map<Long, Integer> soLuongTienNghiCuaPhong(Long idPhong) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             Map<Long, Integer> result = new HashMap<>();
@@ -180,6 +194,7 @@ public class TienNghiRepository {
         }
     }
 
+    /** Nhận diện lỗi SQL do thiếu cột {@code so_luong} trên bản CSDL cũ để chuyển sang truy vấn dự phòng. */
     private boolean isMissingQuantityColumn(Throwable error) {
         for (Throwable cause = error; cause != null; cause = cause.getCause()) {
             String message = cause.getMessage();
@@ -189,6 +204,7 @@ public class TienNghiRepository {
         return false;
     }
 
+    /** Lấy tập mã tiện nghi đang gắn cho một phòng. */
     public Set<Long> idTienNghiCuaPhong(Long idPhong) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             Phong room = s.createQuery("select distinct p from Phong p left join fetch p.tienNghis where p.id=:id", Phong.class)
@@ -198,7 +214,10 @@ public class TienNghiRepository {
         }
     }
 
-    /** Replace room amenity quantities and validate against the inventory totals. */
+    /**
+     * Thay thế toàn bộ danh sách tiện nghi và số lượng của một phòng;
+     * khóa bi quan phòng và các tiện nghi liên quan (theo thứ tự id tăng dần để tránh deadlock) rồi kiểm tra tồn kho.
+     */
     public void capNhatTienNghiChoPhong(Long idPhong, Map<Long, Integer> quantities) {
         if (idPhong == null) throw new NghiepVuException("Vui lòng chọn phòng.");
         Map<Long, Integer> desired = quantities == null ? Map.of() : new HashMap<>(quantities);
@@ -239,7 +258,10 @@ public class TienNghiRepository {
         }
     }
 
-    /** Replace assigned rooms for one amenity with explicit unit quantities. */
+    /**
+     * Thay thế danh sách phòng và số lượng phân bổ cho một tiện nghi cụ thể;
+     * khóa bi quan tiện nghi để kiểm tra tổng phân bổ không vượt quá số lượng kho.
+     */
     public void capNhatPhongChoTienNghi(Long idTienNghi, Map<Long, Integer> roomQuantities) {
         if (idTienNghi == null) throw new NghiepVuException("Thiếu mã tiện nghi.");
         Map<Long, Integer> desired = roomQuantities == null ? Map.of() : new HashMap<>(roomQuantities);
@@ -277,31 +299,34 @@ public class TienNghiRepository {
         }
     }
 
+    /** Tìm bản ghi liên kết giữa một phòng và một tiện nghi trong session hiện tại. */
     private TienNghiPhong link(Session s, Long idPhong, Long idTienNghi) {
         return s.createQuery("from TienNghiPhong where idPhong=:room and idTienNghi=:amenity", TienNghiPhong.class)
                 .setParameter("room", idPhong).setParameter("amenity", idTienNghi).uniqueResult();
     }
 
+    /** Tính tổng số lượng đã gán của một tiện nghi trên tất cả các phòng trong session hiện tại. */
     private long tongSoLuongDaGan(Session s, Long idTienNghi) {
         Long total = s.createQuery("select coalesce(sum(tnp.soLuong), 0) from TienNghiPhong tnp where tnp.idTienNghi=:id", Long.class)
                 .setParameter("id", idTienNghi).getSingleResult();
         return total == null ? 0 : total;
     }
 
-    /** Compatibility for legacy room amenity forms that do not submit quantities. */
+    /** Phiên bản tương thích ngược cho biểu mẫu cũ không gửi kèm số lượng (mặc định mỗi tiện nghi gán 1 đơn vị). */
     public void capNhatTienNghiChoPhong(Long idPhong, Collection<Long> idTienNghi) {
         Map<Long, Integer> quantities = new HashMap<>();
         if (idTienNghi != null) idTienNghi.stream().filter(Objects::nonNull).forEach(id -> quantities.put(id, 1));
         capNhatTienNghiChoPhong(idPhong, quantities);
     }
 
-    /** Backwards-compatible room assignment; each selected room receives one unit. */
+    /** Phiên bản tương thích ngược gán tiện nghi cho danh sách phòng (mỗi phòng nhận 1 đơn vị). */
     public void capNhatPhongChoTienNghi(Long idTienNghi, Collection<Long> idPhong) {
         Map<Long, Integer> quantities = new HashMap<>();
         if (idPhong != null) idPhong.stream().filter(Objects::nonNull).forEach(roomId -> quantities.put(roomId, 1));
         capNhatPhongChoTienNghi(idTienNghi, quantities);
     }
 
+    /** Chuẩn hóa tên tiện nghi và kiểm tra điều kiện đầu vào hợp lệ. */
     private String kiemTraDauVao(String ten, Integer soLuong) {
         if (ten == null || ten.isBlank()) throw new NghiepVuException("Tên tiện nghi không được để trống.");
         String sach = ten.trim().replaceAll("\\s+", " ");
@@ -310,6 +335,7 @@ public class TienNghiRepository {
         return sach;
     }
 
+    /** Truy vấn danh sách tiện nghi trong session hiện tại, có lọc tùy chọn theo từ khóa. */
     public List<TienNghi> timTatCa(Session s, String tuKhoa) {
         boolean coLoc = tuKhoa != null && !tuKhoa.isBlank();
         String hql = "from TienNghi t" + (coLoc ? " where lower(t.tenTienNghi) like :kw" : "")
@@ -319,6 +345,7 @@ public class TienNghiRepository {
         return q.getResultList();
     }
 
+    /** Tìm tiện nghi theo mã trong session hiện tại. */
     public TienNghi timTheoId(Session s, Long id) {
         return s.find(TienNghi.class, id);
     }
@@ -339,8 +366,10 @@ public class TienNghiRepository {
                 .getSingleResult();
     }
 
+    /** Lưu mới thực thể tiện nghi trong session hiện tại. */
     public void them(Session s, TienNghi t) { s.persist(t); }
 
+    /** Xóa thực thể tiện nghi trong session hiện tại. */
     public void xoa(Session s, TienNghi t) { s.remove(t); }
 
 }

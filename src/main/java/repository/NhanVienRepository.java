@@ -12,11 +12,16 @@ import util.HibernateConfig;
 
 import java.util.List;
 
+/**
+ * Repository quản lý hồ sơ nhân viên ({@link NhanVien}) cùng tài khoản đăng nhập ({@link NguoiDung})
+ * và vai trò liên kết; hỗ trợ tra cứu, phân trang, tạo/cập nhật đồng bộ và khóa/mở khóa trạng thái.
+ */
 public class NhanVienRepository {
     private Session getSession() {
         return HibernateConfig.getFACTORY().openSession();
     }
 
+    /** Lấy toàn bộ danh sách nhân viên kèm tài khoản và vai trò, sắp xếp mới nhất trước. */
     public List<NhanVien> getAll() {
         try (Session session = getSession()) {
             return session.createQuery(
@@ -25,7 +30,7 @@ public class NhanVienRepository {
         }
     }
 
-    /** All employees for payroll assignment; the UI disables employees without active accounts. */
+    /** Lấy toàn bộ nhân viên cho màn hình chấm công/tính lương; giao diện sẽ vô hiệu hóa nhân viên chưa có tài khoản hoạt động. */
     public List<NhanVien> getAllForPayroll() {
         try (Session session = getSession()) {
             return session.createQuery("""
@@ -37,6 +42,7 @@ public class NhanVienRepository {
         }
     }
 
+    /** Lấy danh sách nhân viên theo trang (page bắt đầu từ 1). */
     public List<NhanVien> getPage(int page, int pageSize) {
         try (Session session = getSession()) {
             Query<NhanVien> query = session.createQuery(
@@ -48,12 +54,14 @@ public class NhanVienRepository {
         }
     }
 
+    /** Đếm tổng số nhân viên hiện có trong hệ thống. */
     public long count() {
         try (Session session = getSession()) {
             return session.createQuery("SELECT COUNT(nv.idNhanVien) FROM NhanVien nv", Long.class).uniqueResult();
         }
     }
 
+    /** Lấy chi tiết một nhân viên theo mã định danh, nạp sẵn tài khoản và vai trò. */
     public NhanVien getOne(Long id) {
         try (Session session = getSession()) {
             return session.createQuery(
@@ -64,6 +72,7 @@ public class NhanVienRepository {
         }
     }
 
+    /** Tìm nhân viên theo mã nhân viên (dùng kiểm tra trùng mã hoặc tra cứu nhanh). */
     public NhanVien findByMaNhanVien(String maNhanVien) {
         try (Session session = getSession()) {
             return session.createQuery("FROM NhanVien WHERE maNhanVien = :maNhanVien", NhanVien.class)
@@ -72,6 +81,7 @@ public class NhanVienRepository {
         }
     }
 
+    /** Tìm nhân viên theo số điện thoại. */
     public NhanVien findBySoDienThoai(String soDienThoai) {
         try (Session session = getSession()) {
             return session.createQuery("FROM NhanVien WHERE soDienThoai = :soDienThoai", NhanVien.class)
@@ -80,7 +90,7 @@ public class NhanVienRepository {
         }
     }
 
-    /** Load an employee profile directly from the linked login email (including detached-safe fields). */
+    /** Tải hồ sơ nhân viên trực tiếp từ email đăng nhập (nạp sẵn tài khoản và vai trò để dùng ngoài session). */
     public NhanVien findByNguoiDungEmail(String email) {
         if (email == null || email.isBlank()) return null;
         try (Session session = getSession()) {
@@ -95,16 +105,22 @@ public class NhanVienRepository {
         }
     }
 
+    /** Thêm nhân viên mới kèm tài khoản người dùng đã gắn sẵn trong đối tượng. */
     public void add(NhanVien nhanVien) {
         if (nhanVien == null || nhanVien.getNguoiDung() == null)
             throw new NghiepVuException("Không thể tạo nhân viên khi chưa có tài khoản người dùng.");
         saveEmployee(nhanVien, nhanVien.getNguoiDung());
     }
 
+    /** Thêm nhân viên mới và tạo đồng thời tài khoản {@link NguoiDung} trong cùng một transaction. */
     public void addWithAccount(NhanVien nhanVien, NguoiDung account) {
         saveEmployee(nhanVien, account);
     }
 
+    /**
+     * Lưu nhân viên và tài khoản liên kết trong một transaction duy nhất;
+     * kiểm tra trùng email/số điện thoại trên cả bảng nhân viên và khách hàng trước khi persist.
+     */
     private void saveEmployee(NhanVien nhanVien, NguoiDung account) {
         Transaction tx = null;
         try (Session session = getSession()) {
@@ -115,6 +131,7 @@ public class NhanVienRepository {
             if (account != null) {
                 String email = account.getEmail() == null ? "" : account.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
                 if (email.isBlank()) throw new NghiepVuException("Email tài khoản nhân viên không được để trống.");
+                // Kiểm tra trùng email trên cả tài khoản nhân viên lẫn khách hàng để tránh xung đột đăng nhập
                 Long duplicateEmail = session.createQuery(
                                 "select count(nd.idNguoiDung) from NguoiDung nd where lower(nd.email)=:email", Long.class)
                         .setParameter("email", email).getSingleResult();
@@ -123,6 +140,7 @@ public class NhanVienRepository {
                                 "select count(k.id) from KhachHang k where lower(k.email)=:email", Long.class)
                         .setParameter("email", email).getSingleResult();
                 if (duplicateCustomerEmail > 0) throw new NghiepVuException("Email này đã được sử dụng cho khách hàng.");
+                // Nếu có số điện thoại thì kiểm tra trùng chéo giữa nhân viên và khách hàng
                 String phone = nhanVien.getSoDienThoai() == null ? "" : nhanVien.getSoDienThoai().trim();
                 if (!phone.isBlank()) {
                     Long duplicateStaffPhone = session.createQuery(
@@ -154,14 +172,17 @@ public class NhanVienRepository {
         }
     }
 
+    /** Cập nhật thông tin hồ sơ nhân viên (không thay đổi email/trạng thái tài khoản). */
     public void update(NhanVien nhanVien) {
         updateEmployee(nhanVien, null, null, false);
     }
 
+    /** Cập nhật đồng thời hồ sơ nhân viên, email và trạng thái tài khoản đăng nhập. */
     public void updateWithAccount(NhanVien nhanVien, String email, String status) {
         updateEmployee(nhanVien, email, status, true);
     }
 
+    /** Cập nhật thực thể nhân viên đang được quản lý trong session và đồng bộ vai trò/email/trạng thái sang tài khoản. */
     private void updateEmployee(NhanVien nhanVien, String email, String status, boolean updateAccount) {
         try (Session session = getSession()) {
             Transaction tx = session.beginTransaction();
@@ -174,7 +195,7 @@ public class NhanVienRepository {
 
                 Long roleId = nhanVien.getIdVaiTro();
                 if (roleId == null) throw new NghiepVuException("Nhân viên cần được gán vai trò.");
-                // Update the managed entity so all editable profile fields are flushed together.
+                // Cập nhật trực tiếp trên entity managed để Hibernate tự động đồng bộ toàn bộ trường thay đổi
                 managed.setMaNhanVien(nhanVien.getMaNhanVien());
                 managed.setHoTen(nhanVien.getHoTen());
                 managed.setSoDienThoai(nhanVien.getSoDienThoai());
@@ -214,6 +235,10 @@ public class NhanVienRepository {
         }
     }
 
+    /**
+     * Đảo trạng thái hoạt động/bị khóa của nhân viên và đồng bộ sang tài khoản người dùng;
+     * khóa bi quan (PESSIMISTIC_WRITE) để tránh xung đột khi nhiều quản trị viên thao tác đồng thời.
+     */
     public String toggleStatus(Long id) {
         if (id == null) throw new NghiepVuException("Thiếu mã nhân viên.");
         Transaction tx = null;

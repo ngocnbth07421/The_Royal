@@ -16,19 +16,22 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * URL: /tien-nghi
- *   GET  ?action=danhSach (mặc định) [&tuKhoa=]  -> views/tien-nghi/danh-sach.jsp
- *   GET  ?action=form [&id=]                      -> views/tien-nghi/form.jsp        (không id = thêm mới)
- *   GET  ?action=chiTiet&id=                       -> amenity inventory and room assignment
- *   POST action=luu   (id, tenTienNghi, soLuong)  -> thêm/sửa rồi redirect về danh sách
- *   POST action=xoa   (id)
- *   POST action=capNhatPhongChoTienNghi (idTienNghi, idPhong[])
+ * Servlet quản lý danh mục tiện nghi, tồn kho tiện nghi và phân bổ tiện nghi cho từng phòng.
+ * <p>URL: /tien-nghi
+ * <ul>
+ *   <li>GET ?action=danhSach (mặc định) [&amp;tuKhoa=] - danh sách tiện nghi</li>
+ *   <li>GET ?action=form [&amp;id=] - form thêm mới hoặc cập nhật tiện nghi</li>
+ *   <li>GET ?action=chiTiet&amp;id= - tồn kho và danh sách phòng đang dùng tiện nghi</li>
+ *   <li>GET ?action=phong [&amp;idPhong=] - màn hình gán tiện nghi cho một phòng</li>
+ *   <li>POST action=luu / xoa / capNhatPhongChoTienNghi / capNhatTienNghiChoPhong</li>
+ * </ul>
  */
 @WebServlet("/tien-nghi")
 public class TienNghiServlet extends HttpServlet {
     private static final String VIEW = "/quan-ly-tien-nghi/";
     private final TienNghiRepository service = new TienNghiRepository();
 
+    /** Điều phối các màn hình xem danh sách, form nhập, chi tiết tiện nghi và gán phòng. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
@@ -48,6 +51,7 @@ public class TienNghiServlet extends HttpServlet {
         }
     }
 
+    /** Điều phối các thao tác thêm/sửa, xóa tiện nghi và cập nhật phân bổ tiện nghi - phòng. */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
@@ -78,6 +82,7 @@ public class TienNghiServlet extends HttpServlet {
     }
 
     // ----------------------------------------------------------------- GET
+    /** Hiển thị danh sách tiện nghi có lọc theo từ khóa. */
     private void hienDanhSach(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String tuKhoa = RequestUtil.chuoi(req, "tuKhoa");
         req.setAttribute("dsTienNghi", service.danhSach(tuKhoa));
@@ -85,6 +90,7 @@ public class TienNghiServlet extends HttpServlet {
         req.getRequestDispatcher(VIEW + "view.jsp").forward(req, resp);
     }
 
+    /** Hiển thị chi tiết tồn kho tiện nghi và thống kê số lượng đã gán cho từng phòng. */
     private void hienChiTiet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         Long id = RequestUtil.soLong(req, "id");
         if (id == null) throw new NghiepVuException("Thiếu mã tiện nghi.");
@@ -107,6 +113,7 @@ public class TienNghiServlet extends HttpServlet {
         req.getRequestDispatcher(VIEW + "chi-tiet.jsp").forward(req, resp);
     }
 
+    /** Hiển thị form thêm mới (khi không có id) hoặc chỉnh sửa tiện nghi kèm số lượng đã gán. */
     private void hienForm(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         Long id = RequestUtil.soLong(req, "id");
         req.setAttribute("tienNghi", id == null ? null : service.layTheoId(id));
@@ -114,6 +121,7 @@ public class TienNghiServlet extends HttpServlet {
         req.getRequestDispatcher(VIEW + (id == null ? "add.jsp" : "view-update.jsp")).forward(req, resp);
     }
 
+    /** Hiển thị màn hình gán tiện nghi và số lượng tương ứng cho một phòng cụ thể. */
     private void hienGanPhong(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         Long roomId = RequestUtil.soLong(req, "idPhong");
         List<Phong> rooms = service.danhSachPhong();
@@ -128,6 +136,7 @@ public class TienNghiServlet extends HttpServlet {
     }
 
     // ----------------------------------------------------------------- POST
+    /** Lưu mới hoặc cập nhật tên và tổng số lượng kho của tiện nghi. */
     private void luu(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         Long id = RequestUtil.soLong(req, "id");
         String ten = req.getParameter("tenTienNghi");
@@ -146,6 +155,7 @@ public class TienNghiServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + "/tien-nghi");
     }
 
+    /** Xóa tiện nghi khỏi danh mục; báo lỗi thân thiện nếu còn dữ liệu phòng liên quan. */
     private void xoa(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         try {
             service.xoa(RequestUtil.soLong(req, "id"));
@@ -159,6 +169,7 @@ public class TienNghiServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + "/tien-nghi");
     }
 
+    /** Cập nhật danh sách phòng và số lượng được cấp cho một tiện nghi từ trang chi tiết. */
     private void capNhatPhongChoTienNghi(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         Long amenityId = RequestUtil.soLong(req, "idTienNghi");
         try {
@@ -171,6 +182,7 @@ public class TienNghiServlet extends HttpServlet {
                 ? "/tien-nghi" : "/tien-nghi?action=chiTiet&id=" + amenityId));
     }
 
+    /** Cập nhật danh sách tiện nghi và số lượng được trang bị cho một phòng. */
     private void capNhatTienNghiChoPhong(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         Long roomId = RequestUtil.soLong(req, "idPhong");
         try {

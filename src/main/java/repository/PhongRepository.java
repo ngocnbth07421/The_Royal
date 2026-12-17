@@ -12,9 +12,18 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Repository quản lý phòng ({@link Phong}): tìm kiếm phòng công khai có lọc/phân trang,
+ * suy diễn và đồng bộ trạng thái vận hành từ đơn đặt phòng/tạm giữ/dọn phòng, và các thao tác CRUD.
+ */
 public class PhongRepository {
+    /** Kết quả phân trang danh sách phòng hiển thị trên trang công khai. */
     public record PublicRoomPage(List<Phong> rooms, long total, int page, int totalPages) {}
 
+    /**
+     * Tìm kiếm và phân trang danh sách phòng công khai theo nhiều tiêu chí
+     * (từ khóa, tòa nhà, tầng, hạng phòng, loại giường, loại phòng, số khách và thứ tự sắp xếp).
+     */
     public PublicRoomPage searchPublicRooms(String keyword, Long buildingId, Long floorId, Long gradeId,
                                            Long bedId, Long roomTypeId, Integer guests, String sort,
                                            int requestedPage, int pageSize) {
@@ -34,6 +43,7 @@ public class PhongRepository {
             if (bedId != null) { filters.append(" AND lg.id = :bed "); parameters.put("bed", bedId); }
             if (roomTypeId != null) { filters.append(" AND lp.id = :roomType "); parameters.put("roomType", roomTypeId); }
             if (guests != null) {
+                // Chuẩn hóa sức chứa theo mã loại giường chuẩn và giới hạn trong khoảng 1..4 khách
                 filters.append("""
                      AND (CASE
                        WHEN upper(trim(lg.maLoaiGiuong)) = 'SINGLE' THEN 1
@@ -68,7 +78,7 @@ public class PhongRepository {
         return HibernateConfig.getFACTORY().openSession();
     }
 
-    /** Unclassified rooms are unavailable for sale and must stay in technical maintenance. */
+    /** Chuyển các phòng chưa gán loại phòng về trạng thái Bảo trì vì không đủ điều kiện mở bán. */
     public void capNhatTrangThaiPhongChuaPhanLoai() {
         try (Session session = getSession()) {
             Transaction transaction = session.beginTransaction();
@@ -84,7 +94,7 @@ public class PhongRepository {
         }
     }
 
-    /** Persist the same booking-derived state used by the room map so every screen reads one status. */
+    /** Đồng bộ và lưu trạng thái vận hành suy ra từ đơn đặt phòng xuống bảng phòng để mọi màn hình đọc thống nhất. */
     public void dongBoTrangThaiPhong() {
         capNhatTrangThaiPhongChuaPhanLoai();
         Map<Long, String> bookingStatuses = getBookingRoomStatuses();
@@ -102,6 +112,7 @@ public class PhongRepository {
         }
     }
 
+    /** Lấy toàn bộ danh sách phòng kèm tầng, tòa nhà, loại phòng và tiện nghi. */
     public List<Phong> getAll() {
         try (Session session = getSession()) {
             return session.createQuery(
@@ -110,6 +121,7 @@ public class PhongRepository {
         }
     }
 
+    /** Lấy danh sách phòng theo trang (page bắt đầu từ 1). */
     public List<Phong> getPage(int page, int pageSize) {
         try (Session session = getSession()) {
             return session.createQuery("""
@@ -125,7 +137,7 @@ public class PhongRepository {
         }
     }
 
-    /** All rooms for the shared client-side table pager used by the management screen. */
+    /** Lấy toàn bộ danh sách phòng kèm hạng phòng và loại giường cho bảng quản lý phân trang phía client. */
     public List<Phong> getAllForList() {
         try (Session session = getSession()) {
             return session.createQuery("""
@@ -141,6 +153,7 @@ public class PhongRepository {
         }
     }
 
+    /** Lấy chi tiết một phòng kèm tầng, tòa nhà, loại phòng, loại giường và hạng phòng. */
     public Phong getDetailed(Long id) {
         try (Session session = getSession()) {
             List<Phong> rows = session.createQuery("""
@@ -153,6 +166,7 @@ public class PhongRepository {
         }
     }
 
+    /** Lấy danh sách các lượt đặt phòng còn hiệu lực/lịch sử gắn với một phòng (loại trừ đơn đã hủy hoặc không thành công). */
     public List<DatPhongChiTiet> getBookingPeriods(Long idPhong) {
         try (Session session = getSession()) {
             return session.createQuery("""
@@ -199,15 +213,16 @@ public class PhongRepository {
                 String bookingStatus = (String) row[1];
                 String operational;
                 if (DatPhongChiTiet.KHACH_DANG_O.equals(bookingStatus) || "KHACH_DANG_O".equals(bookingStatus)) {
-                    // The detail status is set only after check-in; actual check-in may be earlier than scheduled.
+                    // Chi tiết chỉ chuyển sang KHACH_DANG_O sau khi check-in thực tế (có thể sớm hơn giờ dự kiến)
                     operational = Phong.DANG_O;
                 } else {
                     operational = Phong.GIU_CHO;
                 }
-                // An occupied stay takes precedence over another reservation for the same room.
+                // Trạng thái đang ở luôn ưu tiên cao hơn trạng thái giữ chỗ trên cùng một phòng
                 if (!Phong.DANG_O.equals(result.get(roomId)) || Phong.DANG_O.equals(operational))
                     result.put(roomId, operational);
             }
+            // Kiểm tra thêm bảng giữ chỗ tạm thời (giu_cho_phong) nếu đã được tạo trong CSDL
             String holdSql = "SELECT DISTINCT id_phong FROM dbo.giu_cho_phong WHERE thoi_gian_het_han>:now";
             if (byDateRange) holdSql += " AND thoi_gian_nhan<:checkout AND thoi_gian_tra>:checkin";
             try {
@@ -219,8 +234,9 @@ public class PhongRepository {
                         if (row instanceof Number id) result.putIfAbsent(id.longValue(), Phong.TAM_GIU);
                 }
             } catch (RuntimeException ignored) {
-                // Keep the room map usable when an installation has not yet run the hold-table migration.
+                // Giữ sơ đồ phòng hoạt động bình thường nếu môi trường chưa chạy migration bảng giu_cho_phong
             }
+            // Khi xem hiện tại (không lọc khoảng ngày), đánh dấu Cần dọn nếu phòng còn nhiệm vụ dọn phòng đang mở
             if (!byDateRange) {
                 List<Long> openCleaningRoomIds = session.createQuery("""
                                 SELECT DISTINCT ls.phong.id
@@ -236,6 +252,7 @@ public class PhongRepository {
                     if (roomId != null) result.putIfAbsent(roomId, Phong.CAN_DON);
                 }
             }
+            // Khung thời gian dọn phòng 2 giờ sau lần check-out gần nhất: trong 2 giờ là Cần dọn, sau 2 giờ là Sẵn sàng
             {
                 LocalDateTime referenceCheckIn = byDateRange ? checkIn.atTime(14, 0) : LocalDateTime.now();
                 LocalDateTime housekeepingCutoff = referenceCheckIn.minusHours(2);
@@ -260,7 +277,7 @@ public class PhongRepository {
         }
     }
 
-    /** Apply the same booking-derived operational status to the floor plan and room-management list. */
+    /** Áp dụng trạng thái vận hành suy ra từ đơn đặt lên danh sách phòng cho sơ đồ phòng và màn hình quản lý. */
     public void apDungTrangThaiDon(List<Phong> rooms, Map<Long, String> bookingStatuses) {
         if (rooms == null || bookingStatuses == null) return;
         for (Phong room : rooms) {
@@ -271,13 +288,13 @@ public class PhongRepository {
             }
             String bookingStatus = bookingStatuses.get(room.getId());
             String storedStatus = room.getTrangThai();
-            // An active checked-in stay always takes precedence so the room map stays in sync with bookings.
+            // Khách đang lưu trú luôn có độ ưu tiên cao nhất để sơ đồ phòng đồng bộ với đơn đặt
             if (Phong.DANG_O.equals(bookingStatus)) {
                 room.setTrangThai(Phong.DANG_O);
                 continue;
             }
-            // Keep maintenance and the 2-hour housekeeping window visible; after the
-            // window, the status map marks the room ready unless a new booking overrides it.
+            // Giữ nguyên trạng thái Bảo trì và khung Cần dọn 2 giờ sau check-out;
+            // hết khung dọn phòng thì trả về Sẵn sàng trừ khi có đơn mới ghi đè
             if (Phong.BAO_TRI.equalsIgnoreCase(storedStatus)) {
                 continue;
             }
@@ -296,12 +313,14 @@ public class PhongRepository {
         }
     }
 
+    /** Đếm tổng số phòng hiện có. */
     public long count() {
         try (Session session = getSession()) {
             return session.createQuery("SELECT COUNT(p.id) FROM Phong p", Long.class).uniqueResult();
         }
     }
 
+    /** Lấy một phòng theo mã định danh kèm tầng và loại phòng. */
     public Phong getOne(Long id) {
         try (Session session = getSession()) {
             List<Phong> rows = session.createQuery("""
@@ -316,6 +335,7 @@ public class PhongRepository {
         }
     }
 
+    /** Tìm phòng theo mã phòng (ví dụ: P101). */
     public Phong findByMaPhong(String maPhong) {
         try (Session session = getSession()) {
             return session.createQuery("FROM Phong WHERE maPhong = :maPhong", Phong.class)
@@ -324,6 +344,7 @@ public class PhongRepository {
         }
     }
 
+    /** Thêm mới một phòng và gắn tham chiếu tới tầng, loại phòng đã chọn. */
     public void add(Phong phong) {
         Transaction tx = null;
         try (Session session = getSession()) {
@@ -340,11 +361,13 @@ public class PhongRepository {
         }
     }
 
+    /** Rollback transaction an toàn và gắn lỗi rollback vào ngoại lệ gốc (suppressed) nếu có. */
     private void rollbackSafely(Transaction tx, RuntimeException original) {
         if (tx == null || !tx.isActive()) return;
         try { tx.rollback(); } catch (RuntimeException rollbackError) { original.addSuppressed(rollbackError); }
     }
 
+    /** Cập nhật thông tin phòng (mã phòng, tầng, loại phòng, hình ảnh, trạng thái, ghi chú). */
     public void update(Phong phong) {
         Transaction tx = null;
         try (Session session = getSession()) {
@@ -367,6 +390,7 @@ public class PhongRepository {
         }
     }
 
+    /** Xóa phòng theo mã định danh trong một transaction. */
     public void delete(Long id) {
         Transaction tx = null;
         try (Session session = getSession()) {

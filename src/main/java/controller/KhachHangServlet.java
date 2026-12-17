@@ -12,6 +12,11 @@ import util.RequestUtil;
 
 import java.io.IOException;
 
+/**
+ * Servlet quản lý hồ sơ khách hàng và thẻ thành viên nội bộ:
+ * tra cứu/lọc khách hàng, xem chi tiết lịch sử lưu trú, tạo khách hàng mới kèm tài khoản & thẻ,
+ * khóa/mở tài khoản và cấp/cập nhật/hủy thẻ thành viên.
+ */
 @WebServlet(name = "KhachHangServlet", value = {
         "/quan-ly-khach-hang/view",
         "/quan-ly-khach-hang/create",
@@ -25,6 +30,9 @@ public class KhachHangServlet extends HttpServlet {
 
     private final KhachHangRepository khachHangRepository = new KhachHangRepository();
 
+    /**
+     * Điều phối yêu cầu GET xem danh sách hoặc chi tiết khách hàng sau khi kiểm tra quyền nhân viên.
+     */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
@@ -43,6 +51,10 @@ public class KhachHangServlet extends HttpServlet {
         }
     }
 
+    /**
+     * Hiển thị danh sách khách hàng có lọc theo từ khóa, trạng thái và hạng thành viên;
+     * đồng thời đồng bộ lại hạng thành viên theo năm trước khi truy vấn.
+     */
     private void view(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         repository.HangThanhVienRepository.capNhatTatCaHangTheoNam();
         String tuKhoa = RequestUtil.chuoi(req, "tuKhoa");
@@ -62,6 +74,9 @@ public class KhachHangServlet extends HttpServlet {
         req.getRequestDispatcher("/quan-ly-khach-hang/view.jsp").forward(req, resp);
     }
 
+    /**
+     * Hiển thị hồ sơ chi tiết khách hàng kèm lịch sử đặt phòng và thông tin thẻ thành viên.
+     */
     private void detail(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         Long id = RequestUtil.soLong(req, "id");
         if (id == null) throw new NghiepVuException("Thiếu ID khách hàng.");
@@ -74,6 +89,10 @@ public class KhachHangServlet extends HttpServlet {
         req.getRequestDispatcher("/quan-ly-khach-hang/detail.jsp").forward(req, resp);
     }
 
+    /**
+     * Xử lý các yêu cầu POST: tạo khách hàng mới, khóa/mở tài khoản và các thao tác thẻ thành viên
+     * (tạo thẻ, đổi trạng thái thẻ, hủy thẻ — chỉ dành cho ADMIN và QUAN_LY).
+     */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
@@ -142,6 +161,9 @@ public class KhachHangServlet extends HttpServlet {
         }
     }
 
+    /**
+     * Lưu tạm dữ liệu form thêm khách hàng vào session khi xảy ra lỗi để người dùng không phải nhập lại.
+     */
     private void luuBanNhapKhachHang(HttpServletRequest req, String url) {
         if (!"/quan-ly-khach-hang/create".equals(url)) return;
         java.util.Map<String, String> draft = new java.util.HashMap<>();
@@ -151,22 +173,28 @@ public class KhachHangServlet extends HttpServlet {
         req.getSession().setAttribute("khachHangMoiDraft", draft);
     }
 
+    /** Kiểm tra quyền quản lý thẻ thành viên (chỉ ADMIN hoặc QUAN_LY). */
     private boolean coQuyenQuanLyThe(HttpServletRequest req) {
         entity.VaiTro role = (entity.VaiTro) req.getSession().getAttribute("currentRole");
         String code = role == null ? "" : role.getMaVaiTro();
         return "ADMIN".equalsIgnoreCase(code) || "QUAN_LY".equalsIgnoreCase(code);
     }
 
+    /**
+     * Kiểm tra quyền truy cập trang quản lý khách hàng (ADMIN, QUAN_LY, LE_TAN, KE_TOAN);
+     * nếu không hợp lệ thì chuyển hướng về trang chủ.
+     */
     private boolean coQuyenQuanLyKhachHang(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         jakarta.servlet.http.HttpSession session = req.getSession(false);
         Object roleValue = session == null ? null : session.getAttribute("currentRole");
         String roleCode = roleValue instanceof entity.VaiTro role ? role.getMaVaiTro() : "";
         if (java.util.Set.of("ADMIN", "QUAN_LY", "LE_TAN", "KE_TOAN").contains(roleCode.toUpperCase(java.util.Locale.ROOT))) return true;
-        // Customer accounts and expired sessions must never open the internal CRM pages.
+        // Tài khoản khách hàng và phiên hết hạn không bao giờ được truy cập các trang CRM nội bộ.
         resp.sendRedirect(req.getContextPath() + "/");
         return false;
     }
 
+    /** Chuyển hướng về trang chi tiết khách hàng sau thao tác thẻ, hoặc về trang danh sách nếu là thao tác khác. */
     private void redirectSauThaoTacThe(HttpServletRequest req, HttpServletResponse resp, String url) throws IOException {
         if (url.endsWith("create-card") || url.endsWith("card-status") || url.endsWith("cancel-card")) {
             String id = req.getParameter("id");

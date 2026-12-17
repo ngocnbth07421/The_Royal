@@ -23,11 +23,19 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
 
+/**
+ * Servlet công khai cho khách hàng tìm kiếm, lọc danh sách phòng nghỉ (/phong-nghi)
+ * và xem chi tiết một phòng kèm tiện nghi, đánh giá (/phong-nghi/chi-tiet).
+ */
 @WebServlet(urlPatterns = {"/phong-nghi", "/phong-nghi/chi-tiet"})
 public class PublicRoomServlet extends HttpServlet {
     private final PhongRepository rooms = new PhongRepository();
     private static final int PAGE_SIZE = 25;
 
+    /**
+     * Xử lý xem chi tiết phòng hoặc tìm kiếm/lọc danh sách phòng công khai.
+     * Khi khách chọn ngày nhận/trả phòng, lọc thêm theo tình trạng phòng trống thực tế.
+     */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
@@ -73,6 +81,7 @@ public class PublicRoomServlet extends HttpServlet {
         boolean datesSelected = (checkIn != null && !checkIn.isBlank()) || (checkOut != null && !checkOut.isBlank());
         PhongRepository.PublicRoomPage result;
         try {
+            // Kiểm tra số lượng khách hợp lệ và đối chiếu với sức chứa tối đa của loại phòng / loại giường đã chọn
             Integer guests = guestValue == null || guestValue.isBlank() ? null : RequestUtil.soInt(req, "soNguoi", 1);
             if (guests != null && (guests < 1 || guests > 4))
                 throw new NghiepVuException("Số khách phải từ 1 đến 4.");
@@ -90,6 +99,7 @@ public class PublicRoomServlet extends HttpServlet {
             if (guests != null && capacity != null && guests > capacity)
                 throw new NghiepVuException("Loại phòng hoặc giường đã chọn chỉ nhận tối đa " + capacity + " khách.");
             if (datesSelected) {
+                // Có chọn ngày: tra cứu phòng trống trong khoảng lưu trú rồi lọc và phân trang trên bộ nhớ
                 var arrival = RequestUtil.ngay(req, "nhanPhong");
                 var departure = RequestUtil.ngay(req, "traPhong");
                 var session = req.getSession(false);
@@ -120,6 +130,7 @@ public class PublicRoomServlet extends HttpServlet {
                 result = new PhongRepository.PublicRoomPage(matches.subList(start, Math.min(start + PAGE_SIZE, matches.size())),
                         matches.size(), current, pages);
             } else {
+                // Không chọn ngày: truy vấn danh sách phòng công khai có phân trang trực tiếp từ repository
                 result = rooms.searchPublicRooms(keyword, building, floor, grade, bed, roomType, guests, sort, page, PAGE_SIZE);
             }
         } catch (NghiepVuException ex) {
@@ -157,6 +168,7 @@ public class PublicRoomServlet extends HttpServlet {
         req.getRequestDispatcher("/khach-hang/danh-sach-phong.jsp").forward(req, resp);
     }
 
+    /** Chuyển chuỗi sang ID dương hợp lệ; trả về null nếu không hợp lệ hoặc <= 0. */
     private static Long positiveId(String value) {
         try {
             long id = Long.parseLong(value);
@@ -166,10 +178,15 @@ public class PublicRoomServlet extends HttpServlet {
         }
     }
 
+    /** Kiểm tra chuỗi có chứa từ khóa tìm kiếm (không phân biệt hoa thường) hay không. */
     private static boolean contains(String value, String term) {
         return value != null && value.toLowerCase(Locale.ROOT).contains(term);
     }
 
+    /**
+     * Chuẩn hóa đường dẫn ảnh phòng để hiển thị an toàn trên trình duyệt:
+     * bỏ qua ảnh mặc định và chặn các đường dẫn chứa ký tự traversal/scheme không hợp lệ.
+     */
     private static String roomImageUrl(String contextPath, String value) {
         if (value == null || value.isBlank()) return null;
         String path = value.trim();

@@ -11,10 +11,18 @@ import util.FlashMessage;
 
 import java.io.IOException;
 
+/**
+ * Servlet quản lý cấu hình hạng thành viên ({@code /quan-ly-hang-thanh-vien}):
+ * hiển thị danh sách hạng, tạo/cập nhật mức ưu đãi và xóa hạng kèm xét lại thẻ thành viên.
+ * Chỉ dành cho vai trò {@code ADMIN} và {@code QUAN_LY}.
+ */
 @WebServlet("/quan-ly-hang-thanh-vien")
 public class HangThanhVienServlet extends HttpServlet {
     private final HangThanhVienRepository repository = new HangThanhVienRepository();
 
+    /**
+     * Hiển thị danh sách hạng thành viên và nạp thông tin hạng cần chỉnh sửa (nếu có tham số {@code edit}).
+     */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
@@ -40,6 +48,9 @@ public class HangThanhVienServlet extends HttpServlet {
         req.getRequestDispatcher("/quan-ly-hang-thanh-vien/view.jsp").forward(req, resp);
     }
 
+    /**
+     * Xử lý thêm/cập nhật ({@code action=luu}) hoặc xóa hạng thành viên ({@code action=xoa}).
+     */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         req.setCharacterEncoding("UTF-8");
@@ -60,6 +71,7 @@ public class HangThanhVienServlet extends HttpServlet {
                 if (hang.getIdHangThanhVien() != null) {
                     HangThanhVien current = repository.getOne(hang.getIdHangThanhVien());
                     if (current == null) throw new NghiepVuException("Không tìm thấy hạng thành viên cần sửa.");
+                    // Bảo vệ mã hạng mặc định HOI_VIEN để không làm gãy logic cấp thẻ mặc định.
                     if ("HOI_VIEN".equalsIgnoreCase(current.getMaHangThanhVien())
                             && !"HOI_VIEN".equals(hang.getMaHangThanhVien()))
                         throw new NghiepVuException("Không thể đổi mã hạng Hội viên mặc định của hệ thống.");
@@ -86,6 +98,9 @@ public class HangThanhVienServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + "/quan-ly-hang-thanh-vien");
     }
 
+    /**
+     * Kiểm tra quyền quản trị (chỉ ADMIN hoặc QUAN_LY); tự trả lỗi 403 nếu không đủ quyền.
+     */
     private boolean coQuyenQuanTri(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         Object value = req.getSession().getAttribute("currentRole");
         String code = value instanceof entity.VaiTro role ? role.getMaVaiTro() : "";
@@ -94,21 +109,25 @@ public class HangThanhVienServlet extends HttpServlet {
         return false;
     }
 
+    /** Kiểm tra chuỗi bắt buộc không rỗng và trả về giá trị đã cắt khoảng trắng. */
     private static String required(String value, String message) {
         if (value == null || value.isBlank()) throw new NghiepVuException(message);
         return value.trim();
     }
 
+    /** Chuyển chuỗi ID tùy chọn sang {@link Long}; ném {@link NghiepVuException} nếu sai định dạng. */
     private static Long parseOptionalLong(String value) {
         if (value == null || value.isBlank()) return null;
         try { return Long.valueOf(value); }
         catch (RuntimeException e) { throw new NghiepVuException("ID hạng không hợp lệ."); }
     }
 
+    /** Chuyển chuỗi sang số nguyên; ném {@link NghiepVuException} với thông báo tùy chỉnh nếu không hợp lệ. */
     private static Integer parseInteger(String value, String message) {
         try { return Integer.valueOf(value); } catch (RuntimeException e) { throw new NghiepVuException(message); }
     }
 
+    /** Chuyển chuỗi phần trăm giảm giá sang {@link Short} và kiểm tra nằm trong khoảng 0..100%. */
     private static Short parsePercent(String value, String label) {
         try {
             int percent = Integer.parseInt(value);

@@ -19,13 +19,22 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/**
+ * Servlet trang tổng quan quản trị ({@code /trang-chu}): hiển thị chỉ số vận hành,
+ * báo cáo doanh thu theo kỳ và vị trí phòng, biểu đồ phân bổ đặt phòng/dịch vụ và xuất báo cáo Excel.
+ */
 @WebServlet("/trang-chu")
 public class DashboardServlet extends HttpServlet {
     private final DashboardRepository dashboardRepository = new DashboardRepository();
 
+    /**
+     * Nạp dữ liệu thống kê tổng quan theo bộ lọc thời gian và khu vực phòng;
+     * nếu {@code action=exportRevenue} thì xuất trực tiếp file Excel doanh thu.
+     */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
+        // Chỉ cho phép tài khoản nội bộ (khác vai trò KHACH_HANG) truy cập trang tổng quan.
         HttpSession session = req.getSession(false);
         Object account = session == null ? null : session.getAttribute("currentNguoiDung");
         Object roleValue = session == null ? null : session.getAttribute("currentRole");
@@ -36,6 +45,7 @@ public class DashboardServlet extends HttpServlet {
             return;
         }
 
+        // Chuẩn hóa kỳ báo cáo và kiểm tra tính hợp lệ của năm, tháng, khoảng ngày tùy chọn.
         String period = req.getParameter("period");
         if (!"day".equals(period) && !"month".equals(period) && !"quarter".equals(period) && !"year".equals(period) && !"range".equals(period)) period = "month";
         int year = parseInt(req.getParameter("year"), Year.now().getValue());
@@ -71,6 +81,7 @@ public class DashboardServlet extends HttpServlet {
                     + endDate.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
             default -> String.valueOf(year);
         };
+        // Nếu người dùng yêu cầu xuất báo cáo thì trả thẳng file Excel thay vì render JSP.
         if ("exportRevenue".equals(req.getParameter("action"))) {
             RevenueExcelExporter.export(resp, stats, revenueReport, periodLabel, rangeLabel);
             return;
@@ -97,6 +108,7 @@ public class DashboardServlet extends HttpServlet {
         req.setAttribute("startDate", req.getParameter("startDate"));
         req.setAttribute("endDate", req.getParameter("endDate"));
         req.setAttribute("rangeError", rangeError);
+        // Gom danh sách tòa nhà, tầng và phòng từ kết quả phẳng để phục vụ bộ lọc liên cấp trên giao diện.
         List<Object[]> locationRows = dashboardRepository.loadRoomFilterRows();
         Map<Long, Map<String, Object>> buildingOptions = new LinkedHashMap<>();
         Map<Long, Map<String, Object>> floorOptions = new LinkedHashMap<>();
@@ -119,16 +131,19 @@ public class DashboardServlet extends HttpServlet {
         req.getRequestDispatcher("/trang-chu/dashboard.jsp").forward(req, resp);
     }
 
+    /** Chuyển chuỗi sang số nguyên, trả về giá trị mặc định nếu null hoặc sai định dạng. */
     private int parseInt(String value, int fallback) {
         try { return value == null ? fallback : Integer.parseInt(value); }
         catch (NumberFormatException ignored) { return fallback; }
     }
 
+    /** Chuyển chuỗi sang {@link Long}, trả về {@code null} nếu rỗng hoặc không hợp lệ. */
     private Long parseLong(String value) {
         try { return value == null || value.isBlank() ? null : Long.valueOf(value); }
         catch (NumberFormatException ignored) { return null; }
     }
 
+    /** Chuyển chuỗi ISO (yyyy-MM-dd) sang {@link LocalDate}, trả về {@code null} nếu không hợp lệ. */
     private LocalDate parseDate(String value) {
         try { return value == null || value.isBlank() ? null : LocalDate.parse(value); }
         catch (java.time.format.DateTimeParseException ignored) { return null; }

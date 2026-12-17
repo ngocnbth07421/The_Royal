@@ -9,6 +9,10 @@ import repository.VaiTroRepository;
 
 import java.io.IOException;
 
+/**
+ * Servlet xử lý các đường dẫn liên quan đến vai trò; hiện nạp danh sách vai trò
+ * và chuyển tiếp sang màn hình quản lý nhân viên.
+ */
 @WebServlet(name = "controller.VaiTroServlet", value = {
         "/vai-tro/view",
         "/vai-tro/detail",
@@ -20,6 +24,7 @@ import java.io.IOException;
 public class VaiTroServlet extends HttpServlet {
     private final VaiTroRepository vaiTroRepository = new VaiTroRepository();
 
+    /** Nạp toàn bộ danh sách vai trò và chuyển tiếp tới trang quản lý nhân viên. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");

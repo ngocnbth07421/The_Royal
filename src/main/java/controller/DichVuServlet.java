@@ -17,6 +17,10 @@ import java.time.LocalDate;
 import java.text.Normalizer;
 import java.util.Locale;
 
+/**
+ * Servlet quản lý danh mục dịch vụ và lịch sử sử dụng dịch vụ của khách hàng:
+ * xem/tìm kiếm dịch vụ, thêm/sửa/bật-tắt trạng thái dịch vụ và ghi nhận/cập nhật/xóa lượt sử dụng dịch vụ.
+ */
 public class DichVuServlet extends HttpServlet {
 
     private final DichVuRepository dichVuRepository =
@@ -29,6 +33,10 @@ public class DichVuServlet extends HttpServlet {
     // LOAD DU LIEU CUA CA 2 BANG
     // =========================
 
+    /**
+     * Nạp dữ liệu cho trang chính quản lý dịch vụ theo tab đang chọn:
+     * tab {@code usage} (lịch sử sử dụng có lọc & phân trang) hoặc tab danh mục dịch vụ mặc định.
+     */
     private void loadData(HttpServletRequest req) {
         if (req.getAttribute("serviceTab") == null) {
             req.setAttribute("serviceTab", req.getParameter("tab"));
@@ -64,21 +72,27 @@ public class DichVuServlet extends HttpServlet {
         }
     }
 
+    /** Chuyển chuỗi sang {@link Long}, trả về {@code null} nếu rỗng hoặc không hợp lệ. */
     private Long parseLong(String value) {
         try { return value == null || value.isBlank() ? null : Long.valueOf(value); }
         catch (NumberFormatException ignored) { return null; }
     }
 
+    /** Chuyển chuỗi sang số nguyên, trả về giá trị mặc định nếu rỗng hoặc không hợp lệ. */
     private int parseInt(String value, int fallback) {
         try { return value == null || value.isBlank() ? fallback : Integer.parseInt(value); }
         catch (NumberFormatException ignored) { return fallback; }
     }
 
+    /** Chuyển chuỗi ISO (yyyy-MM-dd) sang {@link LocalDate}, trả về {@code null} nếu không hợp lệ. */
     private LocalDate parseDate(String value) {
         try { return value == null || value.isBlank() ? null : LocalDate.parse(value); }
         catch (java.time.format.DateTimeParseException ignored) { return null; }
     }
 
+    /**
+     * Hiển thị trang chi tiết một dịch vụ kèm danh sách đơn đang hoạt động và mã giảm giá dịch vụ khả dụng.
+     */
     private void showServiceDetail(HttpServletRequest req, HttpServletResponse resp, Long serviceId)
             throws ServletException, IOException {
         DichVu service = dichVuRepository.getOne(serviceId);
@@ -98,6 +112,9 @@ public class DichVuServlet extends HttpServlet {
         req.getRequestDispatcher("/quan-ly-dich-vu/service-detail.jsp").forward(req, resp);
     }
 
+    /**
+     * Hiển thị màn hình thêm dịch vụ nhanh cho một đơn/phòng đang lưu trú.
+     */
     private void showBookingUsage(HttpServletRequest req, HttpServletResponse resp, Long bookingId, Long roomId)
             throws ServletException, IOException {
         repository.DatPhongRepository bookingRepository = new repository.DatPhongRepository();
@@ -118,6 +135,9 @@ public class DichVuServlet extends HttpServlet {
         req.getRequestDispatcher("/quan-ly-dich-vu/booking-use.jsp").forward(req, resp);
     }
 
+    /**
+     * Tính số tiền giảm giá dịch vụ tự động theo hạng thành viên hiện tại của khách hàng.
+     */
     private BigDecimal calculateServiceDiscount(BigDecimal subtotal, Long idKhachHang) {
         int tierPercent = new repository.HangThanhVienRepository().phanTramGiamDichVuCuaKhach(idKhachHang);
         BigDecimal tierDiscount = subtotal.multiply(BigDecimal.valueOf(tierPercent))
@@ -125,6 +145,7 @@ public class DichVuServlet extends HttpServlet {
         return tierDiscount.min(subtotal).max(BigDecimal.ZERO);
     }
 
+    /** Nạp dữ liệu và chuyển tiếp tới trang giao diện quản lý dịch vụ chính. */
     private void showPage(HttpServletRequest req,
                           HttpServletResponse resp)
             throws ServletException, IOException {
@@ -135,6 +156,7 @@ public class DichVuServlet extends HttpServlet {
                 .forward(req, resp);
     }
 
+    /** Chuyển hướng về tab danh mục dịch vụ. */
     private void redirectView(HttpServletRequest req,
                               HttpServletResponse resp)
             throws IOException {
@@ -142,12 +164,14 @@ public class DichVuServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + "/quan-ly-dich-vu/view");
     }
 
+    /** Chuyển hướng về tab lịch sử sử dụng dịch vụ. */
     private void redirectUsageView(HttpServletRequest req,
                                    HttpServletResponse resp)
             throws IOException {
         resp.sendRedirect(req.getContextPath() + "/quan-ly-dich-vu/view?tab=usage");
     }
 
+    /** Gắn thông báo lỗi và hiển thị lại trang quản lý dịch vụ. */
     private void showError(HttpServletRequest req,
                            HttpServletResponse resp,
                            String message)
@@ -161,6 +185,10 @@ public class DichVuServlet extends HttpServlet {
     // DO GET
     // =========================
 
+    /**
+     * Điều phối các yêu cầu GET cho danh mục dịch vụ, form thêm/sửa, chi tiết dịch vụ
+     * và các thao tác xem/sửa/xóa lượt sử dụng dịch vụ.
+     */
     @Override
     protected void doGet(HttpServletRequest req,
                          HttpServletResponse resp)
@@ -251,6 +279,10 @@ public class DichVuServlet extends HttpServlet {
     // DO POST
     // =========================
 
+    /**
+     * Xử lý các yêu cầu POST: thêm/sửa/đổi trạng thái dịch vụ và thêm/sửa lượt sử dụng dịch vụ.
+     * Bắt lỗi tập trung để quay lại đúng màn hình nguồn (sơ đồ phòng, chi tiết dịch vụ hoặc form tạo/sửa).
+     */
     @Override
     protected void doPost(HttpServletRequest req,
                           HttpServletResponse resp)
@@ -445,6 +477,9 @@ public class DichVuServlet extends HttpServlet {
         }
     }
 
+    /**
+     * Tự động sinh mã dịch vụ chuẩn hóa theo định dạng {@code DV_<TEN_KHONG_DAU>} (tối đa 20 ký tự).
+     */
     private String generateServiceCode(String name) {
         String normalized = Normalizer.normalize(name == null ? "" : name.trim().replace('đ', 'd').replace('Đ', 'D'), Normalizer.Form.NFD)
                 .replaceAll("\\p{M}+", "")
@@ -457,6 +492,9 @@ public class DichVuServlet extends HttpServlet {
         return code;
     }
 
+    /**
+     * Kiểm tra dữ liệu đầu vào và điền thông tin lượt sử dụng dịch vụ (đơn đặt phòng, dịch vụ, số lượng, thành tiền, giảm giá hạng thành viên).
+     */
     private void populateServiceUsage(HttpServletRequest req, SuDungDichVu usage) {
         Long bookingId = parseLong(req.getParameter("id_dat_phong"));
         Long serviceId = Long.valueOf(req.getParameter("id_dich_vu"));
@@ -472,13 +510,11 @@ public class DichVuServlet extends HttpServlet {
         entity.DatPhong booking;
         if ("true".equals(req.getParameter("roomMapReturn"))) {
             Long roomId = parseLong(req.getParameter("roomId"));
-            // Prefer validating the booking id submitted with the selected
-            // room, then recover by room if the map's cached id is stale.
+            // Ưu tiên xác thực theo mã đơn gửi từ sơ đồ phòng; nếu mã đơn cũ bị lệch thì dò lại theo phòng đang ở.
             booking = bookingId == null ? null : bookings.layDonDangLuuTru(bookingId, roomId);
             if (booking == null && roomId != null)
                 booking = bookings.layDonDangLuuTruTheoPhong(roomId);
-            // If the browser omitted roomId but submitted a valid in-stay
-            // booking id, still allow the service to be attached to that order.
+            // Nếu trình duyệt không gửi roomId nhưng mã đơn đang lưu trú hợp lệ thì vẫn cho gắn dịch vụ vào đơn đó.
             if (booking == null && bookingId != null)
                 booking = bookings.layDonDangLuuTru(bookingId, null);
             if (booking == null)

@@ -17,12 +17,20 @@ import util.RequestUtil;
 import java.io.IOException;
 import java.math.BigDecimal;
 
+/**
+ * Servlet quản lý hóa đơn của đơn đặt phòng ({@code /hoa-don}):
+ * hiển thị chi tiết hóa đơn, gợi ý/áp dụng mã giảm giá và ghi nhận giao dịch thanh toán tại quầy.
+ */
 @WebServlet("/hoa-don")
 public class HoaDonServlet extends HttpServlet {
     private final HoaDonRepository invoices = new HoaDonRepository();
     private final DatPhongRepository bookings = new DatPhongRepository();
     private final ThanhToanRepository payments = new ThanhToanRepository();
 
+    /**
+     * Hiển thị hóa đơn và lịch sử thanh toán của một đơn đặt phòng.
+     * Chỉ cho phép nhân viên có thẩm quyền hoặc chính khách hàng sở hữu đơn truy cập.
+     */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         FlashMessage.nap(req);
@@ -52,6 +60,10 @@ public class HoaDonServlet extends HttpServlet {
         }
     }
 
+    /**
+     * Xử lý thao tác của nhân viên trên hóa đơn: áp dụng mã giảm giá ({@code apDungMaGiamGia})
+     * hoặc ghi nhận thanh toán tiền mặt/chuyển khoản ({@code ghiNhanThanhToan}).
+     */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         req.setCharacterEncoding("UTF-8");
@@ -89,7 +101,10 @@ public class HoaDonServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + (id == null ? "/dat-phong" : "/hoa-don?id=" + id));
     }
 
-    /** Match operational staff permissions, including admin accounts without an employee profile. */
+    /**
+     * Kiểm tra quyền nhân viên xử lý hóa đơn (ADMIN, QUAN_LY, LE_TAN, KE_TOAN),
+     * bao gồm cả tài khoản quản trị không có bản ghi trong bảng nhân viên.
+     */
     private boolean coQuyenNhanVien(jakarta.servlet.http.HttpSession session) {
         if (session == null) return false;
         if (session.getAttribute("currentUser") instanceof NhanVien) return true;

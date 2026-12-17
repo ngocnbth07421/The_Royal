@@ -19,6 +19,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Repository quản lý tài chính khách sạn: danh mục thu chi ({@link DanhMucChi}),
+ * sổ thu chi ({@link BangThuChi}), thống kê doanh thu/thanh toán, chấm công và bảng lương ({@link entity.BangLuong}),
+ * cùng quy trình tổng kết doanh thu và lương hàng tháng vào sổ thu chi.
+ */
 public class QuanLyTaiChinhRepository {
     private static final ZoneId HOTEL_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final String DANH_MUC_DOANH_THU = "Doanh thu";
@@ -26,6 +31,7 @@ public class QuanLyTaiChinhRepository {
     private static final List<String> PAID_STATUSES = List.of("Thành công", "THANH_CONG");
     private static final List<String> CONFIRMED_PAYROLL_STATUSES = List.of("Đã xác nhận", "DA_XAC_NHAN");
 
+    /** Lấy danh sách danh mục thu chi người dùng được phép chọn (loại trừ 2 danh mục hệ thống Doanh thu và Lương nhân viên). */
     public List<DanhMucChi> layDanhMuc() {
         khoiTaoDanhMucChiMacDinh();
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
@@ -40,6 +46,7 @@ public class QuanLyTaiChinhRepository {
         }
     }
 
+    /** Lấy danh sách danh mục chi phí nhập tay, đảm bảo các danh mục chuẩn luôn tồn tại. */
     public List<DanhMucChi> layDanhMucChiPhiNhapTay() {
         khoiTaoDanhMucChiMacDinh();
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
@@ -53,7 +60,7 @@ public class QuanLyTaiChinhRepository {
         }
     }
 
-    /** Restore missing standard expense categories so they remain available for manual transactions. */
+    /** Tự động khôi phục các danh mục chi phí vận hành chuẩn nếu bị thiếu trong cơ sở dữ liệu. */
     private void khoiTaoDanhMucChiMacDinh() {
         Map<String, String> defaults = Map.of(
                 "Tiền điện", "Vận hành",
@@ -82,6 +89,7 @@ public class QuanLyTaiChinhRepository {
         }
     }
 
+    /** Lấy tối đa 200 giao dịch thu chi gần nhất kèm thông tin danh mục. */
     public List<BangThuChi> layGiaoDich() {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             return s.createQuery("""
@@ -92,6 +100,7 @@ public class QuanLyTaiChinhRepository {
         }
     }
 
+    /** Lấy tối đa 500 giao dịch thu chi trong khoảng thời gian {@code [start, endExclusive)}. */
     public List<BangThuChi> layGiaoDich(LocalDateTime start, LocalDateTime endExclusive) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             return s.createQuery("""
@@ -104,6 +113,7 @@ public class QuanLyTaiChinhRepository {
         }
     }
 
+    /** Đếm tổng số giao dịch thu chi thỏa điều kiện lọc để tính phân trang. */
     public long demGiaoDich(LocalDateTime start, LocalDateTime endExclusive, String keyword, String type, Long categoryId) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             var query = s.createQuery(buildTransactionCountHql(start, endExclusive, keyword, type, categoryId), Long.class);
@@ -112,6 +122,7 @@ public class QuanLyTaiChinhRepository {
         }
     }
 
+    /** Tìm kiếm và phân trang giao dịch thu chi theo khoảng thời gian, từ khóa, loại thu/chi và danh mục. */
     public List<BangThuChi> timGiaoDich(LocalDateTime start, LocalDateTime endExclusive, String keyword,
                                         String type, Long categoryId, int page, int pageSize) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
@@ -121,6 +132,7 @@ public class QuanLyTaiChinhRepository {
         }
     }
 
+    /** Xây dựng mệnh đề WHERE HQL dùng chung cho cả truy vấn đếm và truy vấn danh sách giao dịch thu chi. */
     private String buildTransactionWhere(LocalDateTime start, LocalDateTime endExclusive, String keyword, String type, Long categoryId) {
         StringBuilder hql = new StringBuilder(" where b.thoiGian >= :start");
         if (endExclusive != null) hql.append(" and b.thoiGian < :end");
@@ -139,6 +151,7 @@ public class QuanLyTaiChinhRepository {
                 + " order by b.thoiGian desc, b.idThuChi desc";
     }
 
+    /** Gán các tham số bộ lọc tương ứng cho câu HQL giao dịch thu chi. */
     private void bindTransactionFilters(org.hibernate.query.Query<?> query, LocalDateTime start, LocalDateTime endExclusive,
                                         String keyword, String type, Long categoryId) {
         query.setParameter("start", start);
@@ -151,11 +164,13 @@ public class QuanLyTaiChinhRepository {
         if (categoryId != null) query.setParameter("categoryId", categoryId);
     }
 
+    /** Kiểm tra chuỗi có thể parse thành số Long (dùng để tìm kiếm theo mã giao dịch). */
     private boolean isLong(String value) {
         try { Long.valueOf(value.trim()); return true; }
         catch (RuntimeException e) { return false; }
     }
 
+    /** Thống kê tổng số tiền thanh toán thành công toàn thời gian theo Tiền mặt, Chuyển khoản/VNPay và Tổng cộng. */
     public Map<String, BigDecimal> layThongKeThanhToan() {
         Map<String, BigDecimal> result = new LinkedHashMap<>();
         result.put("tienMat", BigDecimal.ZERO);
@@ -186,6 +201,7 @@ public class QuanLyTaiChinhRepository {
         return result;
     }
 
+    /** Thống kê tổng số tiền thanh toán thành công trong khoảng {@code [start, endExclusive)} theo phương thức thanh toán. */
     public Map<String, BigDecimal> layThongKeThanhToan(LocalDateTime start, LocalDateTime endExclusive) {
         Map<String, BigDecimal> result = new LinkedHashMap<>();
         result.put("tienMat", BigDecimal.ZERO);
@@ -217,6 +233,7 @@ public class QuanLyTaiChinhRepository {
         return result;
     }
 
+    /** Tính tổng doanh thu trong khoảng thời gian (gồm thanh toán đơn đặt phòng thành công + các khoản thu thủ công khác). */
     public BigDecimal layDoanhThu(LocalDateTime start, LocalDateTime endExclusive) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             BigDecimal payments = s.createQuery("""
@@ -238,7 +255,7 @@ public class QuanLyTaiChinhRepository {
         }
     }
 
-    /** Manually entered income, excluding the system's month-close revenue summaries. */
+    /** Tính tổng khoản thu nhập tay trong khoảng thời gian, loại trừ bút toán tổng kết doanh thu tự động cuối tháng. */
     public BigDecimal layThuNhapThuCong(LocalDateTime start, LocalDateTime endExclusive) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             return s.createQuery("""
@@ -252,6 +269,7 @@ public class QuanLyTaiChinhRepository {
         }
     }
 
+    /** Tính tổng chi phí nhập tay trong khoảng thời gian, loại trừ bút toán tổng kết lương nhân viên. */
     public BigDecimal layChiPhiThuCong(LocalDateTime start, LocalDateTime endExclusive) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             return s.createQuery("""
@@ -263,6 +281,7 @@ public class QuanLyTaiChinhRepository {
         }
     }
 
+    /** Tính tổng lương đã xác nhận chi trả trong khoảng ngày {@code [start, endInclusive]}. */
     public BigDecimal layLuongDaXacNhan(LocalDate start, LocalDate endInclusive) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             return s.createQuery("""
@@ -276,6 +295,7 @@ public class QuanLyTaiChinhRepository {
         }
     }
 
+    /** Lấy danh sách bảng lương trong khoảng ngày kèm thông tin nhân viên. */
     public List<entity.BangLuong> layBangLuong(LocalDate start, LocalDate endInclusive) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             return s.createQuery("""
@@ -287,7 +307,7 @@ public class QuanLyTaiChinhRepository {
         }
     }
 
-    /** Removes only unlinked payroll demo rows from the legacy seed date. */
+    /** Dọn các bản ghi bảng lương mẫu cũ (ngày 25/10/2026) không có liên kết với sổ thu chi. */
     public int xoaLuongMauCu() {
         LocalDate legacySeedDate = LocalDate.of(2026, 10, 25);
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
@@ -322,7 +342,11 @@ public class QuanLyTaiChinhRepository {
         }
     }
 
-    /** Creates or updates one employee's payroll record for a selected month. */
+    /**
+     * Tạo mới hoặc cập nhật bảng lương tháng cho một nhân viên (trả về {@code true} nếu tạo mới):
+     * kiểm tra số công/mức lương theo định mức 28 công, khóa bi quan nhân viên và bảng lương,
+     * đồng thời chặn sửa nếu tháng đã tổng kết lương hoặc bảng lương cá nhân đã xác nhận chi trả.
+     */
     public boolean ghiNhanBangLuong(Long employeeId, YearMonth month, BigDecimal base, int soCong,
                                     BigDecimal allowance, BigDecimal deduction, String status) {
         if (employeeId == null) throw new NghiepVuException("Vui lòng chọn nhân viên.");
@@ -410,7 +434,10 @@ public class QuanLyTaiChinhRepository {
         }
     }
 
-    /** Creates or refreshes the monthly cashbook expense from payrolls marked as paid. */
+    /**
+     * Tổng kết toàn bộ bảng lương đã xác nhận của một tháng đã kết thúc thành 1 bút toán CHI trong sổ thu chi và khóa tháng đó;
+     * yêu cầu mọi nhân viên đang hoạt động đều đã được xác nhận lương trước khi tổng kết.
+     */
     public boolean tongKetLuongThang(YearMonth month) {
         if (month == null || !month.isBefore(YearMonth.now(HOTEL_ZONE)))
             throw new NghiepVuException("Chỉ có thể tổng kết lương sau khi tháng lương đã kết thúc.");
@@ -482,6 +509,7 @@ public class QuanLyTaiChinhRepository {
         }
     }
 
+    /** Đếm số nhân viên có tài khoản đang hoạt động nhưng chưa có bảng lương xác nhận trong tháng chỉ định. */
     public long demNhanVienDangHoatDongChuaXacNhanLuong(YearMonth month) {
         if (month == null) return 0;
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
@@ -506,6 +534,7 @@ public class QuanLyTaiChinhRepository {
                 .setParameter("start", start).setParameter("end", end).getSingleResult();
     }
 
+    /** Kiểm tra tháng chỉ định đã có bút toán tổng kết lương trong sổ thu chi hay chưa. */
     public boolean daTongKetLuongThang(YearMonth month) {
         if (month == null) return false;
         LocalDateTime start = month.atDay(1).atStartOfDay();
@@ -524,11 +553,12 @@ public class QuanLyTaiChinhRepository {
         }
     }
 
+    /** Tạo chuỗi ghi chú chuẩn để định danh duy nhất bút toán tổng kết lương theo tháng. */
     private String noiDungTongKetLuong(YearMonth month) {
         return "Lương tháng " + String.format(java.util.Locale.ROOT, "%02d/ năm %d", month.getMonthValue(), month.getYear());
     }
 
-    /** Automatically posts a single revenue summary for every closed month with successful payments. */
+    /** Tự động duyệt từ tháng có thanh toán đầu tiên đến tháng đã đóng gần nhất để ghi nhận bút toán tổng kết doanh thu. */
     public int tuDongTongKetDoanhThuThangDaDong() {
         LocalDateTime firstPayment;
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
@@ -550,7 +580,7 @@ public class QuanLyTaiChinhRepository {
         return created;
     }
 
-    /** Writes one month-end revenue summary to the cashbook, idempotently. */
+    /** Ghi hoặc cập nhật bút toán tổng kết doanh thu cuối tháng vào sổ thu chi theo cơ chế idempotent với khóa bi quan. */
     private boolean tongKetDoanhThuThang(YearMonth month) {
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
             Transaction tx = s.beginTransaction();
@@ -612,6 +642,10 @@ public class QuanLyTaiChinhRepository {
         }
     }
 
+    /**
+     * Ghi nhận chi phí theo tháng (trả về {@code true} nếu cập nhật bản ghi có sẵn);
+     * riêng Tiền điện và Tiền nước chỉ giữ 1 bản ghi tổng theo tháng và ghi đè khi nhập lại.
+     */
     public boolean ghiNhanChiPhi(Long categoryId, YearMonth month, BigDecimal amount) {
         if (categoryId == null) throw new NghiepVuException("Vui lòng chọn danh mục thu chi.");
         if (month == null || month.isAfter(YearMonth.now(HOTEL_ZONE)))
@@ -665,6 +699,7 @@ public class QuanLyTaiChinhRepository {
         }
     }
 
+    /** Tạo một giao dịch thu/chi thủ công trong sổ thu chi (chặn chọn 2 danh mục hệ thống Doanh thu và Lương). */
     public void taoGiaoDichThuChi(Long categoryId, String type, LocalDateTime time, BigDecimal amount, String note) {
         if (categoryId == null) throw new NghiepVuException("Vui lòng chọn danh mục.");
         if (!"THU".equals(type) && !"CHI".equals(type)) throw new NghiepVuException("Loại thu chi không hợp lệ.");
@@ -697,6 +732,7 @@ public class QuanLyTaiChinhRepository {
         }
     }
 
+    /** Tạo mới danh mục thu chi sau khi kiểm tra tên không trùng (không phân biệt hoa thường) và loại chi phí hợp lệ. */
     public void taoDanhMuc(String name, String categoryType) {
         if (name == null || name.isBlank() || name.trim().length() > 100)
             throw new NghiepVuException("Tên danh mục bắt buộc nhập và tối đa 100 ký tự.");

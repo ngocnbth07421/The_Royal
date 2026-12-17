@@ -9,6 +9,10 @@ import repository.TienNghiPhongRepository;
 
 import java.io.IOException;
 
+/**
+ * Servlet giữ các đường dẫn cũ của bảng liên kết tiện nghi - phòng
+ * và điều hướng người dùng về trang quản lý phòng.
+ */
 @WebServlet(name = "controller.TienNghiPhongServlet", value = {
         "/tien-nghi-phong/view",
         "/tien-nghi-phong/detail",
@@ -20,6 +24,7 @@ import java.io.IOException;
 public class TienNghiPhongServlet extends HttpServlet {
     private final TienNghiPhongRepository tienNghiPhongRepository = new TienNghiPhongRepository();
 
+    /** Điều hướng các yêu cầu truy cập tiện nghi phòng về màn hình quản lý phòng. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setAttribute("listTienNghiPhong", tienNghiPhongRepository.getAll());

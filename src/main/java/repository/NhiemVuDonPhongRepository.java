@@ -13,12 +13,21 @@ import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Repository quản lý nhiệm vụ dọn phòng ({@link NhiemVuDonPhong}),
+ * bao gồm phân công tự động nhân viên buồng phòng ít việc nhất và cập nhật trạng thái phòng/dịch vụ khi hoàn thành.
+ */
 public class NhiemVuDonPhongRepository {
     private Session getSession() {
         return HibernateConfig.getFACTORY().openSession();
     }
 
+    /**
+     * Tự động chọn và phân công nhân viên buồng phòng đang hoạt động có số lượng nhiệm vụ chưa hoàn thành ít nhất.
+     * Chạy trong cùng session với thao tác tạo nhiệm vụ để đảm bảo tính nhất quán.
+     */
     public static void phanCongBuongPhong(Session session, NhiemVuDonPhong task) {
+        // Lấy danh sách nhân viên vai trò BUONG_PHONG không bị khóa/ngừng hoạt động
         List<NhanVien> employees = session.createQuery("""
                 select distinct nv from NhanVien nv join fetch nv.nguoiDung nd join fetch nd.vaiTro role
                 where upper(trim(role.maVaiTro)) = 'BUONG_PHONG'
@@ -29,6 +38,7 @@ public class NhiemVuDonPhongRepository {
                 .getResultList();
         if (employees.isEmpty()) return;
 
+        // Đếm số nhiệm vụ đang mở (chờ xử lý / đang làm) của từng nhân viên để cân bằng tải
         List<Long> employeeIds = employees.stream().map(NhanVien::getIdNhanVien).toList();
         Map<Long, Long> workload = new HashMap<>();
         List<Object[]> counts = session.createQuery("""
@@ -50,6 +60,7 @@ public class NhiemVuDonPhongRepository {
         if (employee != null) task.setNhanVien(employee);
     }
 
+    /** Lấy toàn bộ nhiệm vụ dọn phòng kèm thông tin phòng, tầng, tòa nhà, đơn đặt, nhân viên và dịch vụ liên quan. */
     public List<NhiemVuDonPhong> getAll() {
         try (Session session = getSession()) {
             return session.createQuery("""
@@ -68,6 +79,7 @@ public class NhiemVuDonPhongRepository {
         }
     }
 
+    /** Lấy danh sách nhiệm vụ dọn phòng được giao cho một nhân viên cụ thể. */
     public List<NhiemVuDonPhong> getForEmployee(Long employeeId) {
         try (Session session = getSession()) {
             return session.createQuery("""
@@ -83,6 +95,7 @@ public class NhiemVuDonPhongRepository {
         }
     }
 
+    /** Lấy danh sách nhiệm vụ dọn phòng của một phòng (chỉ tính phòng hiện tại có ketThucLuc IS NULL). */
     public List<NhiemVuDonPhong> getByPhong(Long idPhong) {
         try (Session session = getSession()) {
             return session.createQuery("""
@@ -100,6 +113,7 @@ public class NhiemVuDonPhongRepository {
         }
     }
 
+    /** Lấy chi tiết một nhiệm vụ dọn phòng theo mã định danh. */
     public NhiemVuDonPhong getOne(Long id) {
         try (Session session = getSession()) {
             return session.createQuery("""
@@ -117,6 +131,7 @@ public class NhiemVuDonPhongRepository {
         }
     }
 
+    /** Lấy danh sách chi tiết đặt phòng phục vụ chọn phòng khi tạo/sửa nhiệm vụ dọn phòng. */
     public List<DatPhongChiTiet> getBookingDetails() {
         try (Session session = getSession()) {
             return session.createQuery("""
@@ -129,6 +144,7 @@ public class NhiemVuDonPhongRepository {
         }
     }
 
+    /** Lấy danh sách nhân viên kèm tài khoản và vai trò để phân công nhiệm vụ. */
     public List<NhanVien> getEmployees() {
         try (Session session = getSession()) {
             return session.createQuery("""
@@ -140,6 +156,7 @@ public class NhiemVuDonPhongRepository {
         }
     }
 
+    /** Lấy một chi tiết đặt phòng kèm thông tin phòng và đơn đặt theo mã. */
     public DatPhongChiTiet getBookingDetail(Long id) {
         try (Session session = getSession()) {
             return session.createQuery("""
@@ -153,6 +170,7 @@ public class NhiemVuDonPhongRepository {
         }
     }
 
+    /** Thêm mới một nhiệm vụ dọn phòng. */
     public void add(NhiemVuDonPhong task) {
         try (Session session = getSession()) {
             session.beginTransaction();
@@ -161,6 +179,11 @@ public class NhiemVuDonPhongRepository {
         }
     }
 
+    /**
+     * Cập nhật thông tin nhiệm vụ dọn phòng với khóa bi quan;
+     * đảm bảo nếu nhiệm vụ gắn với dịch vụ dọn phòng thì phòng chọn lại vẫn thuộc cùng đơn đặt phòng,
+     * và tự động xử lý tác động hoàn thành khi chuyển sang trạng thái HOAN_THANH.
+     */
     public void update(NhiemVuDonPhong task) {
         Transaction tx = null;
         try (Session session = getSession()) {
@@ -185,10 +208,15 @@ public class NhiemVuDonPhongRepository {
         }
     }
 
+    /** Cập nhật trạng thái nhiệm vụ bởi chính nhân viên được giao (không ghi đè quyền quản lý). */
     public void updateStatus(Long taskId, Long employeeId, String status) {
         updateStatus(taskId, employeeId, status, false);
     }
 
+    /**
+     * Chuyển trạng thái nhiệm vụ sang DANG_LAM hoặc HOAN_THANH;
+     * khóa bi quan bản ghi để tránh cập nhật trùng và kiểm tra quyền sở hữu nhiệm vụ trừ khi quản lý ghi đè.
+     */
     public void updateStatus(Long taskId, Long employeeId, String status, boolean managerOverride) {
         if (!List.of("DANG_LAM", "HOAN_THANH").contains(status))
             throw new IllegalArgumentException("Trạng thái cập nhật nhiệm vụ không hợp lệ.");
@@ -217,6 +245,10 @@ public class NhiemVuDonPhongRepository {
         }
     }
 
+    /**
+     * Xử lý hệ quả khi hoàn thành nhiệm vụ: nếu là yêu cầu dịch vụ thì đánh dấu dịch vụ đã hoàn thành;
+     * nếu là dọn phòng sau trả phòng thì chuyển phòng từ Cần dọn sang Sẵn sàng.
+     */
     private void completeEffects(Session session, NhiemVuDonPhong task) {
         if (task.getSuDungDichVu() != null) {
             task.getSuDungDichVu().setTrang_thai("DA_HOAN_THANH");
@@ -227,6 +259,7 @@ public class NhiemVuDonPhongRepository {
         }
     }
 
+    /** Đóng (hoàn thành) toàn bộ nhiệm vụ dọn phòng đang mở của một phòng (khi phòng được chuyển sang sẵn sàng thủ công). */
     public void completeOpenTasksForRoom(Long roomId) {
         if (roomId == null) return;
         Transaction tx = null;
@@ -254,6 +287,7 @@ public class NhiemVuDonPhongRepository {
         }
     }
 
+    /** Xóa một nhiệm vụ dọn phòng theo mã định danh. */
     public void delete(Long id) {
         try (Session session = getSession()) {
             session.beginTransaction();

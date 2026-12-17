@@ -16,6 +16,10 @@ import java.util.Map;
 import java.util.Set;
 import entity.VaiTro;
 
+/**
+ * Servlet quản lý danh mục phòng khách sạn: xem danh sách, chi tiết, thêm/sửa/xóa phòng,
+ * kiểm tra trùng mã phòng qua AJAX và cập nhật tiện nghi gắn với phòng.
+ */
 @WebServlet(name = "controller.PhongServlet", value = {
         "/quan-ly-phong/view",
         "/quan-ly-phong/detail",
@@ -34,6 +38,7 @@ public class PhongServlet extends HttpServlet {
     private final TienNghiPhongRepository tienNghiPhongRepository = new TienNghiPhongRepository();
     private final TienNghiRepository tienNghiRepository = new TienNghiRepository();
 
+    /** Điều phối các yêu cầu GET: danh sách, form thêm/sửa, chi tiết, xóa phòng và kiểm tra mã phòng. */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
@@ -55,6 +60,7 @@ public class PhongServlet extends HttpServlet {
         }
     }
 
+    /** Nạp dữ liệu danh mục dùng chung (tòa nhà, tầng, loại phòng) và các map tra cứu nhanh cho JSP. */
     private void prepareMasterData(HttpServletRequest req) {
         List<ToaNha> listToaNha = toaNhaRepository.getAll();
         List<Tang> listTang = tangRepository.getAll();
@@ -83,10 +89,11 @@ public class PhongServlet extends HttpServlet {
         req.setAttribute("mapLoaiPhong", mapLoaiPhong);
     }
 
+    /** Đồng bộ trạng thái phòng mới nhất và hiển thị toàn bộ danh sách phòng. */
     private void view(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         prepareMasterData(req);
 
-        // Return the full room set; the shared table pager controls 10/50/100 rows consistently.
+        // Trả về toàn bộ danh sách phòng; bộ phân trang dùng chung ở giao diện xử lý 10/50/100 dòng.
         phongRepository.dongBoTrangThaiPhong();
         List<Phong> listPhong = phongRepository.getAllForList();
         req.setAttribute("listPhong", listPhong);
@@ -94,11 +101,13 @@ public class PhongServlet extends HttpServlet {
         req.getRequestDispatcher("/quan-ly-phong/view.jsp").forward(req, resp);
     }
 
+    /** Hiển thị form thêm phòng mới kèm dữ liệu tòa nhà, tầng, loại phòng. */
     private void addForm(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         prepareMasterData(req);
         req.getRequestDispatcher("/quan-ly-phong/add.jsp").forward(req, resp);
     }
 
+    /** Endpoint AJAX kiểm tra mã phòng đã tồn tại hay chưa và trả JSON {@code {"exists": true/false}}. */
     private void checkMaPhong(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         String maPhong = req.getParameter("maPhong");
         boolean exists = maPhong != null && !maPhong.isBlank()
@@ -108,6 +117,10 @@ public class PhongServlet extends HttpServlet {
         resp.getWriter().write("{\"exists\":" + exists + "}");
     }
 
+    /**
+     * Hiển thị chi tiết một phòng gồm thông tin vị trí, loại phòng, tiện nghi, lịch đặt phòng,
+     * quyền đặt nhanh và danh sách đánh giá (tính điểm trung bình).
+     */
     private void detail(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         phongRepository.dongBoTrangThaiPhong();
         String idParam = req.getParameter("id");
@@ -148,7 +161,7 @@ public class PhongServlet extends HttpServlet {
         boolean nhanVienXemDanhTinh = java.util.Set.of("ADMIN", "QUAN_LY", "LE_TAN", "BUONG_PHONG", "KE_TOAN")
                 .contains(roleCode.toUpperCase(java.util.Locale.ROOT));
         req.setAttribute("nhanVienXemDanhTinh", nhanVienXemDanhTinh);
-        // Load identities for rendering; the public view masks only reviews explicitly marked anonymous.
+        // Nạp đầy đủ danh tính để hiển thị; giao diện công khai chỉ ẩn tên với đánh giá được đánh dấu ẩn danh.
         List<entity.DanhGia> listDanhGiaPhong = danhGiaRepository.getVisibleByRoom(id, true);
         req.setAttribute("listDanhGiaPhong", listDanhGiaPhong);
         double diemTrungBinhDanhGia = listDanhGiaPhong.stream()
@@ -162,6 +175,7 @@ public class PhongServlet extends HttpServlet {
         req.getRequestDispatcher("/quan-ly-phong/detail.jsp").forward(req, resp);
     }
 
+    /** Kiểm tra phiên hiện tại có quyền đặt phòng nhanh từ trang chi tiết phòng hay không. */
     private boolean coQuyenDatPhongNhanh(HttpSession session) {
         Object roleValue = session == null ? null : session.getAttribute("currentRole");
         if (roleValue instanceof VaiTro role && laVaiTroDatPhongNhanh(role)) return true;
@@ -171,6 +185,7 @@ public class PhongServlet extends HttpServlet {
         return employeeValue instanceof NhanVien employee && laVaiTroDatPhongNhanh(employee.getVaiTro());
     }
 
+    /** Kiểm tra vai trò có thuộc nhóm được phép đặt phòng nhanh (ADMIN, QUAN_LY, LE_TAN) hay không. */
     private boolean laVaiTroDatPhongNhanh(VaiTro role) {
         if (role == null) return false;
         Set<String> allowed = Set.of("ADMIN", "QUAN_LY", "LE_TAN");
@@ -180,6 +195,7 @@ public class PhongServlet extends HttpServlet {
                 || (name != null && allowed.contains(name.trim().toUpperCase(java.util.Locale.ROOT)));
     }
 
+    /** Nạp thông tin phòng và danh sách tiện nghi để hiển thị màn hình cập nhật phòng. */
     private void viewUpdate(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         phongRepository.dongBoTrangThaiPhong();
         String idParam = req.getParameter("id");
@@ -196,6 +212,7 @@ public class PhongServlet extends HttpServlet {
         }
 
         prepareMasterData(req);
+        // Phòng chưa gắn loại phòng luôn được đặt ở trạng thái bảo trì
         if (phong.getLoaiPhong() == null) phong.setTrangThai(Phong.BAO_TRI);
         req.setAttribute("phong", phong);
         req.setAttribute("allTienNghi", tienNghiRepository.danhSachTatCa());
@@ -206,6 +223,7 @@ public class PhongServlet extends HttpServlet {
         req.getRequestDispatcher("/quan-ly-phong/view-update.jsp").forward(req, resp);
     }
 
+    /** Thu hồi tiện nghi đã gán về kho rồi xóa phòng nếu không còn ràng buộc dữ liệu đặt phòng. */
     private void delete(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String idParam = req.getParameter("id");
         if (idParam != null && !idParam.isEmpty()) {
@@ -230,6 +248,7 @@ public class PhongServlet extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + "/quan-ly-phong/view");
     }
 
+    /** Điều phối các yêu cầu POST: thêm phòng, cập nhật phòng và lưu danh sách tiện nghi của phòng. */
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
@@ -245,6 +264,7 @@ public class PhongServlet extends HttpServlet {
         }
     }
 
+    /** Cập nhật nhanh danh sách tiện nghi gắn với một phòng từ trang chi tiết phòng. */
     private void capNhatTienNghi(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         Long idPhong = null;
         try {
@@ -259,6 +279,7 @@ public class PhongServlet extends HttpServlet {
         }
     }
 
+    /** Kiểm tra dữ liệu đầu vào, chống trùng mã phòng và thêm phòng mới vào cơ sở dữ liệu. */
     private void add(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String maPhong = req.getParameter("maPhong");
         String idTangStr = req.getParameter("idTang");
@@ -298,12 +319,14 @@ public class PhongServlet extends HttpServlet {
         }
     }
 
+    /** Hiển thị lại form thêm phòng kèm thông báo lỗi khi dữ liệu nhập không hợp lệ. */
     private void showAddForm(HttpServletRequest req, HttpServletResponse resp, String message)
             throws ServletException, IOException {
         req.setAttribute("loi", message);
         addForm(req, resp);
     }
 
+    /** Cập nhật thông tin phòng và đồng bộ số lượng tiện nghi được trang bị cho phòng. */
     private void update(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String idParam = req.getParameter("id");
         String maPhong = req.getParameter("maPhong");

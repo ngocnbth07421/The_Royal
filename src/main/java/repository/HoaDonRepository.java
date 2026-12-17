@@ -17,12 +17,16 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 
-/** Builds an invoice view from the booking, used services, and payment ledger. */
+/**
+ * Repository lập hóa đơn tổng hợp từ đơn đặt phòng, dịch vụ sử dụng và lịch sử thanh toán,
+ * đồng thời xử lý áp dụng mã giảm giá và gửi hóa đơn qua email.
+ */
 public class HoaDonRepository {
     private static final List<String> ACTIVE_CARD_STATUSES = List.of("Hoạt động", "HOAT_DONG");
     private static final List<String> PAID_STATUSES = List.of("Thành công", "THANH_CONG");
     private static final List<String> REFUND_STATUSES = List.of("Đã hoàn", "DA_HOAN");
 
+    /** Lập hóa đơn và gửi bất đồng bộ qua email cho khách hàng của đơn đặt phòng. */
     public boolean guiHoaDonQuaEmail(Long idDatPhong) {
         if (idDatPhong == null || !util.EmailUtil.isConfigured()) return false;
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
@@ -37,6 +41,11 @@ public class HoaDonRepository {
         }
     }
 
+    /**
+     * Áp dụng một mã giảm giá vào đơn đặt phòng trong giao dịch có khóa ghi ({@code PESSIMISTIC_WRITE}).
+     * Kiểm tra điều kiện hiệu lực, giới hạn 1 lần/khách, đối tượng áp dụng (tài khoản mới, hạng thẻ, cấp riêng),
+     * giá trị đơn tối thiểu, so sánh với ưu đãi hiện tại (chỉ áp dụng nếu có lợi hơn cho khách) rồi trừ lượt atomically.
+     */
     public void apDungMaGiamGia(Long idDatPhong, String maCode) {
         if (idDatPhong == null || maCode == null || maCode.isBlank())
             throw new NghiepVuException("Nhập mã giảm giá cần áp dụng.");
@@ -79,8 +88,8 @@ public class HoaDonRepository {
                 if ((usedInBookings != null && usedInBookings > 0) || (usedInServices != null && usedInServices > 0))
                     throw new NghiepVuException("Mỗi khách hàng chỉ được sử dụng mã giảm giá này 1 lần.");
 
-                // Legacy coupons may have multiple flags because older versions forced
-                // the grant flag on. Resolve them in a stable order: new-account, tier, grant.
+                // Mã giảm giá cũ có thể bật đồng thời nhiều cờ điều kiện; ưu tiên kiểm tra theo thứ tự:
+                // tài khoản mới -> khách chưa có hạng -> đúng hạng thành viên -> khách được cấp riêng.
                 boolean newAccountMode = Boolean.TRUE.equals(coupon.getYeuCauTaiKhoanMoi());
                 boolean unrankedMode = !newAccountMode && Boolean.TRUE.equals(coupon.getChiDanhChoKhachChuaCoHang());
                 boolean tierMode = !newAccountMode && !unrankedMode && coupon.getHangThanhVien() != null;
@@ -148,6 +157,7 @@ public class HoaDonRepository {
                 couponDiscount = couponDiscount.min(applicableAmount).max(BigDecimal.ZERO);
                 if (couponDiscount.signum() <= 0) throw new NghiepVuException("Khoản áp dụng mã giảm giá hiện không có giá trị.");
 
+                // Không ghi đè nếu ưu đãi hiện tại (ví dụ giảm theo hạng thẻ) đã giảm nhiều hơn hoặc bằng mã mới.
                 BigDecimal existingDiscount = serviceCoupon ? existingServiceDiscount : currentRoomDiscount;
                 if (couponDiscount.compareTo(existingDiscount) <= 0) {
                     throw new NghiepVuException("Ưu đãi hiện tại đang giảm nhiều hơn hoặc bằng mã này ("
@@ -156,6 +166,8 @@ public class HoaDonRepository {
                             + " ₫). Hệ thống giữ mức có lợi hơn cho khách và không áp dụng mã.");
                 }
 
+                // Trừ lượt sử dụng trực tiếp bằng câu UPDATE có điều kiện để chống race condition;
+                // tự chuyển trạng thái sang 'Ngưng' khi dùng hết lượt cuối cùng.
                 int updated = s.createNativeQuery("""
                                 UPDATE dbo.ma_giam_gia
                                 SET so_luot_con_dung=so_luot_con_dung-1,
@@ -185,6 +197,10 @@ public class HoaDonRepository {
         }
     }
 
+    /**
+     * Tổng hợp hóa đơn cho một đơn đặt phòng gồm tiền phòng, giảm giá, phụ thu,
+     * tổng dịch vụ, số tiền đã thu thực tế (đã trừ hoàn tiền) và số tiền còn phải trả.
+     */
     public HoaDon lapHoaDon(Long idDatPhong) {
         if (idDatPhong == null) throw new NghiepVuException("Thiếu đơn đặt phòng.");
         try (Session s = HibernateConfig.getFACTORY().openSession()) {
@@ -238,6 +254,7 @@ public class HoaDonRepository {
         }
     }
 
+    /** Phân bổ số tiền giảm giá dịch vụ lần lượt vào từng dòng {@link SuDungDichVu} của đơn. */
     private void allocateServiceDiscount(Session session, Long idDatPhong, BigDecimal discount) {
         BigDecimal remaining = discount == null ? BigDecimal.ZERO : discount;
         if (remaining.signum() <= 0) return;
